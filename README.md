@@ -93,7 +93,7 @@ classDiagram
     class RouteMatcher:::planned
     class StravaClient:::planned
     class WeatherClient:::planned
-    class DataRepository~T~:::planned
+    class DataRepository:::planned
     class IHardwareLink:::planned {
         <<interface>>
     }
