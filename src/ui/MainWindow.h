@@ -3,13 +3,20 @@
 
 #include <QMainWindow>
 
+class QListWidget;
+class QStackedWidget;
+
 namespace endurancehub {
 
-// Hosts the tabs; contains no training logic itself
+// Hosts navigation sidebar and stacked views; contains no training logic itself
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
     explicit MainWindow(QWidget* parent = nullptr);
+
+private:
+    QListWidget* navList_;
+    QStackedWidget* pages_;
 };
 
 } // namespace endurancehub

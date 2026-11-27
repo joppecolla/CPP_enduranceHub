@@ -3,13 +3,17 @@
 
 #include <QWidget>
 
+class QComboBox;
 class QLabel;
-class QSpinBox;
+class QProgressBar;
 class QSlider;
+class QSpinBox;
 
 namespace endurancehub {
 
-// "Today" tab: double session check based on readiness inputs
+class ReadinessGauge;
+
+// "Today" tab: Garmin-style cards for readiness gauge, recovery bars, and double-session check
 class TodayTab : public QWidget {
     Q_OBJECT
 public:
@@ -17,12 +21,43 @@ public:
 
 private slots:
     void recalculate();
+    void updateSessionControls();
+    void updateValueLabels();
 
 private:
+    ReadinessGauge* gauge_;
+    QLabel* gaugeSummary_;
+
     QSpinBox* gapHours_;
     QSlider* bodyBattery_;
     QSlider* sleepScore_;
     QSlider* soreness_;
+
+    QProgressBar* bodyBatteryBar_;
+    QProgressBar* sleepScoreBar_;
+    QProgressBar* sorenessBar_;
+
+    QLabel* bodyBatteryValue_;
+    QLabel* sleepScoreValue_;
+    QLabel* sorenessValue_;
+
+    QComboBox* firstType_;
+    QSpinBox* firstReps_;
+    QSpinBox* firstStepMin_;
+    QSpinBox* firstLsdMin_;
+    QLabel* firstRepsLabel_;
+    QLabel* firstStepMinLabel_;
+    QLabel* firstLsdMinLabel_;
+
+    QComboBox* secondType_;
+    QSpinBox* secondReps_;
+    QSpinBox* secondStepMin_;
+    QSpinBox* secondLsdMin_;
+    QLabel* secondRepsLabel_;
+    QLabel* secondStepMinLabel_;
+    QLabel* secondLsdMinLabel_;
+
+    QLabel* verdictBadge_;
     QLabel* result_;
 };
 

@@ -30,10 +30,11 @@ if(BUILD_GUI)
     find_package(Qt6 REQUIRED COMPONENTS Widgets)
     set(CMAKE_AUTOMOC ON)
     add_executable(EnduranceHub
-        src/main.cpp
-        src/ui/MainWindow.h src/ui/MainWindow.cpp
-        src/ui/TodayTab.h   src/ui/TodayTab.cpp
-        src/ui/ZonesTab.h   src/ui/ZonesTab.cpp
-    )
+            src/main.cpp
+            src/ui/MainWindow.h     src/ui/MainWindow.cpp
+            src/ui/ReadinessGauge.h src/ui/ReadinessGauge.cpp
+            src/ui/TodayTab.h       src/ui/TodayTab.cpp
+            src/ui/ZonesTab.h       src/ui/ZonesTab.cpp
+        )
     target_link_libraries(EnduranceHub PRIVATE endurancehub_core Qt6::Widgets)
 endif()
