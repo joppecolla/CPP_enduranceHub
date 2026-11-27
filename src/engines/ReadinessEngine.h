@@ -1,0 +1,42 @@
+#ifndef ENDURANCEHUB_READINESSENGINE_H
+#define ENDURANCEHUB_READINESSENGINE_H
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "models/Workout.h"
+
+namespace endurancehub {
+
+struct RecoverySnapshot {
+    std::uint8_t bodyBattery = 70; // 0-100 (Garmin, entered manually or imported)
+    std::uint8_t sleepScore = 70;  // 0-100
+    std::uint8_t soreness = 1;     // 1 (fresh) - 5 (very sore)
+};
+
+enum class Verdict : std::uint8_t { Good, Caution, NotAdvised };
+
+struct DoubleSessionAdvice {
+    Verdict verdict = Verdict::Good;
+    double neededHours = 0.0;
+    double availableHours = 0.0;
+    std::string reason;
+};
+
+class ReadinessEngine {
+public:
+    double readinessScore(const RecoverySnapshot& snapshot) const;
+
+    // Total load of a list of planned workouts of any type
+    double totalLoad(const std::vector<std::unique_ptr<Workout>>& workouts) const;
+
+    // Can workout 'second' follow workout 'first' after 'gapHours'?
+    DoubleSessionAdvice evaluateDoubleSession(const Workout& first, const Workout& second,
+                                              double gapHours, const RecoverySnapshot& snapshot) const;
+};
+
+} // namespace endurancehub
+
+#endif // ENDURANCEHUB_READINESSENGINE_H
