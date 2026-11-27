@@ -82,25 +82,25 @@ classDiagram
     ZonesTab *-- ZoneCalculator
 
     %% Planned
-    class Activity {
+    class Activity:::planned {
         <<abstract>>
     }
-    class RunningActivity
-    class CyclingActivity
-    class Shoe
-    class PersonalRecord
-    class RaceSimulator
-    class RouteMatcher
-    class StravaClient
-    class WeatherClient
-    class DataRepository
-    class IHardwareLink {
+    class RunningActivity:::planned
+    class CyclingActivity:::planned
+    class Shoe:::planned
+    class PersonalRecord:::planned
+    class RaceSimulator:::planned
+    class RouteMatcher:::planned
+    class StravaClient:::planned
+    class WeatherClient:::planned
+    class DataRepository~T~:::planned
+    class IHardwareLink:::planned {
         <<interface>>
     }
-    class SerialHardwareLink
-    class SimulatedHardwareLink
-    class JournalEntry
-    class TripGoal
+    class SerialHardwareLink:::planned
+    class SimulatedHardwareLink:::planned
+    class JournalEntry:::planned
+    class TripGoal:::planned
 
     Activity <|-- RunningActivity
     Activity <|-- CyclingActivity
@@ -111,19 +111,5 @@ classDiagram
     StravaClient ..> Activity : imports
     RaceSimulator ..> ZoneCalculator
 
-    style Activity stroke-dasharray:5,5
-    style RunningActivity stroke-dasharray:5,5
-    style CyclingActivity stroke-dasharray:5,5
-    style Shoe stroke-dasharray:5,5
-    style PersonalRecord stroke-dasharray:5,5
-    style RaceSimulator stroke-dasharray:5,5
-    style RouteMatcher stroke-dasharray:5,5
-    style StravaClient stroke-dasharray:5,5
-    style WeatherClient stroke-dasharray:5,5
-    style DataRepository stroke-dasharray:5,5
-    style IHardwareLink stroke-dasharray:5,5
-    style SerialHardwareLink stroke-dasharray:5,5
-    style SimulatedHardwareLink stroke-dasharray:5,5
-    style JournalEntry stroke-dasharray:5,5
-    style TripGoal stroke-dasharray:5,5
+    classDef planned stroke-dasharray: 5 5
 ```
