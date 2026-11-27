@@ -39,7 +39,7 @@ void ReadinessGauge::paintEvent(QPaintEvent* /*event*/) {
     QRectF arcRect(left, top, diameter, diameter);
 
     // Achtergrondring
-    QPen trackPen(QColor("#263248"), penWidth, Qt::SolidLine, Qt::RoundCap);
+    QPen trackPen(QColor("#e2e8f0"), penWidth, Qt::SolidLine, Qt::RoundCap);
     painter.setPen(trackPen);
     painter.drawArc(arcRect, 225 * 16, -270 * 16);
 
@@ -61,7 +61,7 @@ void ReadinessGauge::paintEvent(QPaintEvent* /*event*/) {
     scoreFont.setPointSize(qMax(16, side / 6));
     scoreFont.setBold(true);
     painter.setFont(scoreFont);
-    painter.setPen(QColor("#f8fafc"));
+    painter.setPen(QColor("#0f172a"));
     painter.drawText(arcRect.translated(0, -6), Qt::AlignCenter, QString::number(score_));
 
     // Ondertitel onder de score

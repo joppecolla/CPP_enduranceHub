@@ -30,6 +30,7 @@ Solid lines: implemented. Classes marked *planned* are part of the full project 
 
 ```mermaid
 classDiagram
+
     class Workout {
         <<abstract>>
         -string title_
@@ -42,8 +43,10 @@ classDiagram
         +recoveryHours()* double
         +typeName()* string
     }
+
     class IntervalWorkout
     class LsdWorkout
+
     class WorkoutStep {
         -StepType type_
         -double durationMin_
@@ -52,19 +55,24 @@ classDiagram
         +load() double
         +isHard() bool
     }
+
     class ReadinessEngine {
         +readinessScore(snapshot) double
         +totalLoad(workouts) double
         +evaluateDoubleSession(first, second, gap, snapshot) DoubleSessionAdvice
     }
+
     class RecoverySnapshot
     class DoubleSessionAdvice
+
     class ZoneCalculator {
         -double thresholdPaceSecPerKm_
         +setThresholdPace(sec)
         +zones() vector~Zone~
     }
+
     class Zone
+
     class MainWindow
     class TodayTab
     class ZonesTab
@@ -72,19 +80,25 @@ classDiagram
     Workout <|-- IntervalWorkout
     Workout <|-- LsdWorkout
     Workout *-- WorkoutStep : composition
+
     ReadinessEngine ..> Workout : uses
     ReadinessEngine ..> RecoverySnapshot
     ReadinessEngine ..> DoubleSessionAdvice
+
     ZoneCalculator ..> Zone
+
     MainWindow *-- TodayTab
     MainWindow *-- ZonesTab
+
     TodayTab ..> ReadinessEngine
     ZonesTab *-- ZoneCalculator
 
     %% Planned
+
     class Activity:::planned {
         <<abstract>>
     }
+
     class RunningActivity:::planned
     class CyclingActivity:::planned
     class Shoe:::planned
@@ -94,9 +108,11 @@ classDiagram
     class StravaClient:::planned
     class WeatherClient:::planned
     class DataRepository~T~:::planned
+
     class IHardwareLink:::planned {
         <<interface>>
     }
+
     class SerialHardwareLink:::planned
     class SimulatedHardwareLink:::planned
     class JournalEntry:::planned
@@ -104,12 +120,17 @@ classDiagram
 
     Activity <|-- RunningActivity
     Activity <|-- CyclingActivity
+
     IHardwareLink <|.. SerialHardwareLink
     IHardwareLink <|.. SimulatedHardwareLink
+
     RunningActivity --> Shoe
+
     RouteMatcher ..> Activity
+
     StravaClient ..> Activity : imports
+
     RaceSimulator ..> ZoneCalculator
 
-    classDef planned stroke-dasharray: 5 5
+    classDef planned fill:#f5f5f5,stroke:#999,color:#666
 ```
