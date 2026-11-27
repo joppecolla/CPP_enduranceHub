@@ -5,6 +5,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QListView>
 #include <QProgressBar>
 #include <QSlider>
 #include <QSpinBox>
@@ -25,8 +26,8 @@ QFrame* makeCard(const QString& titleText, QLayout* contentLayout) {
     card->setProperty("class", "card");
 
     auto* outer = new QVBoxLayout(card);
-    outer->setContentsMargins(16, 14, 16, 14);
-    outer->setSpacing(10);
+    outer->setContentsMargins(18, 16, 18, 16);
+    outer->setSpacing(12);
 
     auto* title = new QLabel(titleText.toUpper());
     title->setProperty("class", "cardTitle");
@@ -55,10 +56,19 @@ QSpinBox* makeSpinBox(int min, int max, int value, const QString& suffix = QStri
     auto* sb = new QSpinBox;
     sb->setRange(min, max);
     sb->setValue(value);
+    sb->setMaximumWidth(140);
     if (!suffix.isEmpty()) {
         sb->setSuffix(suffix);
     }
     return sb;
+}
+
+QComboBox* makeTypeCombo() {
+    auto* cb = new QComboBox;
+    cb->setView(new QListView(cb));
+    cb->addItems({"Interval", "LSD"});
+    cb->setMaximumWidth(180);
+    return cb;
 }
 
 std::unique_ptr<Workout> buildWorkoutFromUi(const QComboBox* typeBox,
@@ -103,14 +113,14 @@ TodayTab::TodayTab(QWidget* parent)
     bodyBatteryValue_(new QLabel("70 / 100")),
     sleepScoreValue_(new QLabel("70 / 100")),
     sorenessValue_(new QLabel("1 / 5")),
-    firstType_(new QComboBox),
+    firstType_(makeTypeCombo()),
     firstReps_(makeSpinBox(1, 20, 6)),
     firstStepMin_(makeSpinBox(1, 30, 4, " min")),
     firstLsdMin_(makeSpinBox(15, 240, 120, " min")),
     firstRepsLabel_(new QLabel("Interval reps")),
     firstStepMinLabel_(new QLabel("Work step duration")),
     firstLsdMinLabel_(new QLabel("LSD duration")),
-    secondType_(new QComboBox),
+    secondType_(makeTypeCombo()),
     secondReps_(makeSpinBox(1, 20, 5)),
     secondStepMin_(makeSpinBox(1, 30, 3, " min")),
     secondLsdMin_(makeSpinBox(15, 240, 90, " min")),
@@ -119,8 +129,6 @@ TodayTab::TodayTab(QWidget* parent)
     secondLsdMinLabel_(new QLabel("LSD duration")),
     verdictBadge_(new QLabel("...")),
     result_(new QLabel("...")) {
-    firstType_->addItems({"Interval", "LSD"});
-    secondType_->addItems({"Interval", "LSD"});
     secondType_->setCurrentIndex(1);
 
     gaugeSummary_->setAlignment(Qt::AlignCenter);
@@ -133,17 +141,17 @@ TodayTab::TodayTab(QWidget* parent)
     QFrame* gaugeCard = makeCard("Training Readiness", gaugeLayout);
 
     auto* recoveryForm = new QFormLayout;
-    recoveryForm->setSpacing(8);
+    recoveryForm->setSpacing(10);
 
     auto addMetricRow = [&](const QString& labelText,
                             QSlider* slider,
                             QProgressBar* bar,
                             QLabel* valueLabel) {
         auto* stack = new QVBoxLayout;
-        stack->setSpacing(3);
+        stack->setSpacing(4);
         auto* topRow = new QHBoxLayout;
         topRow->addWidget(slider, 1);
-        valueLabel->setMinimumWidth(62);
+        valueLabel->setMinimumWidth(72);
         valueLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         topRow->addWidget(valueLabel);
         stack->addLayout(topRow);
@@ -157,12 +165,12 @@ TodayTab::TodayTab(QWidget* parent)
     QFrame* recoveryCard = makeCard("Recovery & Wellness", recoveryForm);
 
     auto* topGrid = new QHBoxLayout;
-    topGrid->setSpacing(14);
+    topGrid->setSpacing(16);
     topGrid->addWidget(gaugeCard, 1);
     topGrid->addWidget(recoveryCard, 2);
 
     auto* sessionsForm = new QFormLayout;
-    sessionsForm->setSpacing(8);
+    sessionsForm->setSpacing(10);
     sessionsForm->addRow("Hours between sessions", gapHours_);
     sessionsForm->addRow("Session 1 type", firstType_);
     sessionsForm->addRow(firstRepsLabel_, firstReps_);
@@ -185,8 +193,8 @@ TodayTab::TodayTab(QWidget* parent)
     QFrame* adviceCard = makeCard("Back-to-Back Assessment", adviceRow);
 
     auto* mainLayout = new QVBoxLayout;
-    mainLayout->setContentsMargins(16, 16, 16, 16);
-    mainLayout->setSpacing(14);
+    mainLayout->setContentsMargins(20, 20, 20, 20);
+    mainLayout->setSpacing(16);
     mainLayout->addLayout(topGrid);
     mainLayout->addWidget(sessionsCard);
     mainLayout->addWidget(adviceCard);
