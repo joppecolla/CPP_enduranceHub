@@ -111,5 +111,5 @@ classDiagram
     StravaClient ..> Activity : imports
     RaceSimulator ..> ZoneCalculator
 
-    classDef planned stroke-dasharray: 5, 5
+    classDef planned stroke-dasharray: "5, 5"
 ```
