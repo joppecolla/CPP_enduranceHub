@@ -90,6 +90,23 @@ MainWindow::MainWindow(QWidget* parent)
         "QHeaderView::section { background-color: #f1f5f9; color: #0f172a; font-weight: bold;"
         "  padding: 8px; border: none; border-bottom: 1px solid #cbd5e1; }"
         "QStatusBar { background-color: #ffffff; color: #475569; border-top: 1px solid #e2e8f0; }"
+        "QComboBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;"
+        "  border-radius: 6px; padding: 6px 10px; min-height: 22px; }"
+        "QComboBox:hover { border-color: #94a3b8; }"
+        "QComboBox:focus, QComboBox:on { border-color: #007cc3; }"
+        "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 26px;"
+        "  border-left: 1px solid #e2e8f0; background-color: #f8fafc;"
+        "  border-top-right-radius: 6px; border-bottom-right-radius: 6px; }"
+        "QComboBox QAbstractItemView { background-color: #ffffff; color: #0f172a;"
+        "  border: 1px solid #cbd5e1; selection-background-color: #007cc3;"
+        "  selection-color: #ffffff; outline: none; padding: 4px; }"
+        "QComboBox QAbstractItemView::item { min-height: 28px; padding: 4px 8px; color: #0f172a; }"
+        "QComboBox QAbstractItemView::item:hover { background-color: #e0f2fe; color: #0f172a; }"
+        "QComboBox QAbstractItemView::item:selected { background-color: #007cc3; color: #ffffff; }"
+        "QSpinBox, QTimeEdit, QDoubleSpinBox, QLineEdit { background-color: #ffffff; color: #0f172a;"
+        "  border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; min-height: 20px; }"
+        "QSpinBox:hover, QTimeEdit:hover, QDoubleSpinBox:hover, QLineEdit:hover { border-color: #94a3b8; }"
+        "QSpinBox:focus, QTimeEdit:focus, QDoubleSpinBox:focus, QLineEdit:focus { border-color: #007cc3; }"
         );
 
     // Linker zwarte Garmin Connect zijbalk
