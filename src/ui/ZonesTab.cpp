@@ -15,12 +15,12 @@ namespace endurancehub {
 namespace {
 QColor colorForZone(std::uint8_t zoneNumber) {
     switch (zoneNumber) {
-    case 1: return QColor("#16302b");
-    case 2: return QColor("#153243");
-    case 3: return QColor("#2c2a19");
-    case 4: return QColor("#3a2318");
-    case 5: return QColor("#3b1822");
-    default: return QColor("#111622");
+    case 1: return QColor("#ecfdf5"); // licht groen
+    case 2: return QColor("#eff6ff"); // licht blauw
+    case 3: return QColor("#fefce8"); // licht geel
+    case 4: return QColor("#fff7ed"); // licht oranje
+    case 5: return QColor("#fef2f2"); // licht rood
+    default: return QColor("#ffffff");
     }
 }
 } // namespace
@@ -40,12 +40,12 @@ ZonesTab::ZonesTab(QWidget* parent)
 
     auto* summaryCard = new QFrame;
     summaryCard->setStyleSheet(
-        "QFrame { background-color: #1b2230; border: 1px solid #263042; border-radius: 8px; padding: 10px; }");
+        "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }");
     auto* top = new QHBoxLayout(summaryCard);
     auto* paceLabel = new QLabel("Threshold pace (min/km):");
-    paceLabel->setStyleSheet("font-weight: bold; color: #93c5fd; border: none;");
+    paceLabel->setStyleSheet("font-weight: bold; color: #0f172a; border: none;");
     auto* hintLabel = new QLabel("Zones scale automatically from your LT2 threshold pace");
-    hintLabel->setStyleSheet("color: #94a3b8; border: none;");
+    hintLabel->setStyleSheet("color: #64748b; border: none;");
 
     top->addWidget(paceLabel);
     top->addWidget(threshold_);
@@ -54,7 +54,7 @@ ZonesTab::ZonesTab(QWidget* parent)
     top->addStretch();
 
     auto* layout = new QVBoxLayout;
-    layout->setContentsMargins(14, 14, 14, 14);
+    layout->setContentsMargins(16, 16, 16, 16);
     layout->setSpacing(12);
     layout->addWidget(summaryCard);
     layout->addWidget(table_);
@@ -89,7 +89,7 @@ void ZonesTab::refresh() {
         QTableWidgetItem* items[] = {c0, c1, c2, c3};
         for (QTableWidgetItem* item : items) {
             item->setBackground(bg);
-            item->setForeground(QColor("#f1f5f9"));
+            item->setForeground(QColor("#0f172a"));
         }
         c0->setTextAlignment(Qt::AlignCenter);
         c2->setTextAlignment(Qt::AlignCenter);
