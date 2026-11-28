@@ -2,21 +2,31 @@
 #define ENDURANCEHUB_MAINWINDOW_H
 
 #include <QMainWindow>
+#include <vector>
 
-class QListWidget;
+class QLabel;
+class QPushButton;
 class QStackedWidget;
 
 namespace endurancehub {
 
-// Hosts navigation sidebar and stacked views; contains no training logic itself
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
     explicit MainWindow(QWidget* parent = nullptr);
+    ~MainWindow() override = default;
+
+private slots:
+    void selectTab(int index);
 
 private:
-    QListWidget* navList_;
-    QStackedWidget* pages_;
+    void applyGlobalStylesheet();
+    void updateNavStyles();
+
+    QStackedWidget* stack_;
+    QLabel* pageTitleLabel_;
+    std::vector<QPushButton*> navButtons_;
+    std::vector<QString> pageTitles_;
 };
 
 } // namespace endurancehub

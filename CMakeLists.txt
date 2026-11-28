@@ -1,40 +1,92 @@
 cmake_minimum_required(VERSION 3.16)
-project(EnduranceHub LANGUAGES CXX)
+project(EnduranceHub VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(BUILD_GUI "Build the Qt GUI" ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
 
-# Core library: no Qt dependency, so it can be unit tested on its own
-add_library(endurancehub_core STATIC
-    src/models/WorkoutStep.h     src/models/WorkoutStep.cpp
-    src/models/Workout.h         src/models/Workout.cpp
-    src/models/IntervalWorkout.h src/models/IntervalWorkout.cpp
-    src/models/LsdWorkout.h      src/models/LsdWorkout.cpp
-    src/engines/ReadinessEngine.h src/engines/ReadinessEngine.cpp
-    src/engines/ZoneCalculator.h  src/engines/ZoneCalculator.cpp
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+
+# Kernbibliotheek (modellen, engines en herbruikbare logica)
+file(GLOB_RECURSE CORE_SOURCES
+    CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/models/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/models/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engines/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/engines/*.h"
 )
-target_include_directories(endurancehub_core PUBLIC src)
 
-# Tests
-enable_testing()
-foreach(test_name test_readiness test_zones)
-    add_executable(${test_name} tests/${test_name}.cpp)
-    target_link_libraries(${test_name} PRIVATE endurancehub_core)
-    add_test(NAME ${test_name} COMMAND ${test_name})
-endforeach()
+add_library(endurancehub_core STATIC ${CORE_SOURCES})
+target_include_directories(endurancehub_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(endurancehub_core PUBLIC Qt6::Widgets)
 
-# GUI
-if(BUILD_GUI)
-    find_package(Qt6 REQUIRED COMPONENTS Widgets)
-    set(CMAKE_AUTOMOC ON)
-    add_executable(EnduranceHub
-            src/main.cpp
-            src/ui/MainWindow.h     src/ui/MainWindow.cpp
-            src/ui/ReadinessGauge.h src/ui/ReadinessGauge.cpp
-            src/ui/TodayTab.h       src/ui/TodayTab.cpp
-            src/ui/ZonesTab.h       src/ui/ZonesTab.cpp
-        )
-    target_link_libraries(EnduranceHub PRIVATE endurancehub_core Qt6::Widgets)
+# GUI-bestanden (inclusief de aparte WorkoutBuilderTab)
+set(UI_SOURCES
+    src/ui/MainWindow.h
+    src/ui/MainWindow.cpp
+
+    src/ui/TodayTab.h
+    src/ui/TodayTab.cpp
+
+    src/ui/WorkoutBuilderTab.h
+    src/ui/WorkoutBuilderTab.cpp
+
+    src/ui/ZonesTab.h
+    src/ui/ZonesTab.cpp
+
+    src/ui/RaceSimulatorTab.h
+    src/ui/RaceSimulatorTab.cpp
+
+    src/ui/GearPrTab.h
+    src/ui/GearPrTab.cpp
+
+    src/ui/BuildWeatherTab.h
+    src/ui/BuildWeatherTab.cpp
+
+    src/ui/RoutesJournalTab.h
+    src/ui/RoutesJournalTab.cpp
+
+    src/ui/HardwareSyncTab.h
+    src/ui/HardwareSyncTab.cpp
+
+    src/ui/ReadinessGauge.h
+    src/ui/ReadinessGauge.cpp
+)
+
+qt_add_executable(EnduranceHub
+    src/main.cpp
+
+    ${UI_SOURCES}
+
+    src/ui/RaceSimulatorTab.h
+    src/ui/RaceSimulatorTab.cpp
+
+    src/ui/GearPrTab.h
+    src/ui/GearPrTab.cpp
+
+    src/ui/BuildWeatherTab.h
+    src/ui/BuildWeatherTab.cpp
+
+    src/ui/RoutesJournalTab.h
+    src/ui/RoutesJournalTab.cpp
+
+    src/ui/HardwareSyncTab.h
+    src/ui/HardwareSyncTab.cpp
+)
+
+target_include_directories(EnduranceHub PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(EnduranceHub PRIVATE endurancehub_core Qt6::Widgets)
+
+if(MINGW)
+    target_compile_options(endurancehub_core PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(EnduranceHub PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
+    enable_testing()
+    add_subdirectory(tests)
 endif()

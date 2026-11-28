@@ -1,3 +1,4 @@
+
 #ifndef ENDURANCEHUB_TODAYTAB_H
 #define ENDURANCEHUB_TODAYTAB_H
 
@@ -5,57 +6,48 @@
 
 class QComboBox;
 class QLabel;
-class QProgressBar;
 class QSlider;
 class QSpinBox;
 
 namespace endurancehub {
 
 class ReadinessGauge;
+class SyncMetricBar;
 
-// "Today" tab: Garmin-style cards for readiness gauge, recovery bars, and double-session check
 class TodayTab : public QWidget {
     Q_OBJECT
+
 public:
     explicit TodayTab(QWidget* parent = nullptr);
 
 private slots:
     void recalculate();
-    void updateSessionControls();
     void updateValueLabels();
 
 private:
+    // Training Readiness
     ReadinessGauge* gauge_;
     QLabel* gaugeSummary_;
 
-    QSpinBox* gapHours_;
+    // Herstelparameters
     QSlider* bodyBattery_;
     QSlider* sleepScore_;
     QSlider* soreness_;
 
-    QProgressBar* bodyBatteryBar_;
-    QProgressBar* sleepScoreBar_;
-    QProgressBar* sorenessBar_;
+    // Visuele herstelbalken
+    SyncMetricBar* bodyBatteryBar_;
+    SyncMetricBar* sleepScoreBar_;
+    SyncMetricBar* sorenessBar_;
 
+    // Waarden bij de sliders
     QLabel* bodyBatteryValue_;
     QLabel* sleepScoreValue_;
     QLabel* sorenessValue_;
 
+    // Back-to-Back evaluatie
     QComboBox* firstType_;
-    QSpinBox* firstReps_;
-    QSpinBox* firstStepMin_;
-    QSpinBox* firstLsdMin_;
-    QLabel* firstRepsLabel_;
-    QLabel* firstStepMinLabel_;
-    QLabel* firstLsdMinLabel_;
-
     QComboBox* secondType_;
-    QSpinBox* secondReps_;
-    QSpinBox* secondStepMin_;
-    QSpinBox* secondLsdMin_;
-    QLabel* secondRepsLabel_;
-    QLabel* secondStepMinLabel_;
-    QLabel* secondLsdMinLabel_;
+    QSpinBox* gapHours_;
 
     QLabel* verdictBadge_;
     QLabel* result_;
