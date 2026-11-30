@@ -1,160 +1,79 @@
-// Copyright (C) 2020 The Qt Company Ltd.
-// SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
-// Qt-Security score:significant reason:header-decls-only
+#pragma once
+#include <QFile>
+#include <QTextStream>
+#include <QDate>
+#include <QDir>
+#include <QStandardPaths>
+#include <QPair>
+#include <QList>
 
-#ifndef QIODEVICE_H
-#define QIODEVICE_H
-
-#include <QtCore/qglobal.h>
-#include <QtCore/qiodevicebase.h>
-#ifndef QT_NO_QOBJECT
-#include <QtCore/qobject.h>
-#else
-#include <QtCore/qobjectdefs.h>
-#include <QtCore/qscopedpointer.h>
-#endif
-#include <QtCore/qspan.h>
-#include <QtCore/qstring.h>
-
-#ifdef open
-#error qiodevice.h must be included before any header file that defines open
-#endif
-
-#include <memory>
-
-QT_BEGIN_NAMESPACE
-
-
-class QByteArray;
-class QIODevicePrivate;
-
-class Q_CORE_EXPORT QIODevice
-#ifndef QT_NO_QOBJECT
-    : public QObject,
-#else
-    :
-#endif
-      public QIODeviceBase
-{
-#ifndef QT_NO_QOBJECT
-    Q_OBJECT
-#endif
-public:
-    QIODevice();
-#ifndef QT_NO_QOBJECT
-    explicit QIODevice(QObject *parent);
-#endif
-    virtual ~QIODevice();
-
-    QIODeviceBase::OpenMode openMode() const;
-
-    void setTextModeEnabled(bool enabled);
-    bool isTextModeEnabled() const;
-
-    bool isOpen() const;
-    bool isReadable() const;
-    bool isWritable() const;
-    virtual bool isSequential() const;
-
-    int readChannelCount() const;
-    int writeChannelCount() const;
-    int currentReadChannel() const;
-    void setCurrentReadChannel(int channel);
-    int currentWriteChannel() const;
-    void setCurrentWriteChannel(int channel);
-
-    virtual bool open(QIODeviceBase::OpenMode mode);
-    virtual void close();
-
-    // ### Qt 7 - QTBUG-76492: pos() and seek() should not be virtual, and
-    // ### seek() should call a virtual seekData() function.
-    virtual qint64 pos() const;
-    virtual qint64 size() const;
-    virtual bool seek(qint64 pos);
-    virtual bool atEnd() const;
-    virtual bool reset();
-
-    virtual qint64 bytesAvailable() const;
-    virtual qint64 bytesToWrite() const;
-
-    qint64 read(char *data, qint64 maxlen);
-    QByteArray read(qint64 maxlen);
-    QByteArray readAll();
-    qint64 readLine(char *data, qint64 maxlen);
-    QByteArray readLine(qint64 maxlen = 0);
-    bool readLineInto(QByteArray *result, qint64 maxlen = 0);
-
-    QByteArrayView readLineInto(QSpan<char> buffer)
-    { return readLineInto(as_writable_bytes(buffer)); }
-    QByteArrayView readLineInto(QSpan<uchar> buffer)
-    { return readLineInto(as_writable_bytes(buffer)); }
-    QByteArrayView readLineInto(QSpan<std::byte> buffer);
-
-    virtual bool canReadLine() const;
-
-    void startTransaction();
-    void commitTransaction();
-    void rollbackTransaction();
-    bool isTransactionStarted() const;
-
-    qint64 write(const char *data, qint64 len);
-    qint64 write(const char *data);
-    qint64 write(const QByteArray &data);
-
-    qint64 peek(char *data, qint64 maxlen);
-    QByteArray peek(qint64 maxlen);
-    qint64 skip(qint64 maxSize);
-
-    virtual bool waitForReadyRead(int msecs);
-    virtual bool waitForBytesWritten(int msecs);
-
-    void ungetChar(char c);
-    bool putChar(char c);
-    bool getChar(char *c);
-
-    QString errorString() const;
-
-#ifndef QT_NO_QOBJECT
-Q_SIGNALS:
-    void readyRead();
-    void channelReadyRead(int channel);
-    void bytesWritten(qint64 bytes);
-    void channelBytesWritten(int channel, qint64 bytes);
-    void aboutToClose();
-    void readChannelFinished();
-#endif
-
-protected:
-#ifdef QT_NO_QOBJECT
-    QIODevice(QIODevicePrivate &dd);
-#else
-    QIODevice(QIODevicePrivate &dd, QObject *parent = nullptr);
-#endif
-    virtual qint64 readData(char *data, qint64 maxlen) = 0;
-    virtual qint64 readLineData(char *data, qint64 maxlen);
-    virtual qint64 skipData(qint64 maxSize);
-    virtual qint64 writeData(const char *data, qint64 len) = 0;
-
-    void setOpenMode(QIODeviceBase::OpenMode openMode);
-
-    void setErrorString(const QString &errorString);
-
-#ifdef QT_NO_QOBJECT
-    std::unique_ptr<QIODevicePrivate> d_ptr;
-#endif
-
-private:
-    Q_DECLARE_PRIVATE(QIODevice)
-    Q_DISABLE_COPY(QIODevice)
+struct SleepEntry {
+    QDate date;
+    int score;
+    QString duration; // bijv. "7u 17m"
 };
 
-Q_DECLARE_OPERATORS_FOR_FLAGS(QIODevice::OpenMode)
+class SleepStorage {
+public:
+    static QString filePath() {
+        QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QDir().mkpath(dir);
+        return dir + "/sleep_history.csv";
+    }
 
-#if !defined(QT_NO_DEBUG_STREAM)
-class QDebug;
-Q_CORE_EXPORT QDebug operator<<(QDebug debug, QIODevice::OpenMode modes);
-#endif
+    static bool hasTodayEntry(SleepEntry &outEntry) {
+        QFile file(filePath());
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
 
-QT_END_NAMESPACE
+        QString todayStr = QDate::currentDate().toString(Qt::ISODate);
+        QTextStream in(&file);
+        while (!in.atEnd()) {
+            QStringList parts = in.readLine().split(';');
+            if (parts.size() >= 3 && parts[0] == todayStr) {
+                outEntry = {QDate::fromString(parts[0], Qt::ISODate), parts[1].toInt(), parts[2]};
+                return true;
+            }
+        }
+        return false;
+    }
 
-#endif // QIODEVICE_H
+    static void saveTodayEntry(int score, const QString &duration) {
+        QFile file(filePath());
+        if (file.open(QIODevice::Append | QIODevice::Text)) {
+            QTextStream out(&file);
+            out << QDate::currentDate().toString(Qt::ISODate) << ";"
+                << score << ";" << duration << "\n";
+        }
+    }
+
+    static QList<SleepEntry> last7Days() {
+        QMap<QDate, SleepEntry> map;
+        QFile file(filePath());
+        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            QTextStream in(&file);
+            while (!in.atEnd()) {
+                QStringList p = in.readLine().split(';');
+                if (p.size() >= 3) {
+                    QDate d = QDate::fromString(p[0], Qt::ISODate);
+                    if (d.isValid()) map[d] = {d, p[1].toInt(), p[2]};
+                }
+            }
+        }
+
+        QList<SleepEntry> result;
+        QDate today = QDate::currentDate();
+        for (int i = 6; i >= 0; --i) {
+            QDate d = today.addDays(-i);
+            if (map.contains(d)) result.append(map[d]);
+            else result.append({d, 0, "-"});
+        }
+        return result;
+    }
+
+    static QString qualityLabel(int score) {
+        if (score >= 80) return "Uitstekend";
+        if (score >= 65) return "Redelijk";
+        if (score >= 50) return "Matig";
+        return "Slecht";
+    }
+};

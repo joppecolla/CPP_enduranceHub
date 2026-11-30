@@ -55,6 +55,15 @@ set(UI_SOURCES
 
     src/ui/ReadinessGauge.h
     src/ui/ReadinessGauge.cpp
+
+    src/ui/garmincards.h
+
+
+    src/ui/sleepdialog.h
+
+
+    src/ui/sleepstorage.h
+
 )
 
 qt_add_executable(EnduranceHub
