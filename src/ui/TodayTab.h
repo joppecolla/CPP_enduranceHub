@@ -1,4 +1,3 @@
-
 #ifndef ENDURANCEHUB_TODAYTAB_H
 #define ENDURANCEHUB_TODAYTAB_H
 
@@ -12,7 +11,7 @@ class QSpinBox;
 namespace endurancehub {
 
 class ReadinessGauge;
-class SyncMetricBar;
+class ReadinessTrendChart;
 
 class TodayTab : public QWidget {
     Q_OBJECT
@@ -20,24 +19,22 @@ class TodayTab : public QWidget {
 public:
     explicit TodayTab(QWidget* parent = nullptr);
 
+    void setRecoveryValues(int bodyBattery, int sleepScore, int soreness);
+
 private slots:
     void recalculate();
     void updateValueLabels();
 
 private:
-    // Training Readiness
+    // Training Readiness & grafiek
     ReadinessGauge* gauge_;
     QLabel* gaugeSummary_;
+    ReadinessTrendChart* trendChart_;
 
     // Herstelparameters
     QSlider* bodyBattery_;
     QSlider* sleepScore_;
     QSlider* soreness_;
-
-    // Visuele herstelbalken
-    SyncMetricBar* bodyBatteryBar_;
-    SyncMetricBar* sleepScoreBar_;
-    SyncMetricBar* sorenessBar_;
 
     // Waarden bij de sliders
     QLabel* bodyBatteryValue_;
