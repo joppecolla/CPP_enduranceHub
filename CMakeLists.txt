@@ -70,6 +70,7 @@ qt_add_executable(EnduranceHub
     src/main.cpp
     ${UI_SOURCES}
     src/models/gearprmodels.h src/models/gearprmodels.cpp
+    src/models/buildweathermodels.h src/models/buildweathermodels.cpp
 )
 
 target_include_directories(EnduranceHub PRIVATE
