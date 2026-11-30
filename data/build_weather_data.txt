@@ -1,0 +1,6 @@
+Week 1 • Basis|Rustige opbouw|36|36|11|12|Droog
+Week 2 • Duur|Aeroob volume|42|40.5|9.5|18|Winderig
+Week 3 • Tempo|Drempel & tempo|46|46|13|10|Droog
+Week 4 • Herstel|Herstelweek|32|32|8|22|Regen
+Week 5 • Piek|Wedstrijdspecifiek|50|44|15.5|14|Droog
+Week 6 • Taper|Afbouw richting race|34|20|14|9|Droog
