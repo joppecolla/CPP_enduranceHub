@@ -1,10 +1,14 @@
 #include "ui/MainWindow.h"
 
 #include <QApplication>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -59,6 +63,8 @@ MainWindow::MainWindow(QWidget* parent)
     brandLayout->addWidget(brandSub);
     sideLayout->addWidget(brandHeader);
 
+    auto* todayTab = new TodayTab;
+
     struct TabEntry {
         QString label;
         QString title;
@@ -66,7 +72,7 @@ MainWindow::MainWindow(QWidget* parent)
     };
 
     std::vector<TabEntry> tabs = {
-        {"Start", "In focus", new TodayTab},
+        {"Start", "In focus", todayTab},
         {"Workouts", "Workout-bouwer", new WorkoutBuilderTab},
         {"Training & Zones", "Training & Zones", new ZonesTab},
         {"Wedstrijdsimulator", "Wedstrijdsimulator", new RaceSimulatorTab},
@@ -129,6 +135,48 @@ MainWindow::MainWindow(QWidget* parent)
     rootLayout->addWidget(rightArea, 1);
 
     selectTab(0);
+
+    // Slaapscore ingeven bij openen van de app
+    QDialog sleepDialog(this);
+    sleepDialog.setWindowTitle("Slaapscore ingeven");
+    sleepDialog.setStyleSheet(
+        "QDialog { background-color: #ffffff; color: #0f172a; }"
+        "QLabel { color: #0f172a; font-size: 13px; }"
+        "QSpinBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
+        "border-radius: 6px; padding: 6px 10px; min-width: 110px; }");
+
+    auto* form = new QFormLayout(&sleepDialog);
+    form->setContentsMargins(18, 18, 18, 14);
+    form->setSpacing(12);
+
+    auto* sleepSpin = new QSpinBox(&sleepDialog);
+    sleepSpin->setRange(0, 100);
+    sleepSpin->setValue(75);
+    sleepSpin->setSuffix(" / 100");
+
+    auto* bbSpin = new QSpinBox(&sleepDialog);
+    bbSpin->setRange(0, 100);
+    bbSpin->setValue(70);
+    bbSpin->setSuffix(" / 100");
+
+    auto* soreSpin = new QSpinBox(&sleepDialog);
+    soreSpin->setRange(1, 5);
+    soreSpin->setValue(1);
+    soreSpin->setSuffix(" / 5");
+
+    form->addRow("Slaapscore:", sleepSpin);
+    form->addRow("Body Battery:", bbSpin);
+    form->addRow("Spierpijn:", soreSpin);
+
+    auto* btns = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &sleepDialog);
+    form->addWidget(btns);
+
+    connect(btns, &QDialogButtonBox::accepted, &sleepDialog, &QDialog::accept);
+    connect(btns, &QDialogButtonBox::rejected, &sleepDialog, &QDialog::reject);
+
+    if (sleepDialog.exec() == QDialog::Accepted) {
+        todayTab->setRecoveryValues(bbSpin->value(), sleepSpin->value(), soreSpin->value());
+    }
 }
 
 void MainWindow::selectTab(int index) {

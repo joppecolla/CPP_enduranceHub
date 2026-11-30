@@ -22,46 +22,6 @@
 
 namespace endurancehub {
 
-class SyncMetricBar : public QWidget {
-public:
-    SyncMetricBar(int minVal, int maxVal, int initialVal, QWidget* parent = nullptr)
-        : QWidget(parent), minVal_(minVal), maxVal_(maxVal), value_(initialVal) {
-        setFixedHeight(8);
-    }
-
-    void setValue(int val) {
-        value_ = qBound(minVal_, val, maxVal_);
-        update();
-    }
-
-protected:
-    void paintEvent(QPaintEvent* /*event*/) override {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing, true);
-
-        const qreal h = height();
-        const qreal radius = h * 0.5;
-
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#e2e8f0"));
-        p.drawRoundedRect(QRectF(0, 0, width(), h), radius, radius);
-
-        const int span = qMax(1, maxVal_ - minVal_);
-        const qreal ratio = static_cast<qreal>(value_ - minVal_) / static_cast<qreal>(span);
-        const qreal fillW = qBound(0.0, ratio * width(), static_cast<qreal>(width()));
-
-        if (fillW > 0.5) {
-            p.setBrush(QColor("#007cc3"));
-            p.drawRoundedRect(QRectF(0, 0, fillW, h), radius, radius);
-        }
-    }
-
-private:
-    int minVal_;
-    int maxVal_;
-    int value_;
-};
-
 class ReadinessTrendChart : public QWidget {
 public:
     explicit ReadinessTrendChart(QWidget* parent = nullptr)
@@ -102,7 +62,6 @@ protected:
         const int plotW = qMax(40, width() - leftPad - rightPad);
         const int plotH = qMax(40, height() - topPad - bottomPad);
 
-        // Subtiele horizontale gridlijnen
         p.setPen(QPen(QColor("#e2e8f0"), 1.0));
         for (int pct : {0, 50, 100}) {
             const int y = topPad + plotH - (pct * plotH) / 100;
@@ -212,12 +171,10 @@ TodayTab::TodayTab(QWidget* parent)
     : QWidget(parent),
     gauge_(new ReadinessGauge),
     gaugeSummary_(new QLabel),
+    trendChart_(new ReadinessTrendChart),
     bodyBattery_(makeSlider(0, 100, 70)),
     sleepScore_(makeSlider(0, 100, 70)),
     soreness_(makeSlider(1, 5, 1)),
-    bodyBatteryBar_(new SyncMetricBar(0, 100, 70)),
-    sleepScoreBar_(new SyncMetricBar(0, 100, 70)),
-    sorenessBar_(new SyncMetricBar(1, 5, 1)),
     bodyBatteryValue_(new QLabel("70 / 100")),
     sleepScoreValue_(new QLabel("70 / 100")),
     sorenessValue_(new QLabel("1 / 5")),
@@ -241,32 +198,28 @@ TodayTab::TodayTab(QWidget* parent)
     gaugeCol->addWidget(gaugeSummary_);
 
     auto* recCol = new QVBoxLayout;
-    recCol->setSpacing(12);
-    auto addMetricRow = [&](const QString& lbl, QSlider* sl, SyncMetricBar* bar, QLabel* valLbl) {
-        auto* box = new QVBoxLayout;
-        box->setSpacing(5);
+    recCol->setSpacing(14);
+    auto addMetricRow = [&](const QString& lbl, QSlider* sl, QLabel* valLbl) {
         auto* r = new QHBoxLayout;
+        r->setSpacing(12);
         auto* nameLbl = new QLabel(lbl);
         nameLbl->setMinimumWidth(115);
-        r->addWidget(nameLbl, 0);
-        r->addWidget(sl, 1);
         valLbl->setMinimumWidth(78);
         valLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        r->addWidget(valLbl);
-        box->addLayout(r);
-        box->addWidget(bar);
-        recCol->addLayout(box);
+        r->addWidget(nameLbl, 0);
+        r->addWidget(sl, 1);
+        r->addWidget(valLbl, 0);
+        recCol->addLayout(r);
     };
-    addMetricRow("Body Battery", bodyBattery_, bodyBatteryBar_, bodyBatteryValue_);
-    addMetricRow("Sleep score", sleepScore_, sleepScoreBar_, sleepScoreValue_);
-    addMetricRow("Muscle soreness", soreness_, sorenessBar_, sorenessValue_);
+    addMetricRow("Body Battery", bodyBattery_, bodyBatteryValue_);
+    addMetricRow("Sleep score", sleepScore_, sleepScoreValue_);
+    addMetricRow("Muscle soreness", soreness_, sorenessValue_);
 
     auto* chartCol = new QVBoxLayout;
     auto* chartTitle = new QLabel("HERSTEL- & GEREEDHEIDSPROFIEL");
     chartTitle->setStyleSheet("font-size: 11px; font-weight: 700; color: #64748b;");
-    auto* trendChart = new ReadinessTrendChart;
     chartCol->addWidget(chartTitle);
-    chartCol->addWidget(trendChart);
+    chartCol->addWidget(trendChart_);
 
     auto* readinessTopRow = new QHBoxLayout;
     readinessTopRow->setSpacing(20);
@@ -324,10 +277,10 @@ TodayTab::TodayTab(QWidget* parent)
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->addWidget(scrollArea);
 
-    auto syncAll = [this, trendChart]() {
+    auto syncAll = [this]() {
         updateValueLabels();
         recalculate();
-        trendChart->setMetrics(gauge_->score(), bodyBattery_->value(), sleepScore_->value(), soreness_->value());
+        trendChart_->setMetrics(gauge_->score(), bodyBattery_->value(), sleepScore_->value(), soreness_->value());
     };
 
     connect(bodyBattery_, &QSlider::valueChanged, this, syncAll);
@@ -340,6 +293,15 @@ TodayTab::TodayTab(QWidget* parent)
     syncAll();
 }
 
+void TodayTab::setRecoveryValues(int bodyBattery, int sleepScore, int soreness) {
+    bodyBattery_->setValue(qBound(0, bodyBattery, 100));
+    sleepScore_->setValue(qBound(0, sleepScore, 100));
+    soreness_->setValue(qBound(1, soreness, 5));
+    updateValueLabels();
+    recalculate();
+    trendChart_->setMetrics(gauge_->score(), bodyBattery_->value(), sleepScore_->value(), soreness_->value());
+}
+
 void TodayTab::updateValueLabels() {
     const int bb = bodyBattery_->value();
     const int sl = sleepScore_->value();
@@ -348,10 +310,6 @@ void TodayTab::updateValueLabels() {
     bodyBatteryValue_->setText(QString("%1 / 100").arg(bb));
     sleepScoreValue_->setText(QString("%1 / 100").arg(sl));
     sorenessValue_->setText(QString("%1 / 5").arg(so));
-
-    bodyBatteryBar_->setValue(bb);
-    sleepScoreBar_->setValue(sl);
-    sorenessBar_->setValue(so);
 }
 
 void TodayTab::recalculate() {

@@ -37,6 +37,12 @@ ZonesTab::ZonesTab(QWidget* parent)
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->verticalHeader()->setVisible(false);
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    table_->setStyleSheet(
+        "QTableWidget { background-color: #ffffff; color: #0f172a; "
+        "gridline-color: #e2e8f0; border: 1px solid #e2e8f0; border-radius: 10px; }"
+        "QTableWidget::viewport { background-color: #ffffff; }"
+        "QHeaderView::section { background-color: #f8fafc; color: #0f172a; "
+        "font-weight: 700; padding: 8px; border: none; border-bottom: 1px solid #e2e8f0; }");
 
     auto* summaryCard = new QFrame;
     summaryCard->setStyleSheet(
