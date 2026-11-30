@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include <QCoreApplication>
 
 #include "engines/ReadinessEngine.h"
 #include "models/IntervalWorkout.h"
@@ -41,7 +42,7 @@ struct SleepEntry {
 namespace {
 
 QString sleepHistoryFilePath() {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString dir = QStringLiteral("C:/CPP/project/EnduranceHub/EnduranceHub/data");
     QDir().mkpath(dir);
     return dir + "/sleep_history.csv";
 }
