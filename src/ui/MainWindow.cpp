@@ -1,15 +1,12 @@
 #include "ui/MainWindow.h"
 
 #include <QApplication>
-#include <QDialog>
-#include <QDialogButtonBox>
-#include <QFormLayout>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
-#include <QSpinBox>
 #include <QStackedWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -63,7 +60,7 @@ MainWindow::MainWindow(QWidget* parent)
     brandLayout->addWidget(brandSub);
     sideLayout->addWidget(brandHeader);
 
-    auto* todayTab = new TodayTab;
+    auto* todayTab = new TodayTab(this);
 
     struct TabEntry {
         QString label;
@@ -136,47 +133,12 @@ MainWindow::MainWindow(QWidget* parent)
 
     selectTab(0);
 
-    // Slaapscore ingeven bij openen van de app
-    QDialog sleepDialog(this);
-    sleepDialog.setWindowTitle("Slaapscore ingeven");
-    sleepDialog.setStyleSheet(
-        "QDialog { background-color: #ffffff; color: #0f172a; }"
-        "QLabel { color: #0f172a; font-size: 13px; }"
-        "QSpinBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 10px; min-width: 110px; }");
-
-    auto* form = new QFormLayout(&sleepDialog);
-    form->setContentsMargins(18, 18, 18, 14);
-    form->setSpacing(12);
-
-    auto* sleepSpin = new QSpinBox(&sleepDialog);
-    sleepSpin->setRange(0, 100);
-    sleepSpin->setValue(75);
-    sleepSpin->setSuffix(" / 100");
-
-    auto* bbSpin = new QSpinBox(&sleepDialog);
-    bbSpin->setRange(0, 100);
-    bbSpin->setValue(70);
-    bbSpin->setSuffix(" / 100");
-
-    auto* soreSpin = new QSpinBox(&sleepDialog);
-    soreSpin->setRange(1, 5);
-    soreSpin->setValue(1);
-    soreSpin->setSuffix(" / 5");
-
-    form->addRow("Slaapscore:", sleepSpin);
-    form->addRow("Body Battery:", bbSpin);
-    form->addRow("Spierpijn:", soreSpin);
-
-    auto* btns = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &sleepDialog);
-    form->addWidget(btns);
-
-    connect(btns, &QDialogButtonBox::accepted, &sleepDialog, &QDialog::accept);
-    connect(btns, &QDialogButtonBox::rejected, &sleepDialog, &QDialog::reject);
-
-    if (sleepDialog.exec() == QDialog::Accepted) {
-        todayTab->setRecoveryValues(bbSpin->value(), sleepSpin->value(), soreSpin->value());
-    }
+    // Pop-up voor slaapscore pas tonen nadat de app zichtbaar op het scherm staat
+    QTimer::singleShot(150, this, [todayTab]() {
+        if (todayTab) {
+            todayTab->checkAndPromptDailySleep();
+        }
+    });
 }
 
 void MainWindow::selectTab(int index) {
@@ -227,7 +189,6 @@ void MainWindow::applyGlobalStylesheet() {
         "QSlider::sub-page:horizontal { background: #007cc3; border-radius: 3px; }"
         "QSlider::handle:horizontal { background: #ffffff; border: 2px solid #007cc3; "
         "width: 16px; height: 16px; margin: -6px 0; border-radius: 9px; }"
-        "QSlider::handle:horizontal:hover { background: #e0f2fe; }"
         "QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }"
         "QScrollBar::handle:vertical { background: #cbd5e1; border-radius: 5px; min-height: 28px; }"
         "QScrollBar::handle:vertical:hover { background: #94a3b8; }"

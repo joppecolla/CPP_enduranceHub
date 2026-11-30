@@ -24,7 +24,7 @@ add_library(endurancehub_core STATIC ${CORE_SOURCES})
 target_include_directories(endurancehub_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(endurancehub_core PUBLIC Qt6::Widgets)
 
-# GUI-bestanden (inclusief de aparte WorkoutBuilderTab)
+# GUI-bestanden
 set(UI_SOURCES
     src/ui/MainWindow.h
     src/ui/MainWindow.cpp
@@ -59,26 +59,13 @@ set(UI_SOURCES
 
 qt_add_executable(EnduranceHub
     src/main.cpp
-
     ${UI_SOURCES}
-
-    src/ui/RaceSimulatorTab.h
-    src/ui/RaceSimulatorTab.cpp
-
-    src/ui/GearPrTab.h
-    src/ui/GearPrTab.cpp
-
-    src/ui/BuildWeatherTab.h
-    src/ui/BuildWeatherTab.cpp
-
-    src/ui/RoutesJournalTab.h
-    src/ui/RoutesJournalTab.cpp
-
-    src/ui/HardwareSyncTab.h
-    src/ui/HardwareSyncTab.cpp
 )
 
-target_include_directories(EnduranceHub PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_include_directories(EnduranceHub PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ui"
+)
 target_link_libraries(EnduranceHub PRIVATE endurancehub_core Qt6::Widgets)
 
 if(MINGW)
