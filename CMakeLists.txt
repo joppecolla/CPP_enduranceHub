@@ -69,6 +69,7 @@ set(UI_SOURCES
 qt_add_executable(EnduranceHub
     src/main.cpp
     ${UI_SOURCES}
+    src/models/gearprmodels.h src/models/gearprmodels.cpp
 )
 
 target_include_directories(EnduranceHub PRIVATE
