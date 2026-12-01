@@ -1,653 +1,440 @@
 #include "ui/TodayTab.h"
 
 #include <QComboBox>
-#include <QDate>
-#include <QDialog>
-#include <QDir>
-#include <QFile>
 #include <QFrame>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLineEdit>
-#include <QList>
-#include <QListView>
-#include <QMap>
-#include <QPainter>
 #include <QPushButton>
-#include <QScrollArea>
-#include <QSlider>
+#include <QSettings>
+#include <QSizePolicy>
 #include <QSpinBox>
-#include <QStandardPaths>
-#include <QTextStream>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <cmath>
-#include <cstdint>
-#include <memory>
-#include <vector>
-#include <QCoreApplication>
 
-#include "engines/ReadinessEngine.h"
-#include "models/IntervalWorkout.h"
-#include "models/LsdWorkout.h"
+#include "ui/GarminUiHelper.h"
 #include "ui/ReadinessGauge.h"
+#include "ui/garmincards.h"
+#include "ui/sleepdialog.h"
 
 namespace endurancehub {
 
-struct SleepEntry {
-    QDate date;
-    int score;
-    QString duration;
-};
-
 namespace {
 
-QString sleepHistoryFilePath() {
-    const QString dir = QStringLiteral("C:/CPP/project/EnduranceHub/EnduranceHub/data");
-    QDir().mkpath(dir);
-    return dir + "/sleep_history.csv";
-}
-
-bool hasTodaySleepEntry(SleepEntry& outEntry) {
-    QFile file(sleepHistoryFilePath());
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        return false;
-    }
-
-    const QString todayStr = QDate::currentDate().toString(Qt::ISODate);
-    QTextStream in(&file);
-    while (!in.atEnd()) {
-        const QStringList parts = in.readLine().split(';');
-        if (parts.size() >= 3 && parts[0] == todayStr) {
-            outEntry = {QDate::fromString(parts[0], Qt::ISODate), parts[1].toInt(), parts[2]};
-            return true;
-        }
-    }
-    return false;
-}
-
-void saveTodaySleepEntry(int score, const QString& duration) {
-    QFile file(sleepHistoryFilePath());
-    if (file.open(QIODevice::Append | QIODevice::Text)) {
-        QTextStream out(&file);
-        out << QDate::currentDate().toString(Qt::ISODate) << ";"
-            << score << ";" << duration << "\n";
-    }
-}
-
-QList<SleepEntry> last7DaysSleep() {
-    QMap<QDate, SleepEntry> map;
-    QFile file(sleepHistoryFilePath());
-    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        QTextStream in(&file);
-        while (!in.atEnd()) {
-            const QStringList p = in.readLine().split(';');
-            if (p.size() >= 3) {
-                const QDate d = QDate::fromString(p[0], Qt::ISODate);
-                if (d.isValid()) {
-                    map[d] = {d, p[1].toInt(), p[2]};
-                }
-            }
-        }
-    }
-
-    QList<SleepEntry> result;
-    const QDate today = QDate::currentDate();
-    for (int i = 6; i >= 0; --i) {
-        const QDate d = today.addDays(-i);
-        if (map.contains(d)) {
-            result.append(map[d]);
-        } else {
-            result.append({d, 0, "-"});
-        }
-    }
-    return result;
-}
-
-QString sleepQualityLabel(int score) {
-    if (score >= 80) return "Uitstekend";
-    if (score >= 65) return "Redelijk";
-    if (score >= 50) return "Matig";
-    return "Slecht";
-}
-
-class SleepPromptDialog : public QDialog {
-public:
-    explicit SleepPromptDialog(QWidget* parent = nullptr) : QDialog(parent) {
-        setWindowTitle("Slaapscore van vandaag");
-        setModal(true);
-        setFixedWidth(340);
-        setStyleSheet(
-            "QDialog { background-color: #ffffff; border-radius: 12px; }"
-            "QLabel { color: #0f172a; }"
-            "QSpinBox, QLineEdit { padding: 7px 10px; border: 1px solid #cbd5e1; "
-            "border-radius: 6px; background-color: #f8fafc; color: #0f172a; font-size: 13px; }"
-            "QPushButton { background-color: #007cc3; color: #ffffff; border: none; "
-            "border-radius: 6px; padding: 9px 14px; font-weight: bold; font-size: 13px; }"
-            "QPushButton:hover { background-color: #00629b; }");
-
-        auto* layout = new QVBoxLayout(this);
-        layout->setSpacing(10);
-        layout->setContentsMargins(18, 18, 18, 18);
-
-        auto* title = new QLabel("Dagelijkse slaapscore invullen");
-        title->setStyleSheet("font-size: 16px; font-weight: 700;");
-        layout->addWidget(title);
-
-        auto* info = new QLabel("Wordt opgeslagen in je weekgrafiek en blijft vast tot morgen.");
-        info->setWordWrap(true);
-        info->setStyleSheet("color: #64748b; font-size: 12px;");
-        layout->addWidget(info);
-
-        layout->addWidget(new QLabel("Slaapscore (0 - 100):"));
-        scoreSpin_ = new QSpinBox(this);
-        scoreSpin_->setRange(0, 100);
-        scoreSpin_->setValue(76);
-        layout->addWidget(scoreSpin_);
-
-        layout->addWidget(new QLabel("Slaapduur (bv. 7u 17m):"));
-        durationEdit_ = new QLineEdit("7u 30m", this);
-        layout->addWidget(durationEdit_);
-
-        auto* saveBtn = new QPushButton("Opslaan & vastzetten", this);
-        connect(saveBtn, &QPushButton::clicked, this, &QDialog::accept);
-        layout->addWidget(saveBtn);
-    }
-
-    int score() const { return scoreSpin_->value(); }
-    QString duration() const {
-        const QString t = durationEdit_->text().trimmed();
-        return t.isEmpty() ? "7u 00m" : t;
-    }
-
-private:
-    QSpinBox* scoreSpin_;
-    QLineEdit* durationEdit_;
+struct RecoveryMetrics {
+    int hrvDiffMs{0};
+    double hrvDiffPct{0.0};
+    int hrvAdj{0};
+    int readiness{50};
 };
 
-class WeeklySleepBars : public QWidget {
-public:
-    explicit WeeklySleepBars(QWidget* parent = nullptr) : QWidget(parent) {
-        setMinimumHeight(92);
-        setMaximumHeight(110);
-    }
-
-    void setEntries(const QList<SleepEntry>& entries) {
-        entries_ = entries;
-        update();
-    }
-
-protected:
-    void paintEvent(QPaintEvent* /*event*/) override {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing, true);
-
-        if (entries_.isEmpty()) {
-            return;
-        }
-
-        const int count = entries_.size();
-        const int bottomH = 18;
-        const int topPad = 14;
-        const int barAreaH = qMax(20, height() - bottomH - topPad);
-        const double colW = static_cast<double>(width()) / count;
-        const int barW = qMin(22, static_cast<int>(colW * 0.48));
-
-        p.setPen(QPen(QColor("#e2e8f0"), 1.0));
-        p.drawLine(0, topPad + barAreaH, width(), topPad + barAreaH);
-
-        const QStringList dayLetters = {"", "M", "D", "W", "D", "V", "Z", "Z"};
-
-        for (int i = 0; i < count; ++i) {
-            const auto& e = entries_[i];
-            const int cx = static_cast<int>((i + 0.5) * colW);
-
-            if (e.score > 0) {
-                const int barH = qMax(4, (e.score * barAreaH) / 100);
-                const int x = cx - barW / 2;
-                const int y = topPad + barAreaH - barH;
-
-                p.setPen(Qt::NoPen);
-                p.setBrush(i == count - 1 ? QColor("#007cc3") : QColor("#60a5fa"));
-                p.drawRoundedRect(QRectF(x, y, barW, barH), 4, 4);
-
-                p.setPen(QColor("#334155"));
-                QFont vf = font();
-                vf.setPointSize(8);
-                vf.setBold(true);
-                p.setFont(vf);
-                p.drawText(QRectF(cx - 14, y - 14, 28, 13), Qt::AlignCenter, QString::number(e.score));
-            }
-
-            p.setPen(i == count - 1 ? QColor("#0f172a") : QColor("#64748b"));
-            QFont df = font();
-            df.setPointSize(8);
-            df.setBold(i == count - 1);
-            p.setFont(df);
-            const QString letter = e.date.isValid() ? dayLetters[e.date.dayOfWeek()] : "-";
-            p.drawText(QRectF(cx - 12, topPad + barAreaH + 2, 24, bottomH), Qt::AlignCenter, letter);
-        }
-    }
-
-private:
-    QList<SleepEntry> entries_;
-};
-
-QFrame* makeCard(const QString& titleText, QLayout* contentLayout) {
-    auto* card = new QFrame;
-    card->setProperty("class", "card");
-
-    auto* outer = new QVBoxLayout(card);
-    outer->setContentsMargins(20, 18, 20, 18);
-    outer->setSpacing(14);
-
-    auto* title = new QLabel(titleText.toUpper());
-    title->setProperty("class", "cardTitle");
-    outer->addWidget(title);
-    outer->addLayout(contentLayout);
-    return card;
-}
-
-QSlider* makeSlider(int min, int max, int value) {
-    auto* s = new QSlider(Qt::Horizontal);
-    s->setRange(min, max);
-    s->setValue(value);
-    s->setSingleStep(1);
-    s->setPageStep(5);
-    return s;
-}
-
-QComboBox* makeCleanCombo(const QStringList& items) {
-    auto* cb = new QComboBox;
-    cb->setView(new QListView(cb));
-    cb->addItems(items);
-    cb->setMinimumHeight(36);
-    cb->setMinimumWidth(190);
-    cb->setCursor(Qt::PointingHandCursor);
-    cb->setStyleSheet(
-        "QComboBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 32px 6px 12px; font-size: 13px; }"
-        "QComboBox:hover { border-color: #007cc3; }"
-        "QComboBox::drop-down { border: none; width: 28px; background: transparent; }"
-        "QComboBox::down-arrow { width: 0px; height: 0px; border-left: 5px solid transparent; "
-        "border-right: 5px solid transparent; border-top: 6px solid #475569; margin-right: 10px; }");
-    return cb;
-}
-
-void styleCleanSpinBox(QSpinBox* sb) {
-    sb->setMinimumHeight(36);
-    sb->setMinimumWidth(120);
-    sb->setButtonSymbols(QAbstractSpinBox::PlusMinus);
-    sb->setStyleSheet(
-        "QSpinBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 34px 6px 12px; font-size: 13px; }"
-        "QSpinBox:hover { border-color: #007cc3; }"
-        "QSpinBox::up-button { subcontrol-origin: border; subcontrol-position: top right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; "
-        "border-top-right-radius: 6px; background-color: #f8fafc; }"
-        "QSpinBox::up-button:hover { background-color: #e0f2fe; }"
-        "QSpinBox::down-button { subcontrol-origin: border; subcontrol-position: bottom right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; "
-        "border-bottom-right-radius: 6px; background-color: #f8fafc; }"
-        "QSpinBox::down-button:hover { background-color: #e0f2fe; }");
+RecoveryMetrics computeRecovery(int sleepScore, int bb, int fatigue, int hrv, int baseline, int workoutIdx) {
+    const int safeBase = std::max(1, baseline);
+    const int diffMs = hrv - safeBase;
+    const double diffPct = (static_cast<double>(diffMs) / static_cast<double>(safeBase)) * 100.0;
+    const int adj = std::clamp(static_cast<int>(std::round(diffPct * 0.45)), -12, 10);
+    const int ready = std::clamp(
+        static_cast<int>(sleepScore * 0.50 + bb * 0.50) - static_cast<int>(fatigue * 0.35) +
+            adj + (workoutIdx == 3 ? 5 : 0),
+        5, 100);
+    return {diffMs, diffPct, adj, ready};
 }
 
 } // namespace
 
-class SlaapscoreCard : public QFrame {
-public:
-    explicit SlaapscoreCard(QWidget* parent = nullptr) : QFrame(parent) {
-        setStyleSheet(
-            "SlaapscoreCard { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }");
-
-        auto* layout = new QVBoxLayout(this);
-        layout->setContentsMargins(16, 14, 16, 12);
-        layout->setSpacing(8);
-
-        auto* title = new QLabel("SLAAPSCORE  (VASTGEZET)");
-        title->setStyleSheet("font-size: 11px; font-weight: 700; color: #64748b;");
-        layout->addWidget(title);
-
-        auto* row = new QHBoxLayout;
-        row->setSpacing(18);
-
-        scoreLbl_ = new QLabel("--");
-        scoreLbl_->setStyleSheet("font-size: 32px; font-weight: 600; color: #0f172a;");
-        row->addWidget(scoreLbl_);
-
-        auto* qualCol = new QVBoxLayout;
-        qualCol->setSpacing(0);
-        qualLbl_ = new QLabel("-");
-        qualLbl_->setStyleSheet("font-size: 13px; font-weight: 600; color: #0f172a;");
-        auto* qualSub = new QLabel("Kwaliteit");
-        qualSub->setStyleSheet("font-size: 11px; color: #64748b;");
-        qualCol->addWidget(qualLbl_);
-        qualCol->addWidget(qualSub);
-        row->addLayout(qualCol);
-
-        auto* durCol = new QVBoxLayout;
-        durCol->setSpacing(0);
-        durLbl_ = new QLabel("-");
-        durLbl_->setStyleSheet("font-size: 13px; font-weight: 600; color: #0f172a;");
-        auto* durSub = new QLabel("Tijdsduur");
-        durSub->setStyleSheet("font-size: 11px; color: #64748b;");
-        durCol->addWidget(durLbl_);
-        durCol->addWidget(durSub);
-        row->addLayout(durCol);
-
-        row->addStretch();
-        layout->addLayout(row);
-
-        bars_ = new WeeklySleepBars(this);
-        layout->addWidget(bars_);
-    }
-
-    void updateData(int score, const QString& duration, const QList<SleepEntry>& weekData) {
-        scoreLbl_->setText(QString::number(score));
-        qualLbl_->setText(sleepQualityLabel(score));
-        durLbl_->setText(duration);
-        bars_->setEntries(weekData);
-    }
-
-private:
-    QLabel* scoreLbl_;
-    QLabel* qualLbl_;
-    QLabel* durLbl_;
-    WeeklySleepBars* bars_;
-};
-
-class BodyBatteryCard : public QFrame {
-public:
-    explicit BodyBatteryCard(QWidget* parent = nullptr) : QFrame(parent) {
-        setStyleSheet(
-            "BodyBatteryCard { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }");
-
-        auto* layout = new QVBoxLayout(this);
-        layout->setContentsMargins(16, 14, 16, 12);
-        layout->setSpacing(8);
-
-        auto* topRow = new QHBoxLayout;
-        auto* title = new QLabel("BODY BATTERY");
-        title->setStyleSheet("font-size: 11px; font-weight: 700; color: #64748b;");
-        topRow->addWidget(title);
-        topRow->addStretch();
-
-        auto* inputLbl = new QLabel("Vóór training:");
-        inputLbl->setStyleSheet("font-size: 11px; color: #64748b;");
-        topRow->addWidget(inputLbl);
-
-        spin_ = new QSpinBox(this);
-        spin_->setRange(0, 100);
-        spin_->setValue(70);
-        spin_->setMinimumHeight(30);
-        spin_->setMinimumWidth(92);
-        topRow->addWidget(spin_);
-        layout->addLayout(topRow);
-
-        auto* row = new QHBoxLayout;
-        row->setSpacing(18);
-
-        valLbl_ = new QLabel("70");
-        valLbl_->setStyleSheet("font-size: 32px; font-weight: 600; color: #0f172a;");
-        row->addWidget(valLbl_);
-
-        auto* checkCol = new QVBoxLayout;
-        checkCol->setSpacing(0);
-        checkLbl_ = new QLabel("Klaar voor training");
-        checkLbl_->setStyleSheet("font-size: 13px; font-weight: 600; color: #16a34a;");
-        auto* checkSub = new QLabel("Trainingscheck");
-        checkSub->setStyleSheet("font-size: 11px; color: #64748b;");
-        checkCol->addWidget(checkLbl_);
-        checkCol->addWidget(checkSub);
-        row->addLayout(checkCol);
-
-        row->addStretch();
-        layout->addLayout(row);
-
-        barTrack_ = new QFrame(this);
-        barTrack_->setFixedHeight(12);
-        barTrack_->setStyleSheet("background-color: #e2e8f0; border-radius: 6px;");
-        auto* barLayout = new QHBoxLayout(barTrack_);
-        barLayout->setContentsMargins(0, 0, 0, 0);
-        barFill_ = new QFrame(barTrack_);
-        barLayout->addWidget(barFill_);
-        barLayout->addStretch();
-        layout->addStretch();
-        layout->addWidget(barTrack_);
-
-        connect(spin_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int v) {
-            refresh(v);
-        });
-        refresh(70);
-    }
-
-    int value() const { return spin_->value(); }
-
-    void setValue(int v) {
-        spin_->setValue(qBound(0, v, 100));
-        refresh(spin_->value());
-    }
-
-    QSpinBox* spinBox() const { return spin_; }
-
-private:
-    void refresh(int v) {
-        valLbl_->setText(QString::number(v));
-        if (v >= 60) {
-            checkLbl_->setText("Klaar voor zware training");
-            checkLbl_->setStyleSheet("font-size: 13px; font-weight: 600; color: #16a34a;");
-            barFill_->setStyleSheet("background-color: #16a34a; border-radius: 6px;");
-        } else if (v >= 35) {
-            checkLbl_->setText("Rustige duur / LSD OK");
-            checkLbl_->setStyleSheet("font-size: 13px; font-weight: 600; color: #007cc3;");
-            barFill_->setStyleSheet("background-color: #007cc3; border-radius: 6px;");
-        } else {
-            checkLbl_->setText("Herstel / lichte sessie");
-            checkLbl_->setStyleSheet("font-size: 13px; font-weight: 600; color: #dc2626;");
-            barFill_->setStyleSheet("background-color: #dc2626; border-radius: 6px;");
-        }
-        const int fillW = static_cast<int>((v / 100.0) * 240.0);
-        barFill_->setFixedWidth(qMax(10, fillW));
-    }
-
-    QSpinBox* spin_;
-    QLabel* valLbl_;
-    QLabel* checkLbl_;
-    QFrame* barTrack_;
-    QFrame* barFill_;
-};
-
 TodayTab::TodayTab(QWidget* parent)
     : QWidget(parent),
     gauge_(new ReadinessGauge),
-    gaugeSummary_(new QLabel),
-    trendChart_(nullptr),
-    slaapCard_(new SlaapscoreCard(this)),
-    bodyBatteryCard_(new BodyBatteryCard(this)),
-    lockedSleepScore_(70),
-    soreness_(makeSlider(1, 5, 1)),
-    sorenessValue_(new QLabel("1 / 5")),
-    firstType_(makeCleanCombo({"Interval", "LSD", "Duurloop + strides", "Tempoduurloop", "Recuperatietraining"})),
-    secondType_(makeCleanCombo({"Duurloop + strides", "Interval", "LSD", "Tempoduurloop", "Recuperatietraining"})),
-    gapHours_(new QSpinBox),
-    verdictBadge_(new QLabel("...")),
-    result_(new QLabel("...")) {
-    gapHours_->setRange(0, 72);
-    gapHours_->setValue(24);
-    gapHours_->setSuffix(" u");
-    styleCleanSpinBox(gapHours_);
+    sleepCard_(new ::SlaapscoreCard),
+    bodyBatteryCard_(new ::BodyBatteryCard),
+    sleepSpin_(GarminUiHelper::makeSpinBox(0, 100, 78, "", 125)),
+    fatigueSpin_(GarminUiHelper::makeSpinBox(0, 100, 35, "", 125)),
+    hrvSpin_(GarminUiHelper::makeSpinBox(10, 250, 62, " ms", 125)),
+    hrvBaselineSpin_(GarminUiHelper::makeSpinBox(10, 250, 65, " ms", 125)),
+    workoutTypeCombo_(GarminUiHelper::makeComboBox(
+        {"Duurloop (LSD)", "Drempel / Tempo", "Interval", "Herstel", "Fietstraining"}, 180)),
+    durationSpin_(GarminUiHelper::makeSpinBox(10, 240, 60, " min", 130)),
+    recalcBtn_(GarminUiHelper::makeSecondaryButton("Bereken gereedheid")),
+    savedWorkoutCombo_(GarminUiHelper::makeComboBox(
+        {"LSD Duurloop 75 min", "LT2 Drempel 4x8 min", "Heuvel / Kracht 50 min"}, 190)),
+    b2bEffortCombo_(GarminUiHelper::makeComboBox(
+        {"Licht / Herstel", "Gemiddeld / Aeroob", "Zwaar / Drempel"}, 175)),
+    evalB2bBtn_(GarminUiHelper::makeSecondaryButton("Check back-to-back")),
+    b2bResultLabel_(new QLabel("Nog geen back-to-back sessie gecontroleerd.")),
+    editSleepBtn_(GarminUiHelper::makeSecondaryButton("Ochtend-check-in")),
+    statusLabel_(new QLabel) {
+    QSettings settings("EnduranceHub", "TodayTab");
+    hrvBaselineSpin_->setValue(std::clamp(settings.value("hrvBaselineMs", 65).toInt(), 10, 250));
+    hrvSpin_->setValue(std::clamp(settings.value("hrvLastMs", 62).toInt(), 10, 250));
 
-    // 1. Bovenaan: Training Readiness & Herstel
-    gaugeSummary_->setAlignment(Qt::AlignCenter);
-    gaugeSummary_->setWordWrap(true);
-    gaugeSummary_->setProperty("class", "muted");
-
-    auto* gaugeCol = new QVBoxLayout;
-    gaugeCol->addWidget(gauge_, 0, Qt::AlignCenter);
-    gaugeCol->addWidget(gaugeSummary_);
-
-    auto* cardsRow = new QHBoxLayout;
-    cardsRow->setSpacing(14);
-    cardsRow->addWidget(slaapCard_, 1);
-    cardsRow->addWidget(bodyBatteryCard_, 1);
-
-    auto* sorenessRow = new QHBoxLayout;
-    sorenessRow->setSpacing(12);
-    auto* sorenessNameLbl = new QLabel("Muscle soreness");
-    sorenessNameLbl->setMinimumWidth(115);
-    sorenessValue_->setMinimumWidth(78);
-    sorenessValue_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    sorenessRow->addWidget(sorenessNameLbl, 0);
-    sorenessRow->addWidget(soreness_, 1);
-    sorenessRow->addWidget(sorenessValue_, 0);
-
-    auto* recCol = new QVBoxLayout;
-    recCol->setSpacing(12);
-    recCol->addLayout(cardsRow);
-    recCol->addLayout(sorenessRow);
-
-    auto* readinessTopRow = new QHBoxLayout;
-    readinessTopRow->setSpacing(20);
-    readinessTopRow->addLayout(gaugeCol, 1);
-    readinessTopRow->addLayout(recCol, 2);
-
-    auto* readinessCardLayout = new QVBoxLayout;
-    readinessCardLayout->setSpacing(12);
-    readinessCardLayout->addLayout(readinessTopRow);
-    QFrame* readinessCard = makeCard("Training Readiness & Herstel", readinessCardLayout);
-
-    // 2. Daaronder: Back-to-Back Evaluatie
-    auto* b2bRow1 = new QHBoxLayout;
-    b2bRow1->setSpacing(14);
-    b2bRow1->addWidget(new QLabel("Sessie 1:"));
-    b2bRow1->addWidget(firstType_);
-    b2bRow1->addSpacing(12);
-    b2bRow1->addWidget(new QLabel("Sessie 2:"));
-    b2bRow1->addWidget(secondType_);
-    b2bRow1->addSpacing(12);
-    b2bRow1->addWidget(new QLabel("Rust ertussen:"));
-    b2bRow1->addWidget(gapHours_);
-    b2bRow1->addStretch();
-
-    verdictBadge_->setAlignment(Qt::AlignCenter);
-    verdictBadge_->setMinimumWidth(140);
-    result_->setWordWrap(true);
-
-    auto* verdictRow = new QHBoxLayout;
-    verdictRow->setSpacing(14);
-    verdictRow->addWidget(verdictBadge_, 0, Qt::AlignTop);
-    verdictRow->addWidget(result_, 1);
-
-    auto* b2bLayout = new QVBoxLayout;
-    b2bLayout->setSpacing(14);
-    b2bLayout->addLayout(b2bRow1);
-    b2bLayout->addLayout(verdictRow);
-    QFrame* b2bCard = makeCard("Back-to-Back Evaluatie", b2bLayout);
-
-    auto* scrollContainer = new QWidget;
-    auto* mainLayout = new QVBoxLayout(scrollContainer);
-    mainLayout->setContentsMargins(20, 20, 20, 24);
-    mainLayout->setSpacing(18);
-    mainLayout->addWidget(readinessCard);
-    mainLayout->addWidget(b2bCard);
-    mainLayout->addStretch();
-
-    auto* scrollArea = new QScrollArea;
-    scrollArea->setWidgetResizable(true);
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setWidget(scrollContainer);
-
-    auto* rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->addWidget(scrollArea);
-
-    auto syncAll = [this]() {
-        updateValueLabels();
-        recalculate();
-    };
-
-    connect(bodyBatteryCard_->spinBox(), qOverload<int>(&QSpinBox::valueChanged), this, syncAll);
-    connect(soreness_, &QSlider::valueChanged, this, syncAll);
-    connect(firstType_, qOverload<int>(&QComboBox::currentIndexChanged), this, syncAll);
-    connect(secondType_, qOverload<int>(&QComboBox::currentIndexChanged), this, syncAll);
-    connect(gapHours_, qOverload<int>(&QSpinBox::valueChanged), this, syncAll);
-
-    slaapCard_->updateData(lockedSleepScore_, "7u 00m", last7DaysSleep());
-    syncAll();
-}
-
-void TodayTab::checkAndPromptDailySleep() {
-    SleepEntry entry;
-    if (!hasTodaySleepEntry(entry)) {
-        SleepPromptDialog dlg(this);
-        if (dlg.exec() == QDialog::Accepted) {
-            saveTodaySleepEntry(dlg.score(), dlg.duration());
-            entry = {QDate::currentDate(), dlg.score(), dlg.duration()};
-        } else {
-            entry = {QDate::currentDate(), lockedSleepScore_, "7u 00m"};
+    sleepHistory_ = SleepStorage::last7Days();
+    SleepEntry todayEntry{};
+    if (SleepStorage::hasTodayEntry(todayEntry)) {
+        sleepScore_ = std::clamp(todayEntry.score, 0, 100);
+        if (!todayEntry.duration.isEmpty()) sleepDuration_ = todayEntry.duration;
+        sleepSource_ = "Vastgezet voor vandaag";
+    } else {
+        for (int i = sleepHistory_.size() - 1; i >= 0; --i) {
+            if (sleepHistory_[i].score > 0) {
+                sleepScore_ = std::clamp(sleepHistory_[i].score, 0, 100);
+                if (!sleepHistory_[i].duration.isEmpty() && sleepHistory_[i].duration != "-") {
+                    sleepDuration_ = sleepHistory_[i].duration;
+                }
+                sleepSource_ = "Laatste bekende slaapscore";
+                break;
+            }
         }
     }
 
-    lockedSleepScore_ = qBound(0, entry.score, 100);
-    slaapCard_->updateData(lockedSleepScore_, entry.duration, last7DaysSleep());
-    updateValueLabels();
-    recalculate();
-}
+    sleepSpin_->setEnabled(false);
+    sleepSpin_->setValue(sleepScore_);
+    b2bResultLabel_->setWordWrap(true);
+    b2bResultLabel_->setProperty("mutedText", true);
 
-void TodayTab::setRecoveryValues(int bodyBattery, int sleepScore, int soreness) {
-    bodyBatteryCard_->setValue(bodyBattery);
-    lockedSleepScore_ = qBound(0, sleepScore, 100);
-    slaapCard_->updateData(lockedSleepScore_, "7u 00m", last7DaysSleep());
-    soreness_->setValue(qBound(1, soreness, 5));
-    updateValueLabels();
-    recalculate();
-}
-
-void TodayTab::updateValueLabels() {
-    const int so = soreness_->value();
-    sorenessValue_->setText(QString("%1 / 5").arg(so));
-}
-
-void TodayTab::recalculate() {
-    auto firstWorkout = std::make_unique<IntervalWorkout>(firstType_->currentText().toStdString());
-    firstWorkout->addStep(WorkoutStep(StepType::Warmup, 12.0, 1, 1));
-    firstWorkout->addStep(WorkoutStep(StepType::Work, 24.0, 4, 1));
-    firstWorkout->addStep(WorkoutStep(StepType::Cooldown, 10.0, 1, 1));
-
-    auto secondWorkout = std::make_unique<LsdWorkout>(secondType_->currentText().toStdString());
-    secondWorkout->addStep(WorkoutStep(StepType::Steady, 45.0, 2, 1));
-
-    RecoverySnapshot snap;
-    snap.bodyBattery = static_cast<std::uint8_t>(bodyBatteryCard_->value());
-    snap.sleepScore = static_cast<std::uint8_t>(lockedSleepScore_);
-    snap.soreness = static_cast<std::uint8_t>(soreness_->value());
-
-    const ReadinessEngine engine;
-    const int readiness = static_cast<int>(std::lround(engine.readinessScore(snap)));
-    gauge_->setScore(readiness);
-    gaugeSummary_->setText(
-        QString("Composite score from Body Battery (%1%), sleep (%2%) and leg soreness (%3/5)")
-            .arg(snap.bodyBattery)
-            .arg(snap.sleepScore)
-            .arg(snap.soreness));
-
-    const DoubleSessionAdvice advice =
-        engine.evaluateDoubleSession(*firstWorkout, *secondWorkout, gapHours_->value(), snap);
-
-    if (advice.verdict == Verdict::Good) {
-        verdictBadge_->setText("GOOD");
-        verdictBadge_->setStyleSheet(
-            "QLabel { background-color: #166534; color: #dcfce7; font-weight: bold; padding: 7px 14px; border-radius: 7px; }");
-    } else if (advice.verdict == Verdict::Caution) {
-        verdictBadge_->setText("CAUTION");
-        verdictBadge_->setStyleSheet(
-            "QLabel { background-color: #854d0e; color: #fef9c3; font-weight: bold; padding: 7px 14px; border-radius: 7px; }");
-    } else {
-        verdictBadge_->setText("NOT ADVISED");
-        verdictBadge_->setStyleSheet(
-            "QLabel { background-color: #991b1b; color: #fee2e2; font-weight: bold; padding: 7px 14px; border-radius: 7px; }");
+    for (QWidget* w : {static_cast<QWidget*>(gauge_),
+                       static_cast<QWidget*>(sleepCard_),
+                       static_cast<QWidget*>(bodyBatteryCard_)}) {
+        w->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     }
 
-    result_->setText(QString::fromStdString(advice.reason));
+    auto* readinessScoreLbl = new QLabel("--");
+    readinessScoreLbl->setProperty("metricAccent", true);
+    auto* readinessBadge = GarminUiHelper::makeBadge("Gemiddeld", GarminUiHelper::BadgeTone::Neutral);
+    auto* readinessSubLbl = new QLabel;
+    readinessSubLbl->setWordWrap(true);
+    readinessSubLbl->setProperty("mutedText", true);
+
+    auto* readinessTop = new QHBoxLayout;
+    readinessTop->addWidget(readinessScoreLbl);
+    readinessTop->addStretch();
+    readinessTop->addWidget(readinessBadge);
+
+    auto* readinessLay = new QVBoxLayout;
+    readinessLay->setSpacing(8);
+    readinessLay->addLayout(readinessTop);
+    readinessLay->addWidget(gauge_, 0, Qt::AlignHCenter);
+    readinessLay->addWidget(readinessSubLbl);
+    QFrame* readinessCard = GarminUiHelper::makeCard("Gereedheid", readinessLay);
+
+    auto* hrvValLbl = new QLabel("-- ms");
+    hrvValLbl->setProperty("metricValue", true);
+    auto* hrvBadge = GarminUiHelper::makeBadge("Op basislijn", GarminUiHelper::BadgeTone::Neutral);
+    auto* hrvBaseLbl = new QLabel;
+    hrvBaseLbl->setProperty("mutedText", true);
+    auto* hrvDeltaLbl = new QLabel;
+    hrvDeltaLbl->setWordWrap(true);
+    hrvDeltaLbl->setProperty("mutedText", true);
+
+    auto* hrvTop = new QHBoxLayout;
+    hrvTop->addWidget(hrvValLbl);
+    hrvTop->addStretch();
+    hrvTop->addWidget(hrvBadge);
+
+    auto* hrvLay = new QVBoxLayout;
+    hrvLay->setSpacing(6);
+    hrvLay->addLayout(hrvTop);
+    hrvLay->addWidget(hrvBaseLbl);
+    hrvLay->addWidget(hrvDeltaLbl);
+    QFrame* hrvCard = GarminUiHelper::makeCard("HRV & Basislijn", hrvLay);
+
+    auto* load7dLbl = new QLabel("--");
+    load7dLbl->setProperty("metricValue", true);
+    auto* acwrLbl = new QLabel("--");
+    acwrLbl->setProperty("metricAccent", true);
+    auto* loadNoteLbl = new QLabel;
+    loadNoteLbl->setWordWrap(true);
+    loadNoteLbl->setProperty("mutedText", true);
+
+    auto* loadSplit = new QHBoxLayout;
+    auto* leftLoad = new QVBoxLayout;
+    leftLoad->addWidget(GarminUiHelper::makeSectionLabel("7D Belasting"));
+    leftLoad->addWidget(load7dLbl);
+    auto* rightLoad = new QVBoxLayout;
+    rightLoad->addWidget(GarminUiHelper::makeSectionLabel("ACWR"));
+    rightLoad->addWidget(acwrLbl);
+    loadSplit->addLayout(leftLoad);
+    loadSplit->addLayout(rightLoad);
+
+    auto* loadLay = new QVBoxLayout;
+    loadLay->setSpacing(8);
+    loadLay->addLayout(loadSplit);
+    loadLay->addWidget(loadNoteLbl);
+    QFrame* trainingLoadCard = GarminUiHelper::makeCard("Trainingsbelasting", loadLay);
+
+    auto* sessionValLbl = new QLabel("--");
+    sessionValLbl->setProperty("metricValue", true);
+    auto* statusBadge = GarminUiHelper::makeBadge("Behoud", GarminUiHelper::BadgeTone::Info);
+    auto* sessionSubLbl = new QLabel;
+    sessionSubLbl->setWordWrap(true);
+    sessionSubLbl->setProperty("mutedText", true);
+
+    auto* sessionTop = new QHBoxLayout;
+    sessionTop->addWidget(sessionValLbl);
+    sessionTop->addStretch();
+    sessionTop->addWidget(statusBadge);
+
+    auto* sessionLay = new QVBoxLayout;
+    sessionLay->setSpacing(8);
+    sessionLay->addLayout(sessionTop);
+    sessionLay->addWidget(sessionSubLbl);
+    QFrame* sessionCard = GarminUiHelper::makeCard("Geplande sessie & status", sessionLay);
+
+    auto* coachTitleLbl = new QLabel;
+    coachTitleLbl->setProperty("cardTitle", true);
+    auto* coachBodyLbl = new QLabel;
+    coachBodyLbl->setWordWrap(true);
+    coachBodyLbl->setProperty("mutedText", true);
+
+    auto* coachLay = new QVBoxLayout;
+    coachLay->setSpacing(6);
+    coachLay->addWidget(coachTitleLbl);
+    coachLay->addWidget(coachBodyLbl);
+    QFrame* coachCard = GarminUiHelper::makeCard("Coachadvies", coachLay);
+
+    auto* inputGrid = new QGridLayout;
+    inputGrid->setHorizontalSpacing(10);
+    inputGrid->setVerticalSpacing(10);
+    inputGrid->addWidget(GarminUiHelper::makeSectionLabel("Slaap (vast):"), 0, 0);
+    inputGrid->addWidget(sleepSpin_, 0, 1);
+    inputGrid->addWidget(GarminUiHelper::makeSectionLabel("Vermoeidheid:"), 0, 2);
+    inputGrid->addWidget(fatigueSpin_, 0, 3);
+    inputGrid->addWidget(GarminUiHelper::makeSectionLabel("HRV vandaag:"), 1, 0);
+    inputGrid->addWidget(hrvSpin_, 1, 1);
+    inputGrid->addWidget(GarminUiHelper::makeSectionLabel("HRV basislijn:"), 1, 2);
+    inputGrid->addWidget(hrvBaselineSpin_, 1, 3);
+    inputGrid->addWidget(GarminUiHelper::makeSectionLabel("Type sessie:"), 2, 0);
+    inputGrid->addWidget(workoutTypeCombo_, 2, 1);
+    inputGrid->addWidget(GarminUiHelper::makeSectionLabel("Duur sessie:"), 2, 2);
+    inputGrid->addWidget(durationSpin_, 2, 3);
+
+    auto* btnRow = new QHBoxLayout;
+    btnRow->setSpacing(10);
+    btnRow->addWidget(recalcBtn_);
+    btnRow->addWidget(editSleepBtn_);
+    btnRow->addStretch();
+
+    auto* inputLay = new QVBoxLayout;
+    inputLay->setSpacing(12);
+    inputLay->addLayout(inputGrid);
+    inputLay->addLayout(btnRow);
+    QFrame* inputCard = GarminUiHelper::makeCard("Dagelijkse invoer", inputLay);
+
+    auto* b2bGrid = new QGridLayout;
+    b2bGrid->setHorizontalSpacing(10);
+    b2bGrid->setVerticalSpacing(10);
+    b2bGrid->addWidget(GarminUiHelper::makeSectionLabel("Volgende workout:"), 0, 0);
+    b2bGrid->addWidget(savedWorkoutCombo_, 0, 1);
+    b2bGrid->addWidget(GarminUiHelper::makeSectionLabel("Inspanning:"), 1, 0);
+    b2bGrid->addWidget(b2bEffortCombo_, 1, 1);
+
+    auto* b2bLay = new QVBoxLayout;
+    b2bLay->setSpacing(10);
+    b2bLay->addLayout(b2bGrid);
+    b2bLay->addWidget(evalB2bBtn_, 0, Qt::AlignLeft);
+    b2bLay->addWidget(b2bResultLabel_);
+    QFrame* b2bCard = GarminUiHelper::makeCard("Back-to-back check", b2bLay);
+
+    auto* upperGrid = new QGridLayout;
+    upperGrid->setSpacing(16);
+    upperGrid->addWidget(readinessCard, 0, 0);
+    upperGrid->addWidget(bodyBatteryCard_, 0, 1);
+    upperGrid->addWidget(sleepCard_, 1, 0);
+    upperGrid->addWidget(hrvCard, 1, 1);
+    upperGrid->setColumnStretch(0, 1);
+    upperGrid->setColumnStretch(1, 1);
+
+    auto* lowerGrid = new QGridLayout;
+    lowerGrid->setSpacing(16);
+    lowerGrid->addWidget(trainingLoadCard, 0, 0);
+    lowerGrid->addWidget(sessionCard, 0, 1);
+    lowerGrid->addWidget(inputCard, 1, 0);
+    lowerGrid->addWidget(b2bCard, 1, 1);
+    lowerGrid->addWidget(coachCard, 2, 0, 1, 2);
+    lowerGrid->setColumnStretch(0, 1);
+    lowerGrid->setColumnStretch(1, 1);
+
+    auto* mainLay = new QVBoxLayout;
+    mainLay->setContentsMargins(18, 18, 18, 22);
+    mainLay->setSpacing(16);
+    mainLay->addLayout(upperGrid);
+    mainLay->addLayout(lowerGrid);
+    mainLay->addWidget(statusLabel_);
+    mainLay->addStretch();
+
+    GarminUiHelper::setupScrollableTab(this, mainLay);
+
+    auto syncDashboard = [=]() {
+        const int hrv = hrvSpin_->value();
+        const int baseline = std::max(1, hrvBaselineSpin_->value());
+        const int fatigue = fatigueSpin_->value();
+        const int duration = durationSpin_->value();
+        const int bb = bodyBatteryCard_->value();
+
+        QSettings s("EnduranceHub", "TodayTab");
+        s.setValue("hrvLastMs", hrv);
+        s.setValue("hrvBaselineMs", baseline);
+
+        const RecoveryMetrics m = computeRecovery(
+            sleepScore_, bb, fatigue, hrv, baseline, workoutTypeCombo_->currentIndex());
+
+        const int sessionLoad = std::clamp(duration * (1 + workoutTypeCombo_->currentIndex() / 2), 15, 350);
+        const int load7d = 260 + sessionLoad;
+        const double acwr = static_cast<double>(load7d) / 310.0;
+
+        QString rLabel = "Gemiddeld";
+        auto rTone = GarminUiHelper::BadgeTone::Neutral;
+        if (m.readiness >= 78) {
+            rLabel = "Hoog klaar";
+            rTone = GarminUiHelper::BadgeTone::Success;
+        } else if (m.readiness >= 55) {
+            rLabel = "Matig klaar";
+            rTone = GarminUiHelper::BadgeTone::Info;
+        } else {
+            rLabel = "Herstel nodig";
+            rTone = GarminUiHelper::BadgeTone::Warning;
+        }
+
+        readinessScoreLbl->setText(QString("%1 / 100").arg(m.readiness));
+        readinessBadge->setText(rLabel);
+        GarminUiHelper::setBadgeTone(readinessBadge, rTone);
+        readinessSubLbl->setText(QString("Slaap %1/100 • BB %2 • HRV %3 ms (basis %4 ms) • %5")
+                                     .arg(sleepScore_).arg(bb).arg(hrv).arg(baseline).arg(sleepSource_));
+        gauge_->setProperty("value", m.readiness);
+        gauge_->update();
+        sleepCard_->updateData(sleepScore_, sleepDuration_, sleepHistory_);
+
+        hrvValLbl->setText(QString("%1 ms").arg(hrv));
+        hrvBaseLbl->setText(QString("Basislijn: %1 ms").arg(baseline));
+        hrvDeltaLbl->setText(QString("Verschil: %1%2 ms (%3%4%) • Bijdrage: %5%6")
+                                 .arg(m.hrvDiffMs >= 0 ? "+" : "").arg(m.hrvDiffMs)
+                                 .arg(m.hrvDiffPct >= 0.0 ? "+" : "").arg(QString::number(m.hrvDiffPct, 'f', 1))
+                                 .arg(m.hrvAdj >= 0 ? "+" : "").arg(m.hrvAdj));
+        if (m.hrvDiffPct >= 5.0) {
+            hrvBadge->setText("Boven basislijn");
+            GarminUiHelper::setBadgeTone(hrvBadge, GarminUiHelper::BadgeTone::Success);
+        } else if (m.hrvDiffPct <= -10.0) {
+            hrvBadge->setText("Onder basislijn");
+            GarminUiHelper::setBadgeTone(hrvBadge, GarminUiHelper::BadgeTone::Warning);
+        } else {
+            hrvBadge->setText("Op basislijn");
+            GarminUiHelper::setBadgeTone(hrvBadge, GarminUiHelper::BadgeTone::Info);
+        }
+
+        load7dLbl->setText(QString("%1").arg(load7d));
+        acwrLbl->setText(QString::number(acwr, 'f', 2));
+        loadNoteLbl->setText(acwr <= 1.25 ? "Binnen optimale belastingzone" : "Verhoogde belasting — let op herstel");
+
+        sessionValLbl->setText(QString("%1 min").arg(duration));
+        if (acwr > 1.30) {
+            statusBadge->setText("Overbelast");
+            GarminUiHelper::setBadgeTone(statusBadge, GarminUiHelper::BadgeTone::Warning);
+        } else if (m.readiness >= 75) {
+            statusBadge->setText("Productief");
+            GarminUiHelper::setBadgeTone(statusBadge, GarminUiHelper::BadgeTone::Success);
+        } else {
+            statusBadge->setText("Behoud");
+            GarminUiHelper::setBadgeTone(statusBadge, GarminUiHelper::BadgeTone::Info);
+        }
+        sessionSubLbl->setText(QString("Sessie: %1 • Geschatte belasting: %2")
+                                   .arg(workoutTypeCombo_->currentText()).arg(sessionLoad));
+
+        if (m.readiness >= 75 && m.hrvDiffPct > -10.0) {
+            coachTitleLbl->setText("Klaar voor kwaliteit");
+            coachBodyLbl->setText("Slaap, HRV en belasting wijzen op voldoende herstel voor een gerichte sessie.");
+        } else if (m.readiness >= 55) {
+            coachTitleLbl->setText("Controleer intensiteit");
+            coachBodyLbl->setText("Houd duurlopen in Z2 en let op HRV/vermoeidheid bij zware drempel- of intervalblokken.");
+        } else {
+            coachTitleLbl->setText("Prioriteit aan herstel");
+            coachBodyLbl->setText("Gereedheid of HRV wijst op extra herstelbehoefte; kies bij voorkeur voor rust of Z1/Z2.");
+        }
+
+        GarminUiHelper::setStatus(statusLabel_,
+                                  QString("Bijgewerkt • Gereedheid %1/100 • HRV %2/%3 ms")
+                                      .arg(m.readiness).arg(hrv).arg(baseline));
+    };
+
+    connect(recalcBtn_, &QPushButton::clicked, this, syncDashboard);
+    connect(hrvSpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [syncDashboard](int) { syncDashboard(); });
+    connect(hrvBaselineSpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [syncDashboard](int) { syncDashboard(); });
+    connect(bodyBatteryCard_, &::BodyBatteryCard::bodyBatteryChanged, this, [syncDashboard](int) { syncDashboard(); });
+
+    connect(editSleepBtn_, &QPushButton::clicked, this, [this, syncDashboard]() {
+        SleepDialog dialog(this);
+        if (dialog.exec() == QDialog::Accepted) {
+            sleepScore_ = std::clamp(dialog.score(), 0, 100);
+            if (!dialog.duration().isEmpty()) sleepDuration_ = dialog.duration();
+            SleepStorage::saveTodayEntry(sleepScore_, sleepDuration_);
+            sleepHistory_ = SleepStorage::last7Days();
+            sleepSource_ = "Vastgezet via slaapdialoog";
+            sleepSpin_->setValue(sleepScore_);
+            syncDashboard();
+        }
+    });
+
+    connect(evalB2bBtn_, &QPushButton::clicked, this, [this]() {
+        const RecoveryMetrics m = computeRecovery(
+            sleepScore_, bodyBatteryCard_->value(), fatigueSpin_->value(),
+            hrvSpin_->value(), hrvBaselineSpin_->value(), workoutTypeCombo_->currentIndex());
+        const QString workoutName = savedWorkoutCombo_->currentText();
+        const QString effort = b2bEffortCombo_->currentText();
+
+        if (m.readiness >= 75 && effort != "Zwaar / Drempel" && m.hrvDiffPct > -10.0) {
+            b2bResultLabel_->setText(
+                QString("Goed groen licht voor \"%1\" (%2) met HRV %3 ms t.o.v. basislijn %4 ms.")
+                    .arg(workoutName, effort).arg(hrvSpin_->value()).arg(hrvBaselineSpin_->value()));
+        } else if (m.readiness >= 55) {
+            b2bResultLabel_->setText(
+                QString("Voorzichtige uitvoering voor \"%1\" (%2) • HRV %3/%4 ms. Verkort zware blokken indien nodig.")
+                    .arg(workoutName, effort).arg(hrvSpin_->value()).arg(hrvBaselineSpin_->value()));
+        } else {
+            b2bResultLabel_->setText(
+                QString("Lage gereedheid (%1/100, HRV %2/%3 ms): kies bij voorkeur voor herstel of verplaats \"%4\".")
+                    .arg(m.readiness).arg(hrvSpin_->value()).arg(hrvBaselineSpin_->value()).arg(workoutName));
+        }
+        GarminUiHelper::setStatus(statusLabel_, "Back-to-back advies bijgewerkt.");
+    });
+
+    syncDashboard();
+}
+
+void TodayTab::checkAndPromptDailySleep() {
+    SleepEntry todayEntry{};
+    if (SleepStorage::hasTodayEntry(todayEntry)) {
+        sleepScore_ = std::clamp(todayEntry.score, 0, 100);
+        if (!todayEntry.duration.isEmpty()) sleepDuration_ = todayEntry.duration;
+        sleepHistory_ = SleepStorage::last7Days();
+        sleepSource_ = "Vastgezet voor vandaag";
+        if (sleepSpin_) sleepSpin_->setValue(sleepScore_);
+        if (recalcBtn_) recalcBtn_->click();
+        return;
+    }
+
+    SleepDialog dialog(this);
+    if (dialog.exec() == QDialog::Accepted) {
+        sleepScore_ = std::clamp(dialog.score(), 0, 100);
+        if (!dialog.duration().isEmpty()) sleepDuration_ = dialog.duration();
+        SleepStorage::saveTodayEntry(sleepScore_, sleepDuration_);
+        sleepHistory_ = SleepStorage::last7Days();
+        sleepSource_ = "Vastgezet via ochtend check-in";
+        if (sleepSpin_) sleepSpin_->setValue(sleepScore_);
+        if (recalcBtn_) recalcBtn_->click();
+    } else {
+        GarminUiHelper::setStatus(statusLabel_, "Slaapscore overgeslagen; huidige waarde behouden.");
+    }
+}
+
+void TodayTab::onRecalculate() { if (recalcBtn_) recalcBtn_->click(); }
+void TodayTab::onEvaluateBackToBack() { if (evalB2bBtn_) evalB2bBtn_->click(); }
+void TodayTab::onEditSleepClicked() { if (editSleepBtn_) editSleepBtn_->click(); }
+void TodayTab::refreshDashboard() { if (recalcBtn_) recalcBtn_->click(); }
+
+void TodayTab::applySleepScore(int score, const QString& sourceNote) {
+    sleepScore_ = std::clamp(score, 0, 100);
+    sleepSource_ = sourceNote;
+    if (sleepSpin_) sleepSpin_->setValue(sleepScore_);
+    refreshDashboard();
 }
 
 } // namespace endurancehub

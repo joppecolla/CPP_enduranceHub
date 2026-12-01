@@ -7,16 +7,16 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QListView>
 #include <QPainter>
 #include <QPushButton>
-#include <QScrollArea>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
 #include <vector>
+
+#include "ui/GarminUiHelper.h"
 
 namespace endurancehub {
 
@@ -94,18 +94,10 @@ private:
 namespace {
 
 QString colorForStepType(const QString& stepType, bool isRepeat) {
-    if (isRepeat) {
-        return "#2563eb";
-    }
-    if (stepType == "Warm-up") {
-        return "#dc2626";
-    }
-    if (stepType == "Cooldown") {
-        return "#16a34a";
-    }
-    if (stepType == "Herstel") {
-        return "#64748b";
-    }
+    if (isRepeat) return "#2563eb";
+    if (stepType == "Warm-up") return "#dc2626";
+    if (stepType == "Cooldown") return "#16a34a";
+    if (stepType == "Herstel") return "#64748b";
     return "#007cc3";
 }
 
@@ -115,9 +107,7 @@ QString formatDurationText(const WorkoutBuilderTab::GarminStep& st) {
     }
     if (st.durationMode == WorkoutBuilderTab::DurationMode::TimeMinutes) {
         const int totalSec = static_cast<int>(std::llround(st.durationValue * 60.0));
-        const int mins = totalSec / 60;
-        const int secs = totalSec % 60;
-        return QString("%1:%2").arg(mins).arg(secs, 2, 10, QChar('0'));
+        return QString("%1:%2").arg(totalSec / 60).arg(totalSec % 60, 2, 10, QChar('0'));
     }
     return QString::number(st.durationValue, 'f', 2) + " km";
 }
@@ -144,40 +134,6 @@ double estimatedMinutesForStep(const WorkoutBuilderTab::GarminStep& st) {
     return baseMins * static_cast<double>(std::max(1, st.repeatCount));
 }
 
-QComboBox* makeCleanCombo(const QStringList& items) {
-    auto* cb = new QComboBox;
-    cb->setView(new QListView(cb));
-    cb->addItems(items);
-    cb->setMinimumHeight(36);
-    cb->setCursor(Qt::PointingHandCursor);
-    cb->setStyleSheet(
-        "QComboBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 32px 6px 12px; font-size: 13px; }"
-        "QComboBox:hover { border-color: #007cc3; }"
-        "QComboBox::drop-down { border: none; width: 28px; background: transparent; }"
-        "QComboBox::down-arrow { width: 0px; height: 0px; border-left: 5px solid transparent; "
-        "border-right: 5px solid transparent; border-top: 6px solid #475569; margin-right: 10px; }");
-    return cb;
-}
-
-template <typename SpinT>
-void styleCleanSpinBox(SpinT* sb) {
-    sb->setMinimumHeight(36);
-    sb->setButtonSymbols(QAbstractSpinBox::PlusMinus);
-    sb->setStyleSheet(
-        "QAbstractSpinBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 34px 6px 12px; font-size: 13px; }"
-        "QAbstractSpinBox:hover { border-color: #007cc3; }"
-        "QAbstractSpinBox::up-button { subcontrol-origin: border; subcontrol-position: top right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; "
-        "border-top-right-radius: 6px; background-color: #f8fafc; }"
-        "QAbstractSpinBox::up-button:hover { background-color: #e0f2fe; }"
-        "QAbstractSpinBox::down-button { subcontrol-origin: border; subcontrol-position: bottom right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; "
-        "border-bottom-right-radius: 6px; background-color: #f8fafc; }"
-        "QAbstractSpinBox::down-button:hover { background-color: #e0f2fe; }");
-}
-
 void clearLayout(QLayout* layout) {
     while (QLayoutItem* item = layout->takeAt(0)) {
         if (QWidget* w = item->widget()) {
@@ -194,31 +150,34 @@ void clearLayout(QLayout* layout) {
 WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
     : QWidget(parent),
     workoutTitleEdit_(new QLineEdit("Hardloop-workout (2)")),
-    cancelWorkoutBtn_(new QPushButton("Annuleer")),
-    saveWorkoutBtn_(new QPushButton("Sla workout op")),
+    cancelWorkoutBtn_(GarminUiHelper::makeSecondaryButton("Annuleer")),
+    saveWorkoutBtn_(GarminUiHelper::makeSecondaryButton("Sla workout op")),
     statusBanner_(new QLabel),
     summaryLabel_(new QLabel),
     workoutBar_(new WorkoutBarWidget),
     mainModeStack_(new QStackedWidget),
     stepsListLayout_(new QVBoxLayout),
     stepEditorBox_(new QFrame),
-    editingHeaderLabel_(new QLabel("Stap wordt bewerkt...")),
-    editorStepType_(makeCleanCombo({"Warm-up", "Hardlopen", "Herstel", "Duurloop", "Cooldown"})),
+    editingHeaderLabel_(GarminUiHelper::makeSectionLabel("Stap wordt bewerkt...")),
+    editorStepType_(GarminUiHelper::makeComboBox(
+        {"Warm-up", "Hardlopen", "Herstel", "Duurloop", "Cooldown"}, 240)),
     editorNotes_(new QLineEdit),
-    editorDurationMode_(makeCleanCombo({"Druk op de knop Lap", "Tijd (minuten)", "Afstand (km)"})),
-    editorDurationValue_(new QDoubleSpinBox),
-    editorDurationValueLabel_(new QLabel("Waarde")),
-    editorTargetMode_(makeCleanCombo({"Geen doel", "Hartslagzone", "Tempozone"})),
-    editorTargetValue_(new QSpinBox),
-    editorTargetValueLabel_(new QLabel("Zone")),
-    editorOkBtn_(new QPushButton("OK")),
-    addStepBtn_(new QPushButton("+ Voeg stap toe")),
-    addRepeatBtn_(new QPushButton("+ Voeg herhaling toe")),
-    reorderBtn_(new QPushButton("Wijzig volgorde")),
+    editorDurationMode_(GarminUiHelper::makeComboBox(
+        {"Druk op de knop Lap", "Tijd (minuten)", "Afstand (km)"}, 240)),
+    editorDurationValue_(GarminUiHelper::makeDoubleSpinBox(0.25, 300.0, 10.0, "", 160)),
+    editorDurationValueLabel_(GarminUiHelper::makeSectionLabel("Waarde")),
+    editorTargetMode_(GarminUiHelper::makeComboBox(
+        {"Geen doel", "Hartslagzone", "Tempozone"}, 240)),
+    editorTargetValue_(GarminUiHelper::makeSpinBox(1, 5, 2, "", 140)),
+    editorTargetValueLabel_(GarminUiHelper::makeSectionLabel("Zone")),
+    editorOkBtn_(GarminUiHelper::makeSecondaryButton("OK")),
+    addStepBtn_(GarminUiHelper::makeSecondaryButton("+ Voeg stap toe")),
+    addRepeatBtn_(GarminUiHelper::makeSecondaryButton("+ Voeg herhaling toe")),
+    reorderBtn_(GarminUiHelper::makeSecondaryButton("Wijzig volgorde")),
     workoutNotesEdit_(new QLineEdit),
     reorderListLayout_(new QVBoxLayout),
-    reorderCancelBtn_(new QPushButton("Annuleer")),
-    reorderOkBtn_(new QPushButton("OK")),
+    reorderCancelBtn_(GarminUiHelper::makeSecondaryButton("Annuleer")),
+    reorderOkBtn_(GarminUiHelper::makeSecondaryButton("OK")),
     selectedStepIndex_(0) {
     steps_ = {
         {"Warm-up", "", DurationMode::LapButton, 10.0, TargetMode::NoTarget, 1, 1, false, "#dc2626"},
@@ -228,200 +187,92 @@ WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
     };
     savedSnapshot_ = steps_;
 
-    const QString secondaryBtnStyle =
-        "QPushButton { background-color: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; "
-        "padding: 8px 16px; border-radius: 6px; font-weight: 600; font-size: 13px; }"
-        "QPushButton:hover { background-color: #e2e8f0; }";
-    const QString primaryBtnStyle =
-        "QPushButton { background-color: #007cc3; color: #ffffff; border: none; "
-        "padding: 8px 18px; border-radius: 6px; font-weight: bold; font-size: 13px; }"
-        "QPushButton:hover { background-color: #0066a1; }";
-
-    cancelWorkoutBtn_->setStyleSheet(secondaryBtnStyle);
-    saveWorkoutBtn_->setStyleSheet(primaryBtnStyle);
-    cancelWorkoutBtn_->setCursor(Qt::PointingHandCursor);
-    saveWorkoutBtn_->setCursor(Qt::PointingHandCursor);
-
     statusBanner_->hide();
-    summaryLabel_->setStyleSheet("color: #475569; font-size: 12px; font-weight: 600;");
-
-    workoutTitleEdit_->setStyleSheet(
-        "QLineEdit { font-size: 21px; font-weight: bold; color: #0f172a; background: transparent; "
-        "border: 1px solid transparent; padding: 4px 8px; }"
-        "QLineEdit:hover, QLineEdit:focus { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; }");
-
-    addStepBtn_->setStyleSheet(primaryBtnStyle + " QPushButton { text-align: left; }");
-    addRepeatBtn_->setStyleSheet(primaryBtnStyle + " QPushButton { text-align: left; }");
-    addStepBtn_->setCursor(Qt::PointingHandCursor);
-    addRepeatBtn_->setCursor(Qt::PointingHandCursor);
-
-    reorderBtn_->setCursor(Qt::PointingHandCursor);
-    reorderBtn_->setStyleSheet(
-        "QPushButton { background-color: #ffffff; color: #007cc3; border: 1px solid #bae6fd; "
-        "padding: 8px 14px; border-radius: 6px; font-weight: 600; text-align: left; }"
-        "QPushButton:hover { background-color: #e0f2fe; border-color: #007cc3; }");
-
+    summaryLabel_->setProperty("mutedText", true);
     workoutNotesEdit_->setPlaceholderText("Voeg workoutnotities toe...");
     workoutNotesEdit_->setMinimumHeight(72);
-    workoutNotesEdit_->setStyleSheet(
-        "QLineEdit { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 8px 10px; }");
-
-    // Uitgeklapte Garmin stap-editor
-    stepEditorBox_->setStyleSheet(
-        "QFrame { background-color: #ffffff; border: 2px solid #007cc3; border-radius: 8px; }");
-    auto* editorLayout = new QVBoxLayout(stepEditorBox_);
-    editorLayout->setContentsMargins(20, 16, 20, 18);
-    editorLayout->setSpacing(14);
-
-    editingHeaderLabel_->setStyleSheet("font-size: 12px; color: #007cc3; border: none; font-weight: 700;");
-    editorLayout->addWidget(editingHeaderLabel_);
-
-    auto* stapInfoTitle = new QLabel("Stapinfo");
-    stapInfoTitle->setStyleSheet("font-size: 15px; font-weight: bold; color: #0f172a; border: none;");
-    editorLayout->addWidget(stapInfoTitle);
-
     editorNotes_->setPlaceholderText("Voeg stapnotities toe");
-    editorNotes_->setMinimumHeight(36);
-    editorNotes_->setStyleSheet(
-        "QLineEdit { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; background: #ffffff; color: #0f172a; }");
+
+    // Stap-editor opbouw
+    auto* editorLayout = new QVBoxLayout(stepEditorBox_);
+    editorLayout->setContentsMargins(16, 14, 16, 16);
+    editorLayout->setSpacing(12);
+    editorLayout->addWidget(editingHeaderLabel_);
+    editorLayout->addWidget(GarminUiHelper::makeSectionLabel("Stapinfo"));
 
     auto* stapInfoRow = new QHBoxLayout;
-    stapInfoRow->setSpacing(16);
-
+    stapInfoRow->setSpacing(14);
     auto* leftStapInfo = new QVBoxLayout;
-    leftStapInfo->setSpacing(6);
-    auto* stapTypeLbl = new QLabel("Staptype");
-    stapTypeLbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #1e293b; border: none;");
-    editorStepType_->setMaximumWidth(300);
-    leftStapInfo->addWidget(stapTypeLbl);
+    leftStapInfo->addWidget(GarminUiHelper::makeSectionLabel("Staptype"));
     leftStapInfo->addWidget(editorStepType_);
-
     auto* rightStapInfo = new QVBoxLayout;
-    rightStapInfo->setSpacing(6);
-    auto* notesLbl = new QLabel("Opmerkingen");
-    notesLbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #1e293b; border: none;");
-    rightStapInfo->addWidget(notesLbl);
+    rightStapInfo->addWidget(GarminUiHelper::makeSectionLabel("Opmerkingen"));
     rightStapInfo->addWidget(editorNotes_);
-
     stapInfoRow->addLayout(leftStapInfo, 1);
     stapInfoRow->addLayout(rightStapInfo, 1);
     editorLayout->addLayout(stapInfoRow);
 
-    auto* divider1 = new QFrame;
-    divider1->setFrameShape(QFrame::HLine);
-    divider1->setStyleSheet("background-color: #e2e8f0; max-height: 1px; border: none;");
-    editorLayout->addWidget(divider1);
-
-    auto* duurTitle = new QLabel("Duur");
-    duurTitle->setStyleSheet("font-size: 15px; font-weight: bold; color: #0f172a; border: none;");
-    editorLayout->addWidget(duurTitle);
-
-    editorDurationValue_->setRange(0.25, 300.0);
-    editorDurationValue_->setSingleStep(1.0);
-    editorDurationValue_->setDecimals(2);
-    editorDurationValue_->setValue(10.0);
-    editorDurationValue_->setMaximumWidth(180);
-    styleCleanSpinBox(editorDurationValue_);
-
+    editorLayout->addWidget(GarminUiHelper::makeSectionLabel("Duur"));
     auto* duurRow = new QHBoxLayout;
-    duurRow->setSpacing(16);
+    duurRow->setSpacing(14);
     auto* duurTypeCol = new QVBoxLayout;
-    duurTypeCol->setSpacing(6);
-    auto* duurTypeLbl = new QLabel("Type");
-    duurTypeLbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #1e293b; border: none;");
-    editorDurationMode_->setMaximumWidth(280);
-    duurTypeCol->addWidget(duurTypeLbl);
+    duurTypeCol->addWidget(GarminUiHelper::makeSectionLabel("Type"));
     duurTypeCol->addWidget(editorDurationMode_);
-
     auto* duurValCol = new QVBoxLayout;
-    duurValCol->setSpacing(6);
-    editorDurationValueLabel_->setStyleSheet("font-size: 12px; font-weight: 600; color: #1e293b; border: none;");
     duurValCol->addWidget(editorDurationValueLabel_);
     duurValCol->addWidget(editorDurationValue_);
-
     duurRow->addLayout(duurTypeCol);
     duurRow->addLayout(duurValCol);
     duurRow->addStretch();
     editorLayout->addLayout(duurRow);
 
-    auto* divider2 = new QFrame;
-    divider2->setFrameShape(QFrame::HLine);
-    divider2->setStyleSheet("background-color: #e2e8f0; max-height: 1px; border: none;");
-    editorLayout->addWidget(divider2);
-
-    auto* doelTitle = new QLabel("Intensiteitsdoel");
-    doelTitle->setStyleSheet("font-size: 15px; font-weight: bold; color: #0f172a; border: none;");
-    editorLayout->addWidget(doelTitle);
-
-    editorTargetValue_->setRange(1, 5);
-    editorTargetValue_->setValue(2);
-    editorTargetValue_->setMaximumWidth(150);
-    styleCleanSpinBox(editorTargetValue_);
-
+    editorLayout->addWidget(GarminUiHelper::makeSectionLabel("Intensiteitsdoel"));
     auto* doelRow = new QHBoxLayout;
-    doelRow->setSpacing(16);
+    doelRow->setSpacing(14);
     auto* doelTypeCol = new QVBoxLayout;
-    doelTypeCol->setSpacing(6);
-    auto* doelTypeLbl = new QLabel("Type");
-    doelTypeLbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #1e293b; border: none;");
-    editorTargetMode_->setMaximumWidth(280);
-    doelTypeCol->addWidget(doelTypeLbl);
+    doelTypeCol->addWidget(GarminUiHelper::makeSectionLabel("Type"));
     doelTypeCol->addWidget(editorTargetMode_);
-
     auto* doelValCol = new QVBoxLayout;
-    doelValCol->setSpacing(6);
-    editorTargetValueLabel_->setStyleSheet("font-size: 12px; font-weight: 600; color: #1e293b; border: none;");
     doelValCol->addWidget(editorTargetValueLabel_);
     doelValCol->addWidget(editorTargetValue_);
-
     doelRow->addLayout(doelTypeCol);
     doelRow->addLayout(doelValCol);
     doelRow->addStretch();
     editorLayout->addLayout(doelRow);
 
-    editorOkBtn_->setStyleSheet(primaryBtnStyle);
-    editorOkBtn_->setCursor(Qt::PointingHandCursor);
     auto* okRow = new QHBoxLayout;
     okRow->addStretch();
     okRow->addWidget(editorOkBtn_);
     editorLayout->addLayout(okRow);
 
-    // Page 0: Workout-builder + rechteracties
+    // Page 0: Workout-builder + acties
     auto* builderPage = new QWidget;
     auto* builderSplit = new QHBoxLayout(builderPage);
     builderSplit->setContentsMargins(0, 0, 0, 0);
-    builderSplit->setSpacing(22);
+    builderSplit->setSpacing(18);
 
     auto* leftCol = new QVBoxLayout;
-    leftCol->setSpacing(12);
+    leftCol->setSpacing(10);
     leftCol->addWidget(workoutBar_);
     stepsListLayout_->setSpacing(10);
     leftCol->addLayout(stepsListLayout_);
     leftCol->addStretch();
 
-    auto* rightPanel = new QFrame;
-    rightPanel->setMaximumWidth(270);
-    rightPanel->setMinimumWidth(235);
-    rightPanel->setStyleSheet(
-        "QFrame { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }");
-    auto* rightCol = new QVBoxLayout(rightPanel);
-    rightCol->setContentsMargins(14, 14, 14, 14);
-    rightCol->setSpacing(10);
-    rightCol->addWidget(addStepBtn_);
-    rightCol->addWidget(addRepeatBtn_);
-    rightCol->addWidget(reorderBtn_);
-
-    auto* rightNotesLbl = new QLabel("Opmerkingen");
-    rightNotesLbl->setStyleSheet("font-size: 12px; font-weight: 700; color: #1e293b; border: none; margin-top: 6px;");
-    rightCol->addWidget(rightNotesLbl);
-    rightCol->addWidget(workoutNotesEdit_);
-
-    auto* garminHint = new QLabel("Klik op een stapkaart om deze open te klappen, of gebruik 'Wijzig volgorde' om stappen te verplaatsen.");
+    auto* rightLay = new QVBoxLayout;
+    rightLay->setSpacing(10);
+    rightLay->addWidget(addStepBtn_);
+    rightLay->addWidget(addRepeatBtn_);
+    rightLay->addWidget(reorderBtn_);
+    rightLay->addWidget(GarminUiHelper::makeSectionLabel("Opmerkingen"));
+    rightLay->addWidget(workoutNotesEdit_);
+    auto* garminHint = new QLabel(
+        "Klik op een stapkaart om deze open te klappen, of gebruik 'Wijzig volgorde'.");
     garminHint->setWordWrap(true);
-    garminHint->setStyleSheet("color: #64748b; font-size: 11px; border: none;");
-    rightCol->addWidget(garminHint);
-    rightCol->addStretch();
+    garminHint->setProperty("mutedText", true);
+    rightLay->addWidget(garminHint);
+    QFrame* rightPanel = GarminUiHelper::makeCard("Acties", rightLay);
+    rightPanel->setMaximumWidth(270);
+    rightPanel->setMinimumWidth(230);
 
     builderSplit->addLayout(leftCol, 3);
     builderSplit->addWidget(rightPanel, 1);
@@ -430,54 +281,30 @@ WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
     auto* reorderPage = new QWidget;
     auto* reorderMain = new QVBoxLayout(reorderPage);
     reorderMain->setContentsMargins(0, 0, 0, 0);
-    reorderMain->setSpacing(14);
+    reorderMain->setSpacing(12);
 
     auto* reorderTop = new QHBoxLayout;
-    auto* reorderTitle = new QLabel("Workoutvolgorde wijzigen");
-    reorderTitle->setStyleSheet("font-size: 19px; font-weight: bold; color: #0f172a;");
-    reorderCancelBtn_->setStyleSheet(secondaryBtnStyle);
-    reorderOkBtn_->setStyleSheet(primaryBtnStyle);
-    reorderCancelBtn_->setCursor(Qt::PointingHandCursor);
-    reorderOkBtn_->setCursor(Qt::PointingHandCursor);
-
-    reorderTop->addWidget(reorderTitle);
+    reorderTop->addWidget(GarminUiHelper::makeSectionLabel("Workoutvolgorde wijzigen"));
     reorderTop->addStretch();
     reorderTop->addWidget(reorderCancelBtn_);
     reorderTop->addWidget(reorderOkBtn_);
 
-    auto* reorderDivider = new QFrame;
-    reorderDivider->setFrameShape(QFrame::HLine);
-    reorderDivider->setStyleSheet("background-color: #cbd5e1; max-height: 1px;");
-
     reorderListLayout_->setSpacing(10);
     reorderMain->addLayout(reorderTop);
-    reorderMain->addWidget(reorderDivider);
     reorderMain->addLayout(reorderListLayout_);
     reorderMain->addStretch();
 
     mainModeStack_->addWidget(builderPage);
     mainModeStack_->addWidget(reorderPage);
 
-    // Bovenste header-kaart
-    auto* mainCard = new QFrame;
-    mainCard->setProperty("class", "card");
-    auto* cardLayout = new QVBoxLayout(mainCard);
-    cardLayout->setContentsMargins(20, 18, 20, 20);
-    cardLayout->setSpacing(14);
-
+    auto* cardLayout = new QVBoxLayout;
+    cardLayout->setSpacing(12);
     auto* headerRow = new QHBoxLayout;
     headerRow->setSpacing(12);
-    auto* badgeIcon = new QLabel("🏃");
-    badgeIcon->setFixedSize(40, 40);
-    badgeIcon->setAlignment(Qt::AlignCenter);
-    badgeIcon->setStyleSheet("background-color: #007cc3; color: #ffffff; font-size: 18px; border-radius: 20px;");
-
     auto* titleCol = new QVBoxLayout;
     titleCol->setSpacing(2);
     titleCol->addWidget(workoutTitleEdit_);
     titleCol->addWidget(summaryLabel_);
-
-    headerRow->addWidget(badgeIcon);
     headerRow->addLayout(titleCol, 1);
     headerRow->addWidget(cancelWorkoutBtn_);
     headerRow->addWidget(saveWorkoutBtn_);
@@ -485,21 +312,14 @@ WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
     cardLayout->addLayout(headerRow);
     cardLayout->addWidget(statusBanner_);
     cardLayout->addWidget(mainModeStack_);
+    QFrame* mainCard = GarminUiHelper::makeCard("Workout builder", cardLayout);
 
-    auto* scrollContent = new QWidget;
-    auto* scrollLayout = new QVBoxLayout(scrollContent);
-    scrollLayout->setContentsMargins(20, 18, 20, 24);
-    scrollLayout->addWidget(mainCard);
-    scrollLayout->addStretch();
+    auto* mainLay = new QVBoxLayout;
+    mainLay->setContentsMargins(18, 18, 18, 22);
+    mainLay->addWidget(mainCard);
+    mainLay->addStretch();
 
-    auto* scrollArea = new QScrollArea;
-    scrollArea->setWidgetResizable(true);
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setWidget(scrollContent);
-
-    auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(0, 0, 0, 0);
-    root->addWidget(scrollArea);
+    GarminUiHelper::setupScrollableTab(this, mainLay);
 
     connect(cancelWorkoutBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::cancelWorkoutEdits);
     connect(saveWorkoutBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::saveWorkout);
@@ -525,9 +345,7 @@ WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
 }
 
 void WorkoutBuilderTab::selectStep(int index) {
-    if (steps_.empty()) {
-        return;
-    }
+    if (steps_.empty()) return;
     selectedStepIndex_ = std::clamp(index, 0, static_cast<int>(steps_.size()) - 1);
     rebuildStepCards();
     populateEditorFromStep(selectedStepIndex_);
@@ -535,9 +353,7 @@ void WorkoutBuilderTab::selectStep(int index) {
 }
 
 void WorkoutBuilderTab::populateEditorFromStep(int index) {
-    if (index < 0 || index >= static_cast<int>(steps_.size())) {
-        return;
-    }
+    if (index < 0 || index >= static_cast<int>(steps_.size())) return;
     const auto& st = steps_[index];
     editingHeaderLabel_->setText(QString("Stap %1 wordt bewerkt...").arg(index + 1));
 
@@ -560,9 +376,7 @@ void WorkoutBuilderTab::populateEditorFromStep(int index) {
 }
 
 void WorkoutBuilderTab::applyStepEditorOk() {
-    if (selectedStepIndex_ < 0 || selectedStepIndex_ >= static_cast<int>(steps_.size())) {
-        return;
-    }
+    if (selectedStepIndex_ < 0 || selectedStepIndex_ >= static_cast<int>(steps_.size())) return;
     auto& st = steps_[selectedStepIndex_];
     st.stepType = editorStepType_->currentText();
     st.notes = editorNotes_->text().trimmed();
@@ -606,22 +420,8 @@ void WorkoutBuilderTab::refreshReorderRows() {
         const auto& st = reorderDraft_[i];
         const int idx = static_cast<int>(i);
 
-        auto* rowCard = new QFrame;
-        rowCard->setStyleSheet(
-            QString("QFrame { background-color: #ffffff; border: 1px solid #cbd5e1; "
-                    "border-left: 5px solid %1; border-radius: 8px; }")
-                .arg(st.colorHex));
-
-        auto* hl = new QHBoxLayout(rowCard);
-        hl->setContentsMargins(14, 10, 14, 10);
-        hl->setSpacing(12);
-
-        auto* numBadge = new QLabel(QString::number(idx + 1));
-        numBadge->setFixedSize(28, 28);
-        numBadge->setAlignment(Qt::AlignCenter);
-        numBadge->setStyleSheet(
-            "background-color: #f1f5f9; color: #0f172a; font-weight: bold; "
-            "border-radius: 14px; border: 1px solid #cbd5e1;");
+        auto* rowLay = new QHBoxLayout;
+        rowLay->setSpacing(10);
 
         const QString title = st.isRepeatGroup
                                   ? QString("Herhaal %1 keer — %2").arg(st.repeatCount).arg(st.stepType)
@@ -630,29 +430,13 @@ void WorkoutBuilderTab::refreshReorderRows() {
                                 ? formatDurationText(st)
                                 : QString("%1 • %2").arg(formatDurationText(st), st.notes);
 
+        auto* numBadge = GarminUiHelper::makeBadge(QString::number(idx + 1), GarminUiHelper::BadgeTone::Neutral);
         auto* info = new QLabel(
-            QString("<span style='font-size:14px;font-weight:700;color:#0f172a;'>%1</span>"
-                    "<br><span style='font-size:12px;color:#475569;'>%2</span>")
+            QString("<b>%1</b><br><span style='color:#475569;'>%2</span>")
                 .arg(title.toHtmlEscaped(), sub.toHtmlEscaped()));
-        info->setStyleSheet("border: none;");
 
-        auto* upBtn = new QPushButton("Omhoog");
-        auto* downBtn = new QPushButton("Omlaag");
-        upBtn->setMinimumHeight(34);
-        downBtn->setMinimumHeight(34);
-        upBtn->setMinimumWidth(84);
-        downBtn->setMinimumWidth(84);
-        upBtn->setCursor(Qt::PointingHandCursor);
-        downBtn->setCursor(Qt::PointingHandCursor);
-
-        const QString moveBtnStyle =
-            "QPushButton { background-color: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; "
-            "border-radius: 6px; font-weight: 600; padding: 6px 12px; }"
-            "QPushButton:hover { background-color: #e0f2fe; border-color: #007cc3; color: #0369a1; }"
-            "QPushButton:disabled { background-color: #f8fafc; color: #cbd5e1; border-color: #e2e8f0; }";
-
-        upBtn->setStyleSheet(moveBtnStyle);
-        downBtn->setStyleSheet(moveBtnStyle);
+        auto* upBtn = GarminUiHelper::makeSecondaryButton("Omhoog");
+        auto* downBtn = GarminUiHelper::makeSecondaryButton("Omlaag");
         upBtn->setEnabled(idx > 0);
         downBtn->setEnabled(idx + 1 < static_cast<int>(reorderDraft_.size()));
 
@@ -662,7 +446,6 @@ void WorkoutBuilderTab::refreshReorderRows() {
                 refreshReorderRows();
             }
         });
-
         connect(downBtn, &QPushButton::clicked, this, [this, idx]() {
             if (idx + 1 < static_cast<int>(reorderDraft_.size())) {
                 std::swap(reorderDraft_[idx], reorderDraft_[idx + 1]);
@@ -670,11 +453,11 @@ void WorkoutBuilderTab::refreshReorderRows() {
             }
         });
 
-        hl->addWidget(numBadge);
-        hl->addWidget(info, 1);
-        hl->addWidget(upBtn);
-        hl->addWidget(downBtn);
-        reorderListLayout_->addWidget(rowCard);
+        rowLay->addWidget(numBadge);
+        rowLay->addWidget(info, 1);
+        rowLay->addWidget(upBtn);
+        rowLay->addWidget(downBtn);
+        reorderListLayout_->addLayout(rowLay);
     }
 }
 
@@ -730,34 +513,17 @@ void WorkoutBuilderTab::rebuildStepCards() {
             continue;
         }
 
-        auto* card = new QFrame;
-        card->setCursor(Qt::PointingHandCursor);
-        card->setStyleSheet(
-            QString("QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-left: 5px solid %1; border-radius: 8px; }"
-                    "QFrame:hover { border-color: #94a3b8; border-left-width: 5px; border-left-color: %1; }")
-                .arg(st.colorHex));
-
-        auto* outer = new QVBoxLayout(card);
-        outer->setContentsMargins(16, 12, 16, 12);
+        auto* outer = new QVBoxLayout;
         outer->setSpacing(6);
 
         auto* topRow = new QHBoxLayout;
-        auto* titleLbl = new QLabel(st.isRepeatGroup ? QString("Herhaal %1 keer").arg(st.repeatCount) : st.stepType);
-        titleLbl->setStyleSheet("font-size: 14px; font-weight: 700; color: #0f172a; border: none;");
-
-        auto* delBtn = new QPushButton("Verwijder");
+        auto* titleLbl = GarminUiHelper::makeSectionLabel(
+            st.isRepeatGroup ? QString("Herhaal %1 keer").arg(st.repeatCount) : st.stepType);
+        auto* delBtn = GarminUiHelper::makeSecondaryButton("Verwijder");
         delBtn->setEnabled(steps_.size() > 1);
-        delBtn->setCursor(Qt::PointingHandCursor);
-        delBtn->setStyleSheet(
-            "QPushButton { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; "
-            "border-radius: 5px; padding: 4px 10px; font-size: 12px; font-weight: 600; }"
-            "QPushButton:hover { background-color: #fee2e2; }"
-            "QPushButton:disabled { background-color: #f8fafc; color: #cbd5e1; border-color: #e2e8f0; }");
 
         connect(delBtn, &QPushButton::clicked, this, [this, idx]() {
-            if (steps_.size() <= 1 || idx < 0 || idx >= static_cast<int>(steps_.size())) {
-                return;
-            }
+            if (steps_.size() <= 1 || idx < 0 || idx >= static_cast<int>(steps_.size())) return;
             steps_.erase(steps_.begin() + idx);
             selectedStepIndex_ = std::clamp(selectedStepIndex_, 0, static_cast<int>(steps_.size()) - 1);
             rebuildStepCards();
@@ -770,25 +536,12 @@ void WorkoutBuilderTab::rebuildStepCards() {
         topRow->addWidget(delBtn);
         outer->addLayout(topRow);
 
-        if (st.isRepeatGroup) {
-            auto* inner = new QFrame;
-            inner->setStyleSheet(
-                "QFrame { background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #007cc3; border-radius: 6px; }");
-            auto* il = new QVBoxLayout(inner);
-            il->setContentsMargins(12, 8, 12, 8);
-            auto* subTitle = new QLabel(st.stepType);
-            subTitle->setStyleSheet("font-weight: 600; color: #0f172a; border: none;");
-            auto* subDur = new QLabel(QString("%1 • %2").arg(formatDurationText(st), formatTargetText(st)));
-            subDur->setStyleSheet("color: #475569; font-size: 12px; border: none;");
-            il->addWidget(subTitle);
-            il->addWidget(subDur);
-            outer->addWidget(inner);
-        } else {
-            auto* durLbl = new QLabel(QString("%1 • %2").arg(formatDurationText(st), formatTargetText(st)));
-            durLbl->setStyleSheet("color: #475569; font-size: 12px; font-weight: 600; border: none;");
-            outer->addWidget(durLbl);
-        }
+        auto* durLbl = new QLabel(QString("%1 • %2").arg(formatDurationText(st), formatTargetText(st)));
+        durLbl->setProperty("mutedText", true);
+        outer->addWidget(durLbl);
 
+        QFrame* card = GarminUiHelper::makeCard(st.stepType, outer);
+        card->setCursor(Qt::PointingHandCursor);
         card->installEventFilter(this);
         card->setProperty("stepIndex", idx);
         stepsListLayout_->addWidget(card);
@@ -822,11 +575,9 @@ void WorkoutBuilderTab::updateWorkoutBar() {
             .arg(qRound(totalMins)));
 }
 
-void WorkoutBuilderTab::showBannerStatus(const QString& text, const QString& bgHex, const QString& fgHex) {
+void WorkoutBuilderTab::showBannerStatus(const QString& text, const QString& /*bgHex*/, const QString& /*fgHex*/) {
     statusBanner_->setText(text);
-    statusBanner_->setStyleSheet(
-        QString("background-color: %1; color: %2; padding: 9px 14px; border-radius: 6px; font-size: 12px; font-weight: 600;")
-            .arg(bgHex, fgHex));
+    statusBanner_->setProperty("mutedText", true);
     statusBanner_->show();
 }
 

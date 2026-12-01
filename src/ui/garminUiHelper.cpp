@@ -23,6 +23,17 @@ QString GarminUiHelper::appStyleSheet() {
             font-family: "Segoe UI", "Inter", sans-serif;
             color: #0f172a;
         }
+        QFrame#sidebar {
+            background-color: #141414;
+            border: none;
+        }
+        QWidget#rightArea {
+            background-color: #f4f6f9;
+        }
+        QFrame#topBar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+        }
         QScrollArea {
             background-color: #f8fafc;
             border: none;
@@ -169,6 +180,40 @@ QString GarminUiHelper::appStyleSheet() {
             background-color: #e0f2fe;
             color: #0f172a;
             font-weight: 600;
+        }
+        QSlider::groove:horizontal {
+            border: none;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+        }
+        QSlider::sub-page:horizontal {
+            background: #007cc3;
+            border-radius: 3px;
+        }
+        QSlider::handle:horizontal {
+            background: #ffffff;
+            border: 2px solid #007cc3;
+            width: 16px;
+            height: 16px;
+            margin: -6px 0;
+            border-radius: 9px;
+        }
+        QScrollBar:vertical {
+            background: transparent;
+            width: 10px;
+            margin: 2px;
+        }
+        QScrollBar::handle:vertical {
+            background: #cbd5e1;
+            border-radius: 5px;
+            min-height: 28px;
+        }
+        QScrollBar::handle:vertical:hover {
+            background: #94a3b8;
+        }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+            height: 0px;
         }
     )";
 }

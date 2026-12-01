@@ -34,7 +34,7 @@ public:
     static QFrame* makeCard(const QString& titleText, QWidget* contentWidget);
     static void setupScrollableTab(QWidget* tabWidget, QLayout* mainContentLayout);
 
-    // Tekst en knoppen en badges
+    // Labels, knoppen en badges
     static QLabel* makeSectionLabel(const QString& text, int minWidth = 0);
     static QPushButton* makePrimaryButton(const QString& text);
     static QPushButton* makeSecondaryButton(const QString& text);

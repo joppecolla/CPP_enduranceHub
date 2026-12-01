@@ -1,19 +1,21 @@
-#ifndef ENDURANCEHUB_TODAYTAB_H
-#define ENDURANCEHUB_TODAYTAB_H
+#pragma once
 
+#include <QList>
+#include <QString>
 #include <QWidget>
+
+#include "models/SleepStorage.h"
 
 class QComboBox;
 class QLabel;
-class QSlider;
+class QPushButton;
 class QSpinBox;
+class SlaapscoreCard;
+class BodyBatteryCard;
 
 namespace endurancehub {
 
 class ReadinessGauge;
-class ReadinessTrendChart;
-class SlaapscoreCard;
-class BodyBatteryCard;
 
 class TodayTab : public QWidget {
     Q_OBJECT
@@ -21,37 +23,41 @@ class TodayTab : public QWidget {
 public:
     explicit TodayTab(QWidget* parent = nullptr);
 
-    void setRecoveryValues(int bodyBattery, int sleepScore, int soreness);
     void checkAndPromptDailySleep();
 
 private slots:
-    void recalculate();
-    void updateValueLabels();
+    void onRecalculate();
+    void onEvaluateBackToBack();
+    void onEditSleepClicked();
 
 private:
-    // Training Readiness & grafiek
-    ReadinessGauge* gauge_;
-    QLabel* gaugeSummary_;
-    ReadinessTrendChart* trendChart_;
+    void refreshDashboard();
+    void applySleepScore(int score, const QString& sourceNote);
 
-    // Garmin-stijl kaarten (Slaapscore vastgezet, Body Battery live aanpasbaar)
-    SlaapscoreCard* slaapCard_;
-    BodyBatteryCard* bodyBatteryCard_;
-    int lockedSleepScore_ = 70;
+    int sleepScore_{78};
+    QString sleepDuration_{"7u 35m"};
+    QString sleepSource_{"Nog niet ingevuld vandaag"};
+    QList<SleepEntry> sleepHistory_;
 
-    // Resterende herstelparameter (spierpijn / soreness)
-    QSlider* soreness_;
-    QLabel* sorenessValue_;
+    ReadinessGauge* gauge_{nullptr};
+    ::SlaapscoreCard* sleepCard_{nullptr};
+    ::BodyBatteryCard* bodyBatteryCard_{nullptr};
 
-    // Back-to-Back evaluatie
-    QComboBox* firstType_;
-    QComboBox* secondType_;
-    QSpinBox* gapHours_;
+    QSpinBox* sleepSpin_{nullptr};
+    QSpinBox* fatigueSpin_{nullptr};
+    QSpinBox* hrvSpin_{nullptr};
+    QSpinBox* hrvBaselineSpin_{nullptr};
+    QComboBox* workoutTypeCombo_{nullptr};
+    QSpinBox* durationSpin_{nullptr};
+    QPushButton* recalcBtn_{nullptr};
 
-    QLabel* verdictBadge_;
-    QLabel* result_;
+    QComboBox* savedWorkoutCombo_{nullptr};
+    QComboBox* b2bEffortCombo_{nullptr};
+    QPushButton* evalB2bBtn_{nullptr};
+    QLabel* b2bResultLabel_{nullptr};
+
+    QPushButton* editSleepBtn_{nullptr};
+    QLabel* statusLabel_{nullptr};
 };
 
 } // namespace endurancehub
-
-#endif // ENDURANCEHUB_TODAYTAB_H
