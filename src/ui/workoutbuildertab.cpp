@@ -164,7 +164,7 @@ WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
     editorNotes_(new QLineEdit),
     editorDurationMode_(GarminUiHelper::makeComboBox(
         {"Druk op de knop Lap", "Tijd (minuten)", "Afstand (km)"}, 240)),
-    editorDurationValue_(GarminUiHelper::makeDoubleSpinBox(0.25, 300.0, 10.0, "", 160)),
+    editorDurationValue_(GarminUiHelper::makeDoubleSpinBox(0.25, 300.0, 10.0, 2, 1.0, "", 160)),
     editorDurationValueLabel_(GarminUiHelper::makeSectionLabel("Waarde")),
     editorTargetMode_(GarminUiHelper::makeComboBox(
         {"Geen doel", "Hartslagzone", "Tempozone"}, 240)),
