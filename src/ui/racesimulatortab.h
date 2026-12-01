@@ -4,6 +4,7 @@
 
 class QComboBox;
 class QDoubleSpinBox;
+class QFrame;
 class QLabel;
 class QPushButton;
 class QRadioButton;
@@ -74,6 +75,9 @@ private:
 
     QRadioButton* paceModeRadio_;
     QRadioButton* timeModeRadio_;
+
+    QFrame* paceBox_;
+    QFrame* timeBox_;
 
     QSpinBox* paceMin_;
     QSpinBox* paceSec_;
