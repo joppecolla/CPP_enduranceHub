@@ -10,16 +10,18 @@
 #include <QVBoxLayout>
 #include <stdexcept>
 
+#include "ui/GarminUiHelper.h"
+
 namespace endurancehub {
 
 namespace {
 QColor colorForZone(std::uint8_t zoneNumber) {
     switch (zoneNumber) {
-    case 1: return QColor("#ecfdf5"); // licht groen
-    case 2: return QColor("#eff6ff"); // licht blauw
-    case 3: return QColor("#fefce8"); // licht geel
-    case 4: return QColor("#fff7ed"); // licht oranje
-    case 5: return QColor("#fef2f2"); // licht rood
+    case 1: return QColor("#ecfdf5");
+    case 2: return QColor("#eff6ff");
+    case 3: return QColor("#fefce8");
+    case 4: return QColor("#fff7ed");
+    case 5: return QColor("#fef2f2");
     default: return QColor("#ffffff");
     }
 }
@@ -37,27 +39,18 @@ ZonesTab::ZonesTab(QWidget* parent)
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->verticalHeader()->setVisible(false);
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    table_->setStyleSheet(
-        "QTableWidget { background-color: #ffffff; color: #0f172a; "
-        "gridline-color: #e2e8f0; border: 1px solid #e2e8f0; border-radius: 10px; }"
-        "QTableWidget::viewport { background-color: #ffffff; }"
-        "QHeaderView::section { background-color: #f8fafc; color: #0f172a; "
-        "font-weight: 700; padding: 8px; border: none; border-bottom: 1px solid #e2e8f0; }");
 
-    auto* summaryCard = new QFrame;
-    summaryCard->setStyleSheet(
-        "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; }");
-    auto* top = new QHBoxLayout(summaryCard);
-    auto* paceLabel = new QLabel("Threshold pace (min/km):");
-    paceLabel->setStyleSheet("font-weight: bold; color: #0f172a; border: none;");
+    auto* top = new QHBoxLayout;
     auto* hintLabel = new QLabel("Zones scale automatically from your LT2 threshold pace");
-    hintLabel->setStyleSheet("color: #64748b; border: none;");
+    hintLabel->setProperty("mutedText", true);
 
-    top->addWidget(paceLabel);
+    top->addWidget(GarminUiHelper::makeSectionLabel("Threshold pace (min/km):"));
     top->addWidget(threshold_);
     top->addSpacing(12);
     top->addWidget(hintLabel);
     top->addStretch();
+
+    QFrame* summaryCard = GarminUiHelper::makeCard("Drempeltempo", top);
 
     auto* layout = new QVBoxLayout;
     layout->setContentsMargins(16, 16, 16, 16);
