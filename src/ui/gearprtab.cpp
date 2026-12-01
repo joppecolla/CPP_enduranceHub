@@ -8,200 +8,54 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QListView>
 #include <QListWidget>
 #include <QProgressBar>
 #include <QPushButton>
-#include <QScrollArea>
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
 
+#include "ui/GarminUiHelper.h"
+
 namespace endurancehub {
-
-namespace {
-
-QFrame* makeCard(const QString& titleText, QLayout* contentLayout) {
-    auto* card = new QFrame;
-    card->setProperty("class", "card");
-    card->setStyleSheet(
-        "QFrame.card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }");
-
-    auto* outer = new QVBoxLayout(card);
-    outer->setContentsMargins(20, 18, 20, 18);
-    outer->setSpacing(14);
-
-    auto* title = new QLabel(titleText.toUpper());
-    title->setProperty("class", "cardTitle");
-    title->setStyleSheet("font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px;");
-    outer->addWidget(title);
-    outer->addLayout(contentLayout);
-    return card;
-}
-
-QLineEdit* makeCleanLineEdit(const QString& placeholder, int minW = 140) {
-    auto* le = new QLineEdit;
-    le->setPlaceholderText(placeholder);
-    le->setMinimumHeight(36);
-    le->setMinimumWidth(minW);
-    le->setStyleSheet(
-        "QLineEdit { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 12px; font-size: 13px; }"
-        "QLineEdit:hover { border-color: #007cc3; }"
-        "QLineEdit:focus { border-color: #007cc3; }");
-    return le;
-}
-
-QComboBox* makeCleanCombo(const QStringList& items) {
-    auto* cb = new QComboBox;
-    cb->setView(new QListView(cb));
-    cb->addItems(items);
-    cb->setMinimumHeight(36);
-    cb->setMinimumWidth(150);
-    cb->setCursor(Qt::PointingHandCursor);
-    cb->setStyleSheet(
-        "QComboBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 32px 6px 12px; font-size: 13px; }"
-        "QComboBox:hover { border-color: #007cc3; }"
-        "QComboBox::drop-down { border: none; width: 28px; background: transparent; }"
-        "QComboBox::down-arrow { width: 0px; height: 0px; border-left: 5px solid transparent; "
-        "border-right: 5px solid transparent; border-top: 6px solid #475569; margin-right: 10px; }");
-    return cb;
-}
-
-void styleCleanSpinBox(QAbstractSpinBox* sb, int minW = 95) {
-    sb->setMinimumHeight(36);
-    sb->setMinimumWidth(minW);
-    sb->setButtonSymbols(QAbstractSpinBox::PlusMinus);
-    sb->setStyleSheet(
-        "QAbstractSpinBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 34px 6px 12px; font-size: 13px; }"
-        "QAbstractSpinBox:hover { border-color: #007cc3; }"
-        "QAbstractSpinBox::up-button { subcontrol-origin: border; subcontrol-position: top right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; "
-        "border-top-right-radius: 6px; background-color: #f8fafc; }"
-        "QAbstractSpinBox::up-button:hover { background-color: #e0f2fe; }"
-        "QAbstractSpinBox::down-button { subcontrol-origin: border; subcontrol-position: bottom right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; "
-        "border-bottom-right-radius: 6px; background-color: #f8fafc; }"
-        "QAbstractSpinBox::down-button:hover { background-color: #e0f2fe; }");
-}
-
-QPushButton* makePrimaryButton(const QString& text) {
-    auto* btn = new QPushButton(text);
-    btn->setCursor(Qt::PointingHandCursor);
-    btn->setMinimumHeight(34);
-    btn->setStyleSheet(
-        "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
-        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { background-color: #0066a1; border-color: #0066a1; }");
-    return btn;
-}
-
-QPushButton* makeSecondaryButton(const QString& text) {
-    auto* btn = new QPushButton(text);
-    btn->setCursor(Qt::PointingHandCursor);
-    btn->setMinimumHeight(34);
-    btn->setStyleSheet(
-        "QPushButton { background-color: #f8fafc; color: #334155; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { border-color: #007cc3; color: #007cc3; }");
-    return btn;
-}
-
-} // namespace
 
 GearPrTab::GearPrTab(QWidget* parent)
     : QWidget(parent),
-    shoeList_(new QListWidget),
-    selectedShoeTitle_(new QLabel("Geen paar geselecteerd")),
-    selectedShoeMeta_(new QLabel),
-    shoeWearBar_(new QProgressBar),
-    addKmSpin_(new QDoubleSpinBox),
-    addKmBtn_(makePrimaryButton("+ km toevoegen")),
-    removeShoeBtn_(makeSecondaryButton("Paar verwijderen")),
-    newShoeName_(makeCleanLineEdit("Merk en model (bijv. Hoka Mach 6)", 190)),
-    newShoeCurrentKm_(new QDoubleSpinBox),
-    newShoeMaxKm_(new QDoubleSpinBox),
-    addShoeBtn_(makeSecondaryButton("Paar toevoegen")),
-    prList_(new QListWidget),
-    prDistanceCombo_(makeCleanCombo({"5 km", "10 km", "15 km", "Halve marathon", "Marathon", "Eigen"})),
-    prCustomDistance_(makeCleanLineEdit("Eigen afstand (bijv. 3 km)", 150)),
-    prHours_(new QSpinBox),
-    prMinutes_(new QSpinBox),
-    prSeconds_(new QSpinBox),
-    prDateEdit_(makeCleanLineEdit("JJJJ-MM-DD", 125)),
-    savePrBtn_(makePrimaryButton("PR opslaan / bijwerken")),
-    deletePrBtn_(makeSecondaryButton("Verwijderen")),
-    saveBtn_(makePrimaryButton("Opslaan")),
-    reloadBtn_(makeSecondaryButton("Opnieuw laden")),
-    statusLbl_(new QLabel) {
-    shoeList_->setMinimumHeight(140);
-    shoeList_->setStyleSheet(
-        "QListWidget { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; "
-        "padding: 4px; font-size: 13px; color: #0f172a; }"
-        "QListWidget::item { padding: 8px 10px; border-radius: 6px; }"
-        "QListWidget::item:selected { background-color: #e0f2fe; color: #0f172a; font-weight: 600; }");
-
+      shoeList_(GarminUiHelper::makeListWidget(140)),
+      selectedShoeTitle_(new QLabel("Geen paar geselecteerd")),
+      selectedShoeMeta_(new QLabel),
+      shoeWearBar_(new QProgressBar),
+      addKmSpin_(GarminUiHelper::makeDoubleSpinBox(0.5, 200.0, 10.0, 1, 5.0, " km", 105)),
+      addKmBtn_(GarminUiHelper::makePrimaryButton("+ km toevoegen")),
+      removeShoeBtn_(GarminUiHelper::makeSecondaryButton("Paar verwijderen")),
+      newShoeName_(GarminUiHelper::makeLineEdit("Merk en model (bijv. Hoka Mach 6)", 190)),
+      newShoeCurrentKm_(GarminUiHelper::makeDoubleSpinBox(0.0, 5000.0, 0.0, 1, 10.0, " km", 105)),
+      newShoeMaxKm_(GarminUiHelper::makeDoubleSpinBox(100.0, 3000.0, 800.0, 0, 50.0, " km max", 115)),
+      addShoeBtn_(GarminUiHelper::makeSecondaryButton("Paar toevoegen")),
+      prList_(GarminUiHelper::makeListWidget(170)),
+      prDistanceCombo_(GarminUiHelper::makeComboBox({"5 km", "10 km", "15 km", "Halve marathon", "Marathon", "Eigen"}, 150)),
+      prCustomDistance_(GarminUiHelper::makeLineEdit("Eigen afstand (bijv. 3 km)", 150)),
+      prHours_(GarminUiHelper::makeSpinBox(0, 12, 0, " u", 80)),
+      prMinutes_(GarminUiHelper::makeSpinBox(0, 59, 48, " m", 80)),
+      prSeconds_(GarminUiHelper::makeSpinBox(0, 59, 46, " s", 80)),
+      prDateEdit_(GarminUiHelper::makeLineEdit("JJJJ-MM-DD", 125)),
+      savePrBtn_(GarminUiHelper::makePrimaryButton("PR opslaan / bijwerken")),
+      deletePrBtn_(GarminUiHelper::makeSecondaryButton("Verwijderen")),
+      saveBtn_(GarminUiHelper::makePrimaryButton("Opslaan")),
+      reloadBtn_(GarminUiHelper::makeSecondaryButton("Opnieuw laden")),
+      statusLbl_(new QLabel) {
     selectedShoeTitle_->setStyleSheet("font-size: 15px; font-weight: 700; color: #0f172a;");
-    selectedShoeMeta_->setStyleSheet("font-size: 12px; color: #64748b;");
+    selectedShoeMeta_->setProperty("mutedText", true);
 
     shoeWearBar_->setRange(0, 100);
     shoeWearBar_->setValue(0);
     shoeWearBar_->setTextVisible(true);
     shoeWearBar_->setFormat("%p% slijtage");
     shoeWearBar_->setMinimumHeight(18);
-    shoeWearBar_->setStyleSheet(
-        "QProgressBar { background-color: #e2e8f0; border: none; border-radius: 6px; "
-        "text-align: center; font-size: 11px; font-weight: 600; color: #0f172a; }"
-        "QProgressBar::chunk { background-color: #007cc3; border-radius: 6px; }");
-
-    addKmSpin_->setRange(0.5, 200.0);
-    addKmSpin_->setDecimals(1);
-    addKmSpin_->setSingleStep(5.0);
-    addKmSpin_->setValue(10.0);
-    addKmSpin_->setSuffix(" km");
-    styleCleanSpinBox(addKmSpin_, 105);
-
-    newShoeCurrentKm_->setRange(0.0, 5000.0);
-    newShoeCurrentKm_->setDecimals(1);
-    newShoeCurrentKm_->setSingleStep(10.0);
-    newShoeCurrentKm_->setValue(0.0);
-    newShoeCurrentKm_->setSuffix(" km");
-    styleCleanSpinBox(newShoeCurrentKm_, 105);
-
-    newShoeMaxKm_->setRange(100.0, 3000.0);
-    newShoeMaxKm_->setDecimals(0);
-    newShoeMaxKm_->setSingleStep(50.0);
-    newShoeMaxKm_->setValue(800.0);
-    newShoeMaxKm_->setSuffix(" km max");
-    styleCleanSpinBox(newShoeMaxKm_, 115);
-
-    prList_->setMinimumHeight(170);
-    prList_->setStyleSheet(
-        "QListWidget { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; "
-        "padding: 4px; font-size: 13px; color: #0f172a; }"
-        "QListWidget::item { padding: 8px 10px; border-radius: 6px; }"
-        "QListWidget::item:selected { background-color: #e0f2fe; color: #0f172a; font-weight: 600; }");
+    updateWearBarStyle(0.0);
 
     prCustomDistance_->setVisible(false);
-
-    prHours_->setRange(0, 12);
-    prHours_->setValue(0);
-    prHours_->setSuffix(" u");
-    styleCleanSpinBox(prHours_, 80);
-
-    prMinutes_->setRange(0, 59);
-    prMinutes_->setValue(48);
-    prMinutes_->setSuffix(" m");
-    styleCleanSpinBox(prMinutes_, 80);
-
-    prSeconds_->setRange(0, 59);
-    prSeconds_->setValue(46);
-    prSeconds_->setSuffix(" s");
-    styleCleanSpinBox(prSeconds_, 80);
-
     prDateEdit_->setText(QDate::currentDate().toString("yyyy-MM-dd"));
 
     auto* wearBox = new QVBoxLayout;
@@ -221,7 +75,7 @@ GearPrTab::GearPrTab(QWidget* parent)
     auto* newShoeGrid = new QGridLayout;
     newShoeGrid->setHorizontalSpacing(8);
     newShoeGrid->setVerticalSpacing(8);
-    newShoeGrid->addWidget(new QLabel("Nieuw paar:"), 0, 0);
+    newShoeGrid->addWidget(GarminUiHelper::makeSectionLabel("Nieuw paar:"), 0, 0);
     newShoeGrid->addWidget(newShoeName_, 0, 1, 1, 2);
     newShoeGrid->addWidget(newShoeCurrentKm_, 1, 0);
     newShoeGrid->addWidget(newShoeMaxKm_, 1, 1);
@@ -232,7 +86,7 @@ GearPrTab::GearPrTab(QWidget* parent)
     shoeLayout->addWidget(shoeList_);
     shoeLayout->addLayout(wearBox);
     shoeLayout->addLayout(newShoeGrid);
-    QFrame* shoeCard = makeCard("Loopschoenen & slijtage", shoeLayout);
+    QFrame* shoeCard = GarminUiHelper::makeCard("Loopschoenen & slijtage", shoeLayout);
 
     auto* prDistRow = new QHBoxLayout;
     prDistRow->setSpacing(8);
@@ -260,7 +114,7 @@ GearPrTab::GearPrTab(QWidget* parent)
     prLayout->addLayout(prDistRow);
     prLayout->addLayout(prTimeRow);
     prLayout->addLayout(prBtnRow);
-    QFrame* prCard = makeCard("Persoonlijke records (PR's)", prLayout);
+    QFrame* prCard = GarminUiHelper::makeCard("Persoonlijke records (PR's)", prLayout);
 
     auto* footerRow = new QHBoxLayout;
     footerRow->setSpacing(10);
@@ -268,28 +122,28 @@ GearPrTab::GearPrTab(QWidget* parent)
     footerRow->addWidget(reloadBtn_);
     footerRow->addWidget(statusLbl_, 1);
 
-    auto* scrollContainer = new QWidget;
-    auto* mainLayout = new QVBoxLayout(scrollContainer);
-    mainLayout->setContentsMargins(20, 20, 20, 24);
-    mainLayout->setSpacing(18);
-
     auto* cardsRow = new QHBoxLayout;
     cardsRow->setSpacing(18);
     cardsRow->addWidget(shoeCard, 1);
     cardsRow->addWidget(prCard, 1);
 
+    auto* mainLayout = new QVBoxLayout;
+    mainLayout->setContentsMargins(20, 20, 20, 24);
+    mainLayout->setSpacing(18);
     mainLayout->addLayout(cardsRow);
     mainLayout->addLayout(footerRow);
     mainLayout->addStretch();
 
-    auto* scrollArea = new QScrollArea;
-    scrollArea->setWidgetResizable(true);
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setWidget(scrollContainer);
+    GarminUiHelper::setupScrollableTab(this, mainLayout);
 
-    auto* rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->addWidget(scrollArea);
+    const QString primaryBtnStyle =
+        "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
+        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
+        "QPushButton:hover { background-color: #0066a1; border-color: #0066a1; color: #ffffff; }"
+        "QPushButton:disabled { background-color: #93c5fd; border-color: #93c5fd; color: #ffffff; }";
+    addKmBtn_->setStyleSheet(primaryBtnStyle);
+    savePrBtn_->setStyleSheet(primaryBtnStyle);
+    saveBtn_->setStyleSheet(primaryBtnStyle);
 
     connect(shoeList_, &QListWidget::currentRowChanged, this, &GearPrTab::onShoeSelectionChanged);
     connect(addKmBtn_, &QPushButton::clicked, this, &GearPrTab::onAddKmToSelectedShoe);
@@ -306,10 +160,10 @@ GearPrTab::GearPrTab(QWidget* parent)
     const QString path = GearPrStorage::projectDataFilePath();
     try {
         GearPrStorage::loadFromFile(path, shoes_, prs_);
-        setStatusMessage("Geladen uit " + path);
+        GarminUiHelper::setStatus(statusLbl_, "Geladen uit " + path);
     } catch (const GearPrException&) {
         seedDefaultsAndSave();
-        setStatusMessage("Standaarddata aangemaakt in " + path);
+        GarminUiHelper::setStatus(statusLbl_, "Standaarddata aangemaakt in " + path);
     }
 
     refreshShoeUi();
@@ -336,6 +190,15 @@ void GearPrTab::seedDefaultsAndSave() {
     }
 }
 
+void GearPrTab::updateWearBarStyle(double wearPct) {
+    const QString chunkColor = (wearPct >= 85.0) ? QStringLiteral("#d97706") : QStringLiteral("#007cc3");
+    shoeWearBar_->setStyleSheet(
+        QString("QProgressBar { background-color: #e2e8f0; border: none; border-radius: 6px; "
+                "text-align: center; font-size: 11px; font-weight: 600; color: #0f172a; }"
+                "QProgressBar::chunk { background-color: %1; border-radius: 6px; }")
+            .arg(chunkColor));
+}
+
 void GearPrTab::onAddShoe() {
     try {
         RunningShoe shoe(newShoeName_->text().trimmed(),
@@ -347,16 +210,16 @@ void GearPrTab::onAddShoe() {
         newShoeCurrentKm_->setValue(0.0);
         refreshShoeUi();
         shoeList_->setCurrentRow(static_cast<int>(shoes_.size()) - 1);
-        setStatusMessage("Nieuw paar schoenen toegevoegd.");
+        GarminUiHelper::setStatus(statusLbl_, "Nieuw paar schoenen toegevoegd.");
     } catch (const GearPrException& ex) {
-        setStatusMessage(QString::fromStdString(ex.what()), true);
+        GarminUiHelper::setStatus(statusLbl_, QString::fromStdString(ex.what()), true);
     }
 }
 
 void GearPrTab::onAddKmToSelectedShoe() {
     const int row = shoeList_->currentRow();
     if (row < 0 || static_cast<std::size_t>(row) >= shoes_.size()) {
-        setStatusMessage("Selecteer eerst een paar schoenen.", true);
+        GarminUiHelper::setStatus(statusLbl_, "Selecteer eerst een paar schoenen.", true);
         return;
     }
 
@@ -364,20 +227,20 @@ void GearPrTab::onAddKmToSelectedShoe() {
         shoes_.at(static_cast<std::size_t>(row)).addKilometers(addKmSpin_->value());
         refreshShoeUi();
         shoeList_->setCurrentRow(row);
-        setStatusMessage(QString("%1 km bijgeschreven.").arg(addKmSpin_->value(), 0, 'f', 1));
+        GarminUiHelper::setStatus(statusLbl_, QString("%1 km bijgeschreven.").arg(addKmSpin_->value(), 0, 'f', 1));
     } catch (const GearPrException& ex) {
-        setStatusMessage(QString::fromStdString(ex.what()), true);
+        GarminUiHelper::setStatus(statusLbl_, QString::fromStdString(ex.what()), true);
     }
 }
 
 void GearPrTab::onRemoveSelectedShoe() {
     const int row = shoeList_->currentRow();
     if (row < 0 || !shoes_.removeAt(static_cast<std::size_t>(row))) {
-        setStatusMessage("Selecteer eerst een paar om te verwijderen.", true);
+        GarminUiHelper::setStatus(statusLbl_, "Selecteer eerst een paar om te verwijderen.", true);
         return;
     }
     refreshShoeUi();
-    setStatusMessage("Paar schoenen verwijderd.");
+    GarminUiHelper::setStatus(statusLbl_, "Paar schoenen verwijderd.");
 }
 
 void GearPrTab::onShoeSelectionChanged(int row) {
@@ -385,6 +248,7 @@ void GearPrTab::onShoeSelectionChanged(int row) {
         selectedShoeTitle_->setText("Geen paar geselecteerd");
         selectedShoeMeta_->clear();
         shoeWearBar_->setValue(0);
+        updateWearBarStyle(0.0);
         return;
     }
 
@@ -400,17 +264,7 @@ void GearPrTab::onShoeSelectionChanged(int row) {
             .arg(remaining, 0, 'f', 0));
 
     shoeWearBar_->setValue(std::clamp(static_cast<int>(std::lround(pct)), 0, 100));
-    if (pct >= 85.0) {
-        shoeWearBar_->setStyleSheet(
-            "QProgressBar { background-color: #e2e8f0; border: none; border-radius: 6px; "
-            "text-align: center; font-size: 11px; font-weight: 600; color: #0f172a; }"
-            "QProgressBar::chunk { background-color: #d97706; border-radius: 6px; }");
-    } else {
-        shoeWearBar_->setStyleSheet(
-            "QProgressBar { background-color: #e2e8f0; border: none; border-radius: 6px; "
-            "text-align: center; font-size: 11px; font-weight: 600; color: #0f172a; }"
-            "QProgressBar::chunk { background-color: #007cc3; border-radius: 6px; }");
-    }
+    updateWearBarStyle(pct);
 }
 
 void GearPrTab::onSaveOrUpdatePr() {
@@ -445,29 +299,29 @@ void GearPrTab::onSaveOrUpdatePr() {
         }
 
         refreshPrUi();
-        setStatusMessage(updated ? "PR bijgewerkt." : "Nieuw PR opgeslagen.");
+        GarminUiHelper::setStatus(statusLbl_, updated ? "PR bijgewerkt." : "Nieuw PR opgeslagen.");
     } catch (const GearPrException& ex) {
-        setStatusMessage(QString::fromStdString(ex.what()), true);
+        GarminUiHelper::setStatus(statusLbl_, QString::fromStdString(ex.what()), true);
     }
 }
 
 void GearPrTab::onDeleteSelectedPr() {
     const int row = prList_->currentRow();
     if (row < 0 || !prs_.removeAt(static_cast<std::size_t>(row))) {
-        setStatusMessage("Selecteer een PR om te verwijderen.", true);
+        GarminUiHelper::setStatus(statusLbl_, "Selecteer een PR om te verwijderen.", true);
         return;
     }
     refreshPrUi();
-    setStatusMessage("PR verwijderd.");
+    GarminUiHelper::setStatus(statusLbl_, "PR verwijderd.");
 }
 
 void GearPrTab::onSaveClicked() {
     try {
         const QString path = GearPrStorage::projectDataFilePath();
         GearPrStorage::saveToFile(path, shoes_, prs_);
-        setStatusMessage("Opgeslagen in " + path);
+        GarminUiHelper::setStatus(statusLbl_, "Opgeslagen in " + path);
     } catch (const GearPrException& ex) {
-        setStatusMessage(QString::fromStdString(ex.what()), true);
+        GarminUiHelper::setStatus(statusLbl_, QString::fromStdString(ex.what()), true);
     }
 }
 
@@ -477,9 +331,9 @@ void GearPrTab::onReloadClicked() {
         GearPrStorage::loadFromFile(path, shoes_, prs_);
         refreshShoeUi();
         refreshPrUi();
-        setStatusMessage("Opnieuw geladen uit " + path);
+        GarminUiHelper::setStatus(statusLbl_, "Opnieuw geladen uit " + path);
     } catch (const GearPrException& ex) {
-        setStatusMessage(QString::fromStdString(ex.what()), true);
+        GarminUiHelper::setStatus(statusLbl_, QString::fromStdString(ex.what()), true);
     }
 }
 
@@ -501,14 +355,6 @@ void GearPrTab::refreshPrUi() {
     for (const PersonalRecord& pr : prs_.all()) {
         prList_->addItem(pr.summaryLine());
     }
-}
-
-void GearPrTab::setStatusMessage(const QString& msg, bool isError) {
-    statusLbl_->setText(msg);
-    statusLbl_->setStyleSheet(
-        isError
-            ? "font-size: 12px; font-weight: 600; color: #b91c1c;"
-            : "font-size: 12px; color: #64748b;");
 }
 
 } // namespace endurancehub

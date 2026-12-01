@@ -34,7 +34,7 @@ private:
     void seedDefaultsAndSave();
     void refreshShoeUi();
     void refreshPrUi();
-    void setStatusMessage(const QString& msg, bool isError = false);
+    void updateWearBarStyle(double wearPct);
 
     Repository<RunningShoe> shoes_;
     Repository<PersonalRecord> prs_;
