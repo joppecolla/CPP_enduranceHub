@@ -128,6 +128,36 @@ QString GarminUiHelper::appStyleSheet() {
             border-top: 6px solid #475569;
             margin-right: 10px;
         }
+        QRadioButton {
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 600;
+            spacing: 6px;
+        }
+        QRadioButton::indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 8px;
+            border: 1.5px solid #cbd5e1;
+            background-color: #ffffff;
+        }
+        QRadioButton::indicator:hover {
+            border-color: #64748b;
+        }
+        QRadioButton::indicator:checked {
+            width: 15px;
+            height: 15px;
+            border-radius: 8px;
+            border: 1.5px solid #475569;
+            background-color: qradialgradient(
+                cx: 0.5, cy: 0.5, radius: 0.5,
+                fx: 0.5, fy: 0.5,
+                stop: 0.0 #334155,
+                stop: 0.42 #334155,
+                stop: 0.45 #ffffff,
+                stop: 1.0 #ffffff
+            );
+        }
         QAbstractSpinBox {
             background-color: #ffffff;
             color: #0f172a;

@@ -7,82 +7,18 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QListView>
 #include <QPushButton>
 #include <QRadioButton>
-#include <QScrollArea>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
 
+#include "ui/GarminUiHelper.h"
+
 namespace endurancehub {
-
-namespace {
-
-QFrame* makeCard(const QString& titleText, QLayout* contentLayout) {
-    auto* card = new QFrame;
-    card->setProperty("class", "card");
-    card->setStyleSheet(
-        "QFrame.card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }");
-
-    auto* outer = new QVBoxLayout(card);
-    outer->setContentsMargins(20, 18, 20, 18);
-    outer->setSpacing(14);
-
-    auto* title = new QLabel(titleText.toUpper());
-    title->setProperty("class", "cardTitle");
-    title->setStyleSheet("font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px;");
-    outer->addWidget(title);
-    outer->addLayout(contentLayout);
-    return card;
-}
-
-QComboBox* makeCleanCombo(const QStringList& items) {
-    auto* cb = new QComboBox;
-    cb->setView(new QListView(cb));
-    cb->addItems(items);
-    cb->setMinimumHeight(36);
-    cb->setMinimumWidth(160);
-    cb->setCursor(Qt::PointingHandCursor);
-    cb->setStyleSheet(
-        "QComboBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 32px 6px 12px; font-size: 13px; }"
-        "QComboBox:hover { border-color: #007cc3; }"
-        "QComboBox::drop-down { border: none; width: 28px; background: transparent; }"
-        "QComboBox::down-arrow { width: 0px; height: 0px; border-left: 5px solid transparent; "
-        "border-right: 5px solid transparent; border-top: 6px solid #475569; margin-right: 10px; }");
-    return cb;
-}
-
-void styleCleanSpinBox(QAbstractSpinBox* sb, int minW = 105) {
-    sb->setMinimumHeight(36);
-    sb->setMinimumWidth(minW);
-    sb->setButtonSymbols(QAbstractSpinBox::PlusMinus);
-    sb->setStyleSheet(
-        "QAbstractSpinBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 34px 6px 12px; font-size: 13px; }"
-        "QAbstractSpinBox:hover { border-color: #007cc3; }"
-        "QAbstractSpinBox::up-button { subcontrol-origin: border; subcontrol-position: top right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; "
-        "border-top-right-radius: 6px; background-color: #f8fafc; }"
-        "QAbstractSpinBox::up-button:hover { background-color: #e0f2fe; }"
-        "QAbstractSpinBox::down-button { subcontrol-origin: border; subcontrol-position: bottom right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; "
-        "border-bottom-right-radius: 6px; background-color: #f8fafc; }"
-        "QAbstractSpinBox::down-button:hover { background-color: #e0f2fe; }");
-}
-
-QPushButton* makePresetButton(const QString& text) {
-    auto* btn = new QPushButton(text);
-    btn->setCursor(Qt::PointingHandCursor);
-    btn->setMinimumHeight(34);
-    btn->setCheckable(true);
-    return btn;
-}
-
-} // namespace
 
 RaceSimulationResult RaceSimulatorEngine::simulate(const RaceSimulationInput& input) {
     const double dist = std::max(0.5, input.distanceKm);
@@ -207,88 +143,43 @@ QString RaceSimulatorEngine::formatSignedSeconds(double deltaSeconds) {
 
 RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     : QWidget(parent),
-    btn5k_(makePresetButton("5 km")),
-    btn10k_(makePresetButton("10 km")),
-    btnHalf_(makePresetButton("Halve marathon")),
-    btnMarathon_(makePresetButton("Marathon")),
+    btn5k_(GarminUiHelper::makeSecondaryButton("5 km")),
+    btn10k_(GarminUiHelper::makeSecondaryButton("10 km")),
+    btnHalf_(GarminUiHelper::makeSecondaryButton("Halve marathon")),
+    btnMarathon_(GarminUiHelper::makeSecondaryButton("Marathon")),
     activePresetLabel_("10 km"),
-    distanceKm_(new QDoubleSpinBox),
+    distanceKm_(GarminUiHelper::makeDoubleSpinBox(0.5, 250.0, 10.0, 2, 0.5, " km", 120)),
     previousDistanceKm_(10.0),
     paceModeRadio_(new QRadioButton("Doeltempo (min/km)")),
     timeModeRadio_(new QRadioButton("Doeltijd (u:mm:ss)")),
-    paceMin_(new QSpinBox),
-    paceSec_(new QSpinBox),
-    targetHours_(new QSpinBox),
-    targetMin_(new QSpinBox),
-    targetSec_(new QSpinBox),
-    temperatureC_(new QDoubleSpinBox),
-    windSpeedKmh_(new QDoubleSpinBox),
-    windModeCombo_(makeCleanCombo({"Geen / rustig", "Tegenwind", "Zijwind", "Meewind"})),
-    elevationGainM_(new QSpinBox),
+    paceBox_(new QFrame),
+    timeBox_(new QFrame),
+    paceMin_(GarminUiHelper::makeSpinBox(2, 20, 4, " min", 90)),
+    paceSec_(GarminUiHelper::makeSpinBox(0, 59, 50, " s", 85)),
+    targetHours_(GarminUiHelper::makeSpinBox(0, 24, 0, " u", 80)),
+    targetMin_(GarminUiHelper::makeSpinBox(0, 59, 48, " m", 80)),
+    targetSec_(GarminUiHelper::makeSpinBox(0, 59, 20, " s", 80)),
+    temperatureC_(GarminUiHelper::makeDoubleSpinBox(-15.0, 45.0, 14.0, 1, 1.0, " °C", 105)),
+    windSpeedKmh_(GarminUiHelper::makeDoubleSpinBox(0.0, 90.0, 10.0, 1, 2.0, " km/u", 110)),
+    windModeCombo_(GarminUiHelper::makeComboBox({"Geen / rustig", "Tegenwind", "Zijwind", "Meewind"}, 150)),
+    elevationGainM_(GarminUiHelper::makeSpinBox(0, 10000, 50, " m", 110)),
     basePaceSummary_(new QLabel),
     adjustedPaceLbl_(new QLabel),
     finishTimeLbl_(new QLabel),
     deltaTimeLbl_(new QLabel),
-    factorBadge_(new QLabel),
+    factorBadge_(GarminUiHelper::makeBadge("Meeste invloed", GarminUiHelper::BadgeTone::Neutral)),
     breakdownLbl_(new QLabel),
     adviceLbl_(new QLabel) {
-    distanceKm_->setRange(0.5, 250.0);
-    distanceKm_->setDecimals(2);
-    distanceKm_->setSingleStep(0.5);
-    distanceKm_->setValue(10.0);
-    distanceKm_->setSuffix(" km");
-    styleCleanSpinBox(distanceKm_, 125);
+    for (QPushButton* b : {btn5k_, btn10k_, btnHalf_, btnMarathon_}) {
+        b->setCheckable(true);
+    }
 
     paceModeRadio_->setChecked(true);
     auto* modeGroup = new QButtonGroup(this);
     modeGroup->addButton(paceModeRadio_);
     modeGroup->addButton(timeModeRadio_);
 
-    paceMin_->setRange(2, 20);
-    paceMin_->setValue(4);
-    paceMin_->setSuffix(" min");
-    styleCleanSpinBox(paceMin_, 95);
-
-    paceSec_->setRange(0, 59);
-    paceSec_->setValue(50);
-    paceSec_->setSuffix(" s");
-    styleCleanSpinBox(paceSec_, 90);
-
-    targetHours_->setRange(0, 24);
-    targetHours_->setValue(0);
-    targetHours_->setSuffix(" u");
-    styleCleanSpinBox(targetHours_, 85);
-
-    targetMin_->setRange(0, 59);
-    targetMin_->setValue(48);
-    targetMin_->setSuffix(" m");
-    styleCleanSpinBox(targetMin_, 85);
-
-    targetSec_->setRange(0, 59);
-    targetSec_->setValue(20);
-    targetSec_->setSuffix(" s");
-    styleCleanSpinBox(targetSec_, 85);
-
-    temperatureC_->setRange(-15.0, 45.0);
-    temperatureC_->setDecimals(1);
-    temperatureC_->setSingleStep(1.0);
-    temperatureC_->setValue(14.0);
-    temperatureC_->setSuffix(" °C");
-    styleCleanSpinBox(temperatureC_, 110);
-
-    windSpeedKmh_->setRange(0.0, 90.0);
-    windSpeedKmh_->setDecimals(1);
-    windSpeedKmh_->setSingleStep(2.0);
-    windSpeedKmh_->setValue(10.0);
-    windSpeedKmh_->setSuffix(" km/u");
-    styleCleanSpinBox(windSpeedKmh_, 115);
     windModeCombo_->setCurrentIndex(0);
-
-    elevationGainM_->setRange(0, 10000);
-    elevationGainM_->setSingleStep(25);
-    elevationGainM_->setValue(50);
-    elevationGainM_->setSuffix(" m");
-    styleCleanSpinBox(elevationGainM_, 115);
 
     auto* presetRow = new QHBoxLayout;
     presetRow->setSpacing(8);
@@ -300,92 +191,98 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
 
     auto* distRow = new QHBoxLayout;
     distRow->setSpacing(10);
-    auto* distLbl = new QLabel("Afstand:");
-    distLbl->setMinimumWidth(90);
-    distRow->addWidget(distLbl);
+    distRow->addWidget(GarminUiHelper::makeSectionLabel("Afstand:", 85));
     distRow->addWidget(distanceKm_);
     distRow->addStretch();
 
     auto* modeRow = new QHBoxLayout;
-    modeRow->setSpacing(16);
+    modeRow->setSpacing(18);
     modeRow->addWidget(paceModeRadio_);
     modeRow->addWidget(timeModeRadio_);
     modeRow->addStretch();
 
-    auto* paceInputRow = new QHBoxLayout;
-    paceInputRow->setSpacing(10);
-    auto* paceLbl = new QLabel("Doeltempo:");
-    paceLbl->setMinimumWidth(90);
-    paceInputRow->addWidget(paceLbl);
-    paceInputRow->addWidget(paceMin_);
-    paceInputRow->addWidget(paceSec_);
-    paceInputRow->addStretch();
+    auto* paceInner = new QHBoxLayout;
+    paceInner->setContentsMargins(10, 6, 10, 6);
+    paceInner->setSpacing(8);
+    auto* paceLbl = GarminUiHelper::makeSectionLabel("Doeltempo:", 85);
+    paceLbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #334155; border: none; background: transparent;");
+    paceInner->addWidget(paceLbl);
+    paceInner->addWidget(paceMin_);
+    paceInner->addWidget(paceSec_);
+    paceInner->addStretch();
+    paceBox_->setLayout(paceInner);
+    paceBox_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 
-    auto* timeInputRow = new QHBoxLayout;
-    timeInputRow->setSpacing(10);
-    auto* timeLbl = new QLabel("Doeltijd:");
-    timeLbl->setMinimumWidth(90);
-    timeInputRow->addWidget(timeLbl);
-    timeInputRow->addWidget(targetHours_);
-    timeInputRow->addWidget(targetMin_);
-    timeInputRow->addWidget(targetSec_);
-    timeInputRow->addStretch();
+    auto* timeInner = new QHBoxLayout;
+    timeInner->setContentsMargins(10, 6, 10, 6);
+    timeInner->setSpacing(8);
+    auto* timeLbl = GarminUiHelper::makeSectionLabel("Doeltijd:", 85);
+    timeLbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #334155; border: none; background: transparent;");
+    timeInner->addWidget(timeLbl);
+    timeInner->addWidget(targetHours_);
+    timeInner->addWidget(targetMin_);
+    timeInner->addWidget(targetSec_);
+    timeInner->addStretch();
+    timeBox_->setLayout(timeInner);
+    timeBox_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 
-    basePaceSummary_->setStyleSheet("font-size: 12px; color: #64748b;");
+    basePaceSummary_->setProperty("mutedText", true);
 
     auto* goalLayout = new QVBoxLayout;
-    goalLayout->setSpacing(10);
+    goalLayout->setSpacing(8);
     goalLayout->addLayout(presetRow);
     goalLayout->addLayout(distRow);
     goalLayout->addLayout(modeRow);
-    goalLayout->addLayout(paceInputRow);
-    goalLayout->addLayout(timeInputRow);
+    goalLayout->addWidget(paceBox_);
+    goalLayout->addWidget(timeBox_);
     goalLayout->addWidget(basePaceSummary_);
-    QFrame* goalCard = makeCard("Afstand & doelkeuze", goalLayout);
+    QFrame* goalCard = GarminUiHelper::makeCard("Afstand & doelkeuze", goalLayout);
+    goalCard->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 
     auto* condGrid = new QGridLayout;
-    condGrid->setHorizontalSpacing(14);
-    condGrid->setVerticalSpacing(12);
+    condGrid->setHorizontalSpacing(12);
+    condGrid->setVerticalSpacing(10);
 
-    condGrid->addWidget(new QLabel("Temperatuur:"), 0, 0);
+    condGrid->addWidget(GarminUiHelper::makeSectionLabel("Temperatuur:"), 0, 0);
     condGrid->addWidget(temperatureC_, 0, 1);
 
-    condGrid->addWidget(new QLabel("Hoogtemeters (D+):"), 0, 2);
+    condGrid->addWidget(GarminUiHelper::makeSectionLabel("Hoogtemeters (D+):"), 0, 2);
     condGrid->addWidget(elevationGainM_, 0, 3);
 
-    condGrid->addWidget(new QLabel("Windsnelheid:"), 1, 0);
+    condGrid->addWidget(GarminUiHelper::makeSectionLabel("Windsnelheid:"), 1, 0);
     condGrid->addWidget(windSpeedKmh_, 1, 1);
 
-    condGrid->addWidget(new QLabel("Windrichting:"), 1, 2);
+    condGrid->addWidget(GarminUiHelper::makeSectionLabel("Windrichting:"), 1, 2);
     condGrid->addWidget(windModeCombo_, 1, 3);
 
-    condGrid->setColumnStretch(4, 1);
-    QFrame* condCard = makeCard("Weers- & parcoursinvloeden", condGrid);
+    condGrid->setRowStretch(2, 0);
+    QFrame* condCard = GarminUiHelper::makeCard("Weers- & parcoursinvloeden", condGrid);
+    condCard->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 
-    adjustedPaceLbl_->setStyleSheet("font-size: 28px; font-weight: 700; color: #0f172a;");
-    finishTimeLbl_->setStyleSheet("font-size: 28px; font-weight: 700; color: #007cc3;");
-    deltaTimeLbl_->setStyleSheet("font-size: 12px; font-weight: 600; color: #475569;");
+    adjustedPaceLbl_->setProperty("metricValue", true);
+    finishTimeLbl_->setProperty("metricAccent", true);
+    deltaTimeLbl_->setProperty("mutedText", true);
 
     factorBadge_->setAlignment(Qt::AlignCenter);
-    factorBadge_->setMinimumHeight(30);
+    factorBadge_->setMinimumHeight(28);
 
     auto* paceCol = new QVBoxLayout;
     paceCol->setSpacing(2);
     auto* paceTitle = new QLabel("Aangepast richttempo");
-    paceTitle->setStyleSheet("font-size: 11px; color: #64748b; font-weight: 600;");
+    paceTitle->setProperty("mutedText", true);
     paceCol->addWidget(paceTitle);
     paceCol->addWidget(adjustedPaceLbl_);
 
     auto* finishCol = new QVBoxLayout;
     finishCol->setSpacing(2);
     auto* finishTitle = new QLabel("Verwachte eindtijd");
-    finishTitle->setStyleSheet("font-size: 11px; color: #64748b; font-weight: 600;");
+    finishTitle->setProperty("mutedText", true);
     finishCol->addWidget(finishTitle);
     finishCol->addWidget(finishTimeLbl_);
     finishCol->addWidget(deltaTimeLbl_);
 
     auto* metricsRow = new QHBoxLayout;
-    metricsRow->setSpacing(28);
+    metricsRow->setSpacing(24);
     metricsRow->addLayout(paceCol);
     metricsRow->addLayout(finishCol);
     metricsRow->addStretch();
@@ -393,44 +290,34 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
 
     auto* line = new QFrame;
     line->setFrameShape(QFrame::HLine);
-    line->setStyleSheet("background-color: #e2e8f0; max-height: 1px; border: none;");
 
     breakdownLbl_->setWordWrap(true);
-    breakdownLbl_->setStyleSheet("font-size: 12px; color: #334155;");
-
     adviceLbl_->setWordWrap(true);
-    adviceLbl_->setStyleSheet("font-size: 12px; color: #64748b;");
+    adviceLbl_->setProperty("mutedText", true);
 
     auto* resultLayout = new QVBoxLayout;
-    resultLayout->setSpacing(12);
+    resultLayout->setSpacing(8);
     resultLayout->addLayout(metricsRow);
     resultLayout->addWidget(line);
     resultLayout->addWidget(breakdownLbl_);
     resultLayout->addWidget(adviceLbl_);
-    QFrame* resultCard = makeCard("Simulatie-uitkomst", resultLayout);
+    QFrame* resultCard = GarminUiHelper::makeCard("Simulatie-uitkomst", resultLayout);
+    resultCard->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 
-    auto* scrollContainer = new QWidget;
-    auto* mainLayout = new QVBoxLayout(scrollContainer);
-    mainLayout->setContentsMargins(20, 20, 20, 24);
-    mainLayout->setSpacing(18);
+    auto* mainLayout = new QVBoxLayout;
+    mainLayout->setContentsMargins(20, 18, 20, 20);
+    mainLayout->setSpacing(14);
 
     auto* topRow = new QHBoxLayout;
-    topRow->setSpacing(18);
-    topRow->addWidget(goalCard, 1);
-    topRow->addWidget(condCard, 1);
+    topRow->setSpacing(16);
+    topRow->addWidget(goalCard, 1, Qt::AlignTop);
+    topRow->addWidget(condCard, 1, Qt::AlignTop);
 
     mainLayout->addLayout(topRow);
     mainLayout->addWidget(resultCard);
     mainLayout->addStretch();
 
-    auto* scrollArea = new QScrollArea;
-    scrollArea->setWidgetResizable(true);
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setWidget(scrollContainer);
-
-    auto* rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->addWidget(scrollArea);
+    GarminUiHelper::setupScrollableTab(this, mainLayout);
 
     connect(btn5k_, &QPushButton::clicked, this, [this]() { applyPresetDistance(5.0, "5 km"); });
     connect(btn10k_, &QPushButton::clicked, this, [this]() { applyPresetDistance(10.0, "10 km"); });
@@ -447,6 +334,15 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
         targetHours_->setEnabled(!byPace);
         targetMin_->setEnabled(!byPace);
         targetSec_->setEnabled(!byPace);
+
+        const QString activeStyle =
+            "QFrame { background-color: transparent; border: 1.5px solid #007cc3; border-radius: 8px; }";
+        const QString inactiveStyle =
+            "QFrame { background-color: transparent; border: none; }";
+
+        paceBox_->setStyleSheet(byPace ? activeStyle : inactiveStyle);
+        timeBox_->setStyleSheet(!byPace ? activeStyle : inactiveStyle);
+
         if (byPace) {
             const double paceSec = std::max(120.0, paceMin_->value() * 60.0 + paceSec_->value());
             syncTimeWidgetsFromPace(std::max(0.5, distanceKm_->value()), paceSec);
@@ -502,7 +398,6 @@ void RaceSimulatorTab::onDistanceChanged(double newKm) {
     }
 
     if (timeModeRadio_->isChecked()) {
-        // Behoud het huidige tempo en schaal de doeltijd mee met de nieuwe afstand
         const double currentTargetSec = readTargetTimeSeconds();
         const double currentPace = currentTargetSec / oldDist;
         const double scaledTotalSec = std::max(60.0, currentPace * newDist);
@@ -561,8 +456,8 @@ void RaceSimulatorTab::updatePresetButtonStyles(QPushButton* activeBtn) {
         btn->setChecked(isActive);
         if (isActive) {
             btn->setStyleSheet(
-                "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
-                "border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 12px; }");
+                "QPushButton { background-color: #f0f9ff; color: #007cc3; border: 1.5px solid #007cc3; "
+                "border-radius: 6px; padding: 6px 12px; font-weight: 700; font-size: 12px; }");
         } else {
             btn->setStyleSheet(
                 "QPushButton { background-color: #f8fafc; color: #334155; border: 1px solid #cbd5e1; "
@@ -617,22 +512,12 @@ void RaceSimulatorTab::recalculate() {
     deltaTimeLbl_->setText(RaceSimulatorEngine::formatSignedSeconds(res.estimatedTotalSeconds - res.baselineTotalSeconds));
 
     factorBadge_->setText(QString("●  Meeste invloed: %1").arg(res.dominantFactor));
-    if (res.dominantFactor == "Warmte") {
-        factorBadge_->setStyleSheet(
-            "QLabel { background-color: #fffbeb; color: #9a3412; border: 1px solid #fde68a; "
-            "font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 999px; }");
-    } else if (res.dominantFactor == "Wind") {
-        factorBadge_->setStyleSheet(
-            "QLabel { background-color: #f0f9ff; color: #075985; border: 1px solid #bae6fd; "
-            "font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 999px; }");
+    if (res.dominantFactor == "Warmte" || res.dominantFactor == "Wind") {
+        GarminUiHelper::setBadgeTone(factorBadge_, GarminUiHelper::BadgeTone::Warning);
     } else if (res.dominantFactor == "Klimwerk") {
-        factorBadge_->setStyleSheet(
-            "QLabel { background-color: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; "
-            "font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 999px; }");
+        GarminUiHelper::setBadgeTone(factorBadge_, GarminUiHelper::BadgeTone::Info);
     } else {
-        factorBadge_->setStyleSheet(
-            "QLabel { background-color: #f8fafc; color: #475569; border: 1px solid #e2e8f0; "
-            "font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 999px; }");
+        GarminUiHelper::setBadgeTone(factorBadge_, GarminUiHelper::BadgeTone::Neutral);
     }
 
     breakdownLbl_->setText(
