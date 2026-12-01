@@ -43,7 +43,6 @@ private slots:
 
 private:
     void refreshUi();
-    void setStatusMessage(const QString& msg, bool isError = false);
 
     std::vector<TrainingWeekPlan> weeks_;
 

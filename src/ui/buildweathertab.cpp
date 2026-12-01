@@ -7,111 +7,19 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QListView>
 #include <QListWidget>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
 #include <QPushButton>
-#include <QScrollArea>
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
 
+#include "ui/GarminUiHelper.h"
+
 namespace endurancehub {
-
-namespace {
-
-QFrame* makeCard(const QString& titleText, QLayout* contentLayout) {
-    auto* card = new QFrame;
-    card->setProperty("class", "card");
-    card->setStyleSheet(
-        "QFrame.card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }");
-
-    auto* outer = new QVBoxLayout(card);
-    outer->setContentsMargins(20, 18, 20, 18);
-    outer->setSpacing(14);
-
-    auto* title = new QLabel(titleText.toUpper());
-    title->setProperty("class", "cardTitle");
-    title->setStyleSheet("font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px;");
-    outer->addWidget(title);
-    outer->addLayout(contentLayout);
-    return card;
-}
-
-QLineEdit* makeCleanLineEdit(const QString& placeholder, int minW = 140) {
-    auto* le = new QLineEdit;
-    le->setPlaceholderText(placeholder);
-    le->setMinimumHeight(36);
-    le->setMinimumWidth(minW);
-    le->setStyleSheet(
-        "QLineEdit { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 12px; font-size: 13px; }"
-        "QLineEdit:hover { border-color: #007cc3; }"
-        "QLineEdit:focus { border-color: #007cc3; }");
-    return le;
-}
-
-QComboBox* makeCleanCombo(const QStringList& items) {
-    auto* cb = new QComboBox;
-    cb->setView(new QListView(cb));
-    cb->addItems(items);
-    cb->setMinimumHeight(36);
-    cb->setMinimumWidth(145);
-    cb->setCursor(Qt::PointingHandCursor);
-    cb->setStyleSheet(
-        "QComboBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 32px 6px 12px; font-size: 13px; }"
-        "QComboBox:hover { border-color: #007cc3; }"
-        "QComboBox::drop-down { border: none; width: 28px; background: transparent; }"
-        "QComboBox::down-arrow { width: 0px; height: 0px; border-left: 5px solid transparent; "
-        "border-right: 5px solid transparent; border-top: 6px solid #475569; margin-right: 10px; }");
-    return cb;
-}
-
-void styleCleanSpinBox(QAbstractSpinBox* sb, int minW = 100) {
-    sb->setMinimumHeight(36);
-    sb->setMinimumWidth(minW);
-    sb->setButtonSymbols(QAbstractSpinBox::PlusMinus);
-    sb->setStyleSheet(
-        "QAbstractSpinBox { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 34px 6px 12px; font-size: 13px; }"
-        "QAbstractSpinBox:hover { border-color: #007cc3; }"
-        "QAbstractSpinBox::up-button { subcontrol-origin: border; subcontrol-position: top right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; "
-        "border-top-right-radius: 6px; background-color: #f8fafc; }"
-        "QAbstractSpinBox::up-button:hover { background-color: #e0f2fe; }"
-        "QAbstractSpinBox::down-button { subcontrol-origin: border; subcontrol-position: bottom right; "
-        "width: 28px; height: 17px; border-left: 1px solid #e2e8f0; "
-        "border-bottom-right-radius: 6px; background-color: #f8fafc; }"
-        "QAbstractSpinBox::down-button:hover { background-color: #e0f2fe; }");
-}
-
-QPushButton* makePrimaryButton(const QString& text) {
-    auto* btn = new QPushButton(text);
-    btn->setCursor(Qt::PointingHandCursor);
-    btn->setMinimumHeight(34);
-    btn->setStyleSheet(
-        "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
-        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { background-color: #0066a1; border-color: #0066a1; }");
-    return btn;
-}
-
-QPushButton* makeSecondaryButton(const QString& text) {
-    auto* btn = new QPushButton(text);
-    btn->setCursor(Qt::PointingHandCursor);
-    btn->setMinimumHeight(34);
-    btn->setStyleSheet(
-        "QPushButton { background-color: #f8fafc; color: #334155; border: 1px solid #cbd5e1; "
-        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { border-color: #007cc3; color: #007cc3; }");
-    return btn;
-}
-
-} // namespace
 
 BuildWeatherChartWidget::BuildWeatherChartWidget(QWidget* parent)
     : QWidget(parent) {
@@ -273,105 +181,55 @@ void BuildWeatherChartWidget::paintEvent(QPaintEvent* /*event*/) {
 
 BuildWeatherTab::BuildWeatherTab(QWidget* parent)
     : QWidget(parent),
-    totalVolumeVal_(new QLabel),
-    avgWeatherVal_(new QLabel),
-    paceHrVal_(new QLabel),
-    toughestWeekBadge_(new QLabel),
-    adviceLbl_(new QLabel),
-    weekList_(new QListWidget),
-    weekLabelEdit_(makeCleanLineEdit("Bijv. Week 7 • Opbouw", 160)),
-    focusCombo_(makeCleanCombo({"Rustige opbouw", "Aeroob volume", "Drempel & tempo", "Herstelweek", "Wedstrijdspecifiek", "Taper"})),
-    plannedKmSpin_(new QDoubleSpinBox),
-    completedKmSpin_(new QDoubleSpinBox),
-    tempSpin_(new QDoubleSpinBox),
-    windSpin_(new QDoubleSpinBox),
-    weatherCombo_(makeCleanCombo({"Droog", "Winderig", "Regen", "Warm / zonnig", "Koud / fris"})),
-    paceMinSpin_(new QSpinBox),
-    paceSecSpin_(new QSpinBox),
-    targetHrSpin_(new QSpinBox),
-    applyWeekBtn_(makePrimaryButton("Week opslaan / toevoegen")),
-    deleteWeekBtn_(makeSecondaryButton("Verwijderen")),
-    saveFileBtn_(makePrimaryButton("Opslaan in data/")),
-    reloadFileBtn_(makeSecondaryButton("Opnieuw laden")),
-    statusLbl_(new QLabel),
-    chartWidget_(new BuildWeatherChartWidget) {
-    totalVolumeVal_->setStyleSheet("font-size: 22px; font-weight: 700; color: #0f172a;");
-    avgWeatherVal_->setStyleSheet("font-size: 22px; font-weight: 700; color: #007cc3;");
-    paceHrVal_->setStyleSheet("font-size: 20px; font-weight: 700; color: #0f172a;");
+      totalVolumeVal_(new QLabel),
+      avgWeatherVal_(new QLabel),
+      paceHrVal_(new QLabel),
+      toughestWeekBadge_(new QLabel),
+      adviceLbl_(new QLabel),
+      weekList_(GarminUiHelper::makeListWidget(155)),
+      weekLabelEdit_(GarminUiHelper::makeLineEdit("Bijv. Week 7 • Opbouw", 160)),
+      focusCombo_(GarminUiHelper::makeComboBox({"Rustige opbouw", "Aeroob volume", "Drempel & tempo", "Herstelweek", "Wedstrijdspecifiek", "Taper"}, 145)),
+      plannedKmSpin_(GarminUiHelper::makeDoubleSpinBox(0.0, 300.0, 45.0, 1, 2.0, " km gepland", 135)),
+      completedKmSpin_(GarminUiHelper::makeDoubleSpinBox(0.0, 300.0, 42.0, 1, 2.0, " km gelopen", 135)),
+      tempSpin_(GarminUiHelper::makeDoubleSpinBox(-15.0, 42.0, 12.0, 1, 1.0, " °C", 105)),
+      windSpin_(GarminUiHelper::makeDoubleSpinBox(0.0, 80.0, 14.0, 0, 2.0, " km/u", 105)),
+      weatherCombo_(GarminUiHelper::makeComboBox({"Droog", "Winderig", "Regen", "Warm / zonnig", "Koud / fris"}, 145)),
+      paceMinSpin_(GarminUiHelper::makeSpinBox(2, 12, 4, " min", 85)),
+      paceSecSpin_(GarminUiHelper::makeSpinBox(0, 59, 55, " s", 85)),
+      targetHrSpin_(GarminUiHelper::makeSpinBox(90, 210, 150, " bpm", 95)),
+      applyWeekBtn_(GarminUiHelper::makePrimaryButton("Week opslaan / toevoegen")),
+      deleteWeekBtn_(GarminUiHelper::makeSecondaryButton("Verwijderen")),
+      saveFileBtn_(GarminUiHelper::makePrimaryButton("Opslaan in data/")),
+      reloadFileBtn_(GarminUiHelper::makeSecondaryButton("Opnieuw laden")),
+      statusLbl_(new QLabel),
+      chartWidget_(new BuildWeatherChartWidget) {
+    totalVolumeVal_->setProperty("metricValue", true);
+    avgWeatherVal_->setProperty("metricAccent", true);
+    paceHrVal_->setProperty("metricValue", true);
     toughestWeekBadge_->setStyleSheet(
         "QLabel { background-color: #f8fafc; color: #334155; border: 1px solid #cbd5e1; "
         "font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 999px; }");
     adviceLbl_->setWordWrap(true);
-    adviceLbl_->setStyleSheet("font-size: 12px; color: #64748b;");
-
-    weekList_->setMinimumHeight(155);
-    weekList_->setStyleSheet(
-        "QListWidget { background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; "
-        "padding: 4px; font-size: 13px; color: #0f172a; }"
-        "QListWidget::item { padding: 8px 10px; border-radius: 6px; }"
-        "QListWidget::item:selected { background-color: #e0f2fe; color: #0f172a; font-weight: 600; }");
-
-    plannedKmSpin_->setRange(0.0, 300.0);
-    plannedKmSpin_->setDecimals(1);
-    plannedKmSpin_->setSingleStep(2.0);
-    plannedKmSpin_->setValue(45.0);
-    plannedKmSpin_->setSuffix(" km gepland");
-    styleCleanSpinBox(plannedKmSpin_, 135);
-
-    completedKmSpin_->setRange(0.0, 300.0);
-    completedKmSpin_->setDecimals(1);
-    completedKmSpin_->setSingleStep(2.0);
-    completedKmSpin_->setValue(42.0);
-    completedKmSpin_->setSuffix(" km gelopen");
-    styleCleanSpinBox(completedKmSpin_, 135);
-
-    tempSpin_->setRange(-15.0, 42.0);
-    tempSpin_->setDecimals(1);
-    tempSpin_->setSingleStep(1.0);
-    tempSpin_->setValue(12.0);
-    tempSpin_->setSuffix(" °C");
-    styleCleanSpinBox(tempSpin_, 105);
-
-    windSpin_->setRange(0.0, 80.0);
-    windSpin_->setDecimals(0);
-    windSpin_->setSingleStep(2.0);
-    windSpin_->setValue(14.0);
-    windSpin_->setSuffix(" km/u");
-    styleCleanSpinBox(windSpin_, 105);
-
-    paceMinSpin_->setRange(2, 12);
-    paceMinSpin_->setValue(4);
-    paceMinSpin_->setSuffix(" min");
-    styleCleanSpinBox(paceMinSpin_, 85);
-
-    paceSecSpin_->setRange(0, 59);
-    paceSecSpin_->setValue(55);
-    paceSecSpin_->setSuffix(" s");
-    styleCleanSpinBox(paceSecSpin_, 85);
-
-    targetHrSpin_->setRange(90, 210);
-    targetHrSpin_->setValue(150);
-    targetHrSpin_->setSuffix(" bpm");
-    styleCleanSpinBox(targetHrSpin_, 95);
+    adviceLbl_->setProperty("mutedText", true);
 
     auto* volCol = new QVBoxLayout;
     volCol->setSpacing(2);
     auto* volTitle = new QLabel("Totaal gelopen / gepland");
-    volTitle->setStyleSheet("font-size: 11px; color: #64748b; font-weight: 600;");
+    volTitle->setProperty("mutedText", true);
     volCol->addWidget(volTitle);
     volCol->addWidget(totalVolumeVal_);
 
     auto* weatherCol = new QVBoxLayout;
     weatherCol->setSpacing(2);
     auto* weatherTitle = new QLabel("Gemiddeld weer (temp / wind)");
-    weatherTitle->setStyleSheet("font-size: 11px; color: #64748b; font-weight: 600;");
+    weatherTitle->setProperty("mutedText", true);
     weatherCol->addWidget(weatherTitle);
     weatherCol->addWidget(avgWeatherVal_);
 
     auto* paceHrCol = new QVBoxLayout;
     paceHrCol->setSpacing(2);
     auto* paceHrTitle = new QLabel("Aangepast tempo & hartslag");
-    paceHrTitle->setStyleSheet("font-size: 11px; color: #64748b; font-weight: 600;");
+    paceHrTitle->setProperty("mutedText", true);
     paceHrCol->addWidget(paceHrTitle);
     paceHrCol->addWidget(paceHrVal_);
 
@@ -387,25 +245,25 @@ BuildWeatherTab::BuildWeatherTab(QWidget* parent)
     summaryLayout->setSpacing(8);
     summaryLayout->addLayout(topSummaryRow);
     summaryLayout->addWidget(adviceLbl_);
-    QFrame* summaryCard = makeCard("Overzicht trainingsblok, weer & tempo/hartslag", summaryLayout);
+    QFrame* summaryCard = GarminUiHelper::makeCard("Overzicht trainingsblok, weer & tempo/hartslag", summaryLayout);
 
     auto* formGrid = new QGridLayout;
     formGrid->setHorizontalSpacing(8);
     formGrid->setVerticalSpacing(8);
 
-    formGrid->addWidget(new QLabel("Week:"), 0, 0);
+    formGrid->addWidget(GarminUiHelper::makeSectionLabel("Week:"), 0, 0);
     formGrid->addWidget(weekLabelEdit_, 0, 1);
     formGrid->addWidget(focusCombo_, 0, 2);
 
-    formGrid->addWidget(new QLabel("Volume:"), 1, 0);
+    formGrid->addWidget(GarminUiHelper::makeSectionLabel("Volume:"), 1, 0);
     formGrid->addWidget(plannedKmSpin_, 1, 1);
     formGrid->addWidget(completedKmSpin_, 1, 2);
 
-    formGrid->addWidget(new QLabel("Weer:"), 2, 0);
+    formGrid->addWidget(GarminUiHelper::makeSectionLabel("Weer:"), 2, 0);
     formGrid->addWidget(tempSpin_, 2, 1);
     formGrid->addWidget(windSpin_, 2, 2);
 
-    formGrid->addWidget(new QLabel("Conditie:"), 3, 0);
+    formGrid->addWidget(GarminUiHelper::makeSectionLabel("Conditie:"), 3, 0);
     formGrid->addWidget(weatherCombo_, 3, 1);
     formGrid->addWidget(targetHrSpin_, 3, 2);
 
@@ -414,7 +272,7 @@ BuildWeatherTab::BuildWeatherTab(QWidget* parent)
     pacePair->addWidget(paceMinSpin_);
     pacePair->addWidget(paceSecSpin_);
 
-    formGrid->addWidget(new QLabel("Basistempo:"), 4, 0);
+    formGrid->addWidget(GarminUiHelper::makeSectionLabel("Basistempo:"), 4, 0);
     formGrid->addLayout(pacePair, 4, 1, 1, 2);
 
     auto* weekBtnRow = new QHBoxLayout;
@@ -428,17 +286,17 @@ BuildWeatherTab::BuildWeatherTab(QWidget* parent)
     leftLayout->addWidget(weekList_);
     leftLayout->addLayout(formGrid);
     leftLayout->addLayout(weekBtnRow);
-    QFrame* weeksCard = makeCard("Weekopbouw, weer & tempo/hartslag", leftLayout);
+    QFrame* weeksCard = GarminUiHelper::makeCard("Weekopbouw, weer & tempo/hartslag", leftLayout);
 
     auto* chartSub = new QLabel("Vergelijking geplande vs. gelopen kilometers met gemiddelde weektemperatuur.");
     chartSub->setWordWrap(true);
-    chartSub->setStyleSheet("font-size: 12px; color: #64748b;");
+    chartSub->setProperty("mutedText", true);
 
     auto* rightLayout = new QVBoxLayout;
     rightLayout->setSpacing(10);
     rightLayout->addWidget(chartSub);
     rightLayout->addWidget(chartWidget_, 1);
-    QFrame* chartCard = makeCard("Belasting & temperatuur per week", rightLayout);
+    QFrame* chartCard = GarminUiHelper::makeCard("Belasting & temperatuur per week", rightLayout);
 
     auto* footerRow = new QHBoxLayout;
     footerRow->setSpacing(10);
@@ -446,29 +304,28 @@ BuildWeatherTab::BuildWeatherTab(QWidget* parent)
     footerRow->addWidget(reloadFileBtn_);
     footerRow->addWidget(statusLbl_, 1);
 
-    auto* scrollContainer = new QWidget;
-    auto* mainLayout = new QVBoxLayout(scrollContainer);
-    mainLayout->setContentsMargins(20, 20, 20, 24);
-    mainLayout->setSpacing(18);
-
     auto* middleRow = new QHBoxLayout;
     middleRow->setSpacing(18);
     middleRow->addWidget(weeksCard, 1);
     middleRow->addWidget(chartCard, 1);
 
+    auto* mainLayout = new QVBoxLayout;
+    mainLayout->setContentsMargins(20, 20, 20, 24);
+    mainLayout->setSpacing(18);
     mainLayout->addWidget(summaryCard);
     mainLayout->addLayout(middleRow);
     mainLayout->addLayout(footerRow);
     mainLayout->addStretch();
 
-    auto* scrollArea = new QScrollArea;
-    scrollArea->setWidgetResizable(true);
-    scrollArea->setFrameShape(QFrame::NoFrame);
-    scrollArea->setWidget(scrollContainer);
+    GarminUiHelper::setupScrollableTab(this, mainLayout);
 
-    auto* rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->addWidget(scrollArea);
+    const QString primaryBtnStyle =
+        "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
+        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
+        "QPushButton:hover { background-color: #0066a1; border-color: #0066a1; color: #ffffff; }"
+        "QPushButton:disabled { background-color: #93c5fd; border-color: #93c5fd; color: #ffffff; }";
+    applyWeekBtn_->setStyleSheet(primaryBtnStyle);
+    saveFileBtn_->setStyleSheet(primaryBtnStyle);
 
     connect(weekList_, &QListWidget::currentRowChanged, this, &BuildWeatherTab::onWeekSelected);
     connect(applyWeekBtn_, &QPushButton::clicked, this, &BuildWeatherTab::onSaveOrAddWeek);
@@ -483,14 +340,14 @@ BuildWeatherTab::BuildWeatherTab(QWidget* parent)
             weeks_ = BuildWeatherEngine::defaultSeedWeeks();
             BuildWeatherStorage::saveToFile(path, weeks_);
         }
-        setStatusMessage("Geladen uit " + path);
+        GarminUiHelper::setStatus(statusLbl_, "Geladen uit " + path);
     } catch (const BuildWeatherException&) {
         weeks_ = BuildWeatherEngine::defaultSeedWeeks();
         try {
             BuildWeatherStorage::saveToFile(path, weeks_);
-            setStatusMessage("Standaard opbouw aangemaakt in " + path);
+            GarminUiHelper::setStatus(statusLbl_, "Standaard opbouw aangemaakt in " + path);
         } catch (const BuildWeatherException&) {
-            setStatusMessage("Standaard opbouw geladen.");
+            GarminUiHelper::setStatus(statusLbl_, "Standaard opbouw geladen.");
         }
     }
 
@@ -536,7 +393,7 @@ void BuildWeatherTab::onWeekSelected(int row) {
 void BuildWeatherTab::onSaveOrAddWeek() {
     const QString label = weekLabelEdit_->text().trimmed();
     if (label.isEmpty()) {
-        setStatusMessage("Vul eerst een weeknaam in (bijv. Week 7 • Opbouw).", true);
+        GarminUiHelper::setStatus(statusLbl_, "Vul eerst een weeknaam in (bijv. Week 7 • Opbouw).", true);
         return;
     }
 
@@ -564,27 +421,27 @@ void BuildWeatherTab::onSaveOrAddWeek() {
     }
 
     refreshUi();
-    setStatusMessage(updated ? "Week bijgewerkt." : "Nieuwe trainingsweek toegevoegd.");
+    GarminUiHelper::setStatus(statusLbl_, updated ? "Week bijgewerkt." : "Nieuwe trainingsweek toegevoegd.");
 }
 
 void BuildWeatherTab::onDeleteSelectedWeek() {
     const int row = weekList_->currentRow();
     if (row < 0 || static_cast<std::size_t>(row) >= weeks_.size()) {
-        setStatusMessage("Selecteer eerst een week om te verwijderen.", true);
+        GarminUiHelper::setStatus(statusLbl_, "Selecteer eerst een week om te verwijderen.", true);
         return;
     }
     weeks_.erase(weeks_.begin() + row);
     refreshUi();
-    setStatusMessage("Week verwijderd.");
+    GarminUiHelper::setStatus(statusLbl_, "Week verwijderd.");
 }
 
 void BuildWeatherTab::onSaveToFile() {
     try {
         const QString path = BuildWeatherStorage::projectDataFilePath();
         BuildWeatherStorage::saveToFile(path, weeks_);
-        setStatusMessage("Opgeslagen in " + path);
+        GarminUiHelper::setStatus(statusLbl_, "Opgeslagen in " + path);
     } catch (const BuildWeatherException& ex) {
-        setStatusMessage(QString::fromStdString(ex.what()), true);
+        GarminUiHelper::setStatus(statusLbl_, QString::fromStdString(ex.what()), true);
     }
 }
 
@@ -593,9 +450,9 @@ void BuildWeatherTab::onReloadFromFile() {
         const QString path = BuildWeatherStorage::projectDataFilePath();
         weeks_ = BuildWeatherStorage::loadFromFile(path);
         refreshUi();
-        setStatusMessage("Opnieuw geladen uit " + path);
+        GarminUiHelper::setStatus(statusLbl_, "Opnieuw geladen uit " + path);
     } catch (const BuildWeatherException& ex) {
-        setStatusMessage(QString::fromStdString(ex.what()), true);
+        GarminUiHelper::setStatus(statusLbl_, QString::fromStdString(ex.what()), true);
     }
 }
 
@@ -631,14 +488,6 @@ void BuildWeatherTab::refreshUi() {
     }
 
     chartWidget_->setWeeks(weeks_);
-}
-
-void BuildWeatherTab::setStatusMessage(const QString& msg, bool isError) {
-    statusLbl_->setText(msg);
-    statusLbl_->setStyleSheet(
-        isError
-            ? "font-size: 12px; font-weight: 600; color: #b91c1c;"
-            : "font-size: 12px; color: #64748b;");
 }
 
 } // namespace endurancehub
