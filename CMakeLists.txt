@@ -58,11 +58,9 @@ set(UI_SOURCES
 
     src/ui/garmincards.h
 
-
     src/ui/sleepdialog.h
 
-
-    src/ui/sleepstorage.h
+    src/models/sleepStorage.h
 
 )
 
@@ -71,6 +69,8 @@ qt_add_executable(EnduranceHub
     ${UI_SOURCES}
     src/models/gearprmodels.h src/models/gearprmodels.cpp
     src/models/buildweathermodels.h src/models/buildweathermodels.cpp
+    src/ui/garminUiHelper.h src/ui/garminUiHelper.cpp
+    src/models/sleepStorage.h
 )
 
 target_include_directories(EnduranceHub PRIVATE
