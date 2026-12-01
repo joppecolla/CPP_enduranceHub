@@ -5,7 +5,7 @@
 #include <QLabel>
 #include <QSpinBox>
 #include <QPainter>
-#include "SleepStorage.h"
+#include "models/sleepStorage.h"
 
 // Custom widget voor de 7-daagse slaapgrafiek in Garmin-stijl
 class WeeklySleepChart : public QWidget {

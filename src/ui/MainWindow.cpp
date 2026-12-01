@@ -10,14 +10,15 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include "ui/BuildWeatherTab.h"
+#include "ui/GarminUiHelper.h"
+#include "ui/GearPrTab.h"
+#include "ui/HardwareSyncTab.h"
+#include "ui/RaceSimulatorTab.h"
+#include "ui/RoutesJournalTab.h"
 #include "ui/TodayTab.h"
 #include "ui/WorkoutBuilderTab.h"
 #include "ui/ZonesTab.h"
-#include "ui/RaceSimulatorTab.h"
-#include "ui/GearPrTab.h"
-#include "ui/BuildWeatherTab.h"
-#include "ui/RoutesJournalTab.h"
-#include "ui/HardwareSyncTab.h"
 
 namespace endurancehub {
 
@@ -119,7 +120,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     pageTitleLabel_->setStyleSheet("font-size: 16px; font-weight: 700; color: #0f172a;");
     auto* syncStatus = new QLabel("Lokaal klaar • Koppel Strava / ESP32 in Hardware & Sync");
-    syncStatus->setStyleSheet("font-size: 12px; color: #64748b;");
+    syncStatus->setProperty("mutedText", true);
 
     topLayout->addWidget(pageTitleLabel_);
     topLayout->addStretch();
@@ -176,23 +177,7 @@ void MainWindow::applyGlobalStylesheet() {
     if (!qApp) {
         return;
     }
-
-    qApp->setStyleSheet(
-        "QWidget { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; }"
-        "QFrame#sidebar { background-color: #141414; border: none; }"
-        "QWidget#rightArea { background-color: #f4f6f9; }"
-        "QFrame#topBar { background-color: #ffffff; border-bottom: 1px solid #e2e8f0; }"
-        "QFrame.card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }"
-        "QLabel.cardTitle { font-size: 11px; font-weight: 800; letter-spacing: 0.6px; color: #475569; }"
-        "QLabel.muted { color: #64748b; font-size: 12px; }"
-        "QSlider::groove:horizontal { border: none; height: 6px; background: #e2e8f0; border-radius: 3px; }"
-        "QSlider::sub-page:horizontal { background: #007cc3; border-radius: 3px; }"
-        "QSlider::handle:horizontal { background: #ffffff; border: 2px solid #007cc3; "
-        "width: 16px; height: 16px; margin: -6px 0; border-radius: 9px; }"
-        "QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }"
-        "QScrollBar::handle:vertical { background: #cbd5e1; border-radius: 5px; min-height: 28px; }"
-        "QScrollBar::handle:vertical:hover { background: #94a3b8; }"
-        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }");
+    qApp->setStyleSheet(GarminUiHelper::appStyleSheet());
 }
 
 } // namespace endurancehub

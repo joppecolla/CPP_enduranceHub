@@ -11,7 +11,7 @@ set(CMAKE_AUTOUIC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
-# Kernbibliotheek (modellen, engines en herbruikbare logica)
+# Kernbibliotheek: modellen, engines en herbruikbare logica
 file(GLOB_RECURSE CORE_SOURCES
     CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/models/*.cpp"
@@ -24,53 +24,42 @@ add_library(endurancehub_core STATIC ${CORE_SOURCES})
 target_include_directories(endurancehub_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(endurancehub_core PUBLIC Qt6::Widgets)
 
-# GUI-bestanden
-set(UI_SOURCES
-    src/ui/MainWindow.h
-    src/ui/MainWindow.cpp
-
-    src/ui/TodayTab.h
-    src/ui/TodayTab.cpp
-
-    src/ui/WorkoutBuilderTab.h
-    src/ui/WorkoutBuilderTab.cpp
-
-    src/ui/ZonesTab.h
-    src/ui/ZonesTab.cpp
-
-    src/ui/RaceSimulatorTab.h
-    src/ui/RaceSimulatorTab.cpp
-
-    src/ui/GearPrTab.h
-    src/ui/GearPrTab.cpp
-
-    src/ui/BuildWeatherTab.h
-    src/ui/BuildWeatherTab.cpp
-
-    src/ui/RoutesJournalTab.h
-    src/ui/RoutesJournalTab.cpp
-
-    src/ui/HardwareSyncTab.h
-    src/ui/HardwareSyncTab.cpp
-
+# Centrale UI-helper & gedeelde UI-widgets
+set(UI_SHARED_SOURCES
+    src/ui/garminuihelper.h
+    src/ui/garminuihelper.cpp
     src/ui/ReadinessGauge.h
     src/ui/ReadinessGauge.cpp
-
     src/ui/garmincards.h
-
     src/ui/sleepdialog.h
+)
 
-    src/models/sleepStorage.h
-
+# Tabbladen
+set(UI_TAB_SOURCES
+    src/ui/MainWindow.h
+    src/ui/MainWindow.cpp
+    src/ui/TodayTab.h
+    src/ui/TodayTab.cpp
+    src/ui/WorkoutBuilderTab.h
+    src/ui/WorkoutBuilderTab.cpp
+    src/ui/ZonesTab.h
+    src/ui/ZonesTab.cpp
+    src/ui/RaceSimulatorTab.h
+    src/ui/RaceSimulatorTab.cpp
+    src/ui/GearPrTab.h
+    src/ui/GearPrTab.cpp
+    src/ui/BuildWeatherTab.h
+    src/ui/BuildWeatherTab.cpp
+    src/ui/RoutesJournalTab.h
+    src/ui/RoutesJournalTab.cpp
+    src/ui/HardwareSyncTab.h
+    src/ui/HardwareSyncTab.cpp
 )
 
 qt_add_executable(EnduranceHub
     src/main.cpp
-    ${UI_SOURCES}
-    src/models/gearprmodels.h src/models/gearprmodels.cpp
-    src/models/buildweathermodels.h src/models/buildweathermodels.cpp
-    src/ui/garminUiHelper.h src/ui/garminUiHelper.cpp
-    src/models/sleepStorage.h
+    ${UI_SHARED_SOURCES}
+    ${UI_TAB_SOURCES}
 )
 
 target_include_directories(EnduranceHub PRIVATE
