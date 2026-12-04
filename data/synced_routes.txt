@@ -1,1 +1,7 @@
-# name|distanceKm|elevationGainM|routeType|source
+# name|distanceKm|elevationGainM|routeType|source|gpxPath
+interval|11.008|64.1|Weg / Duur|GPX-bestand|C:/Users/joppe/Downloads/COURSE_528784443.gpx
+Hasselt - 02/12 Lange duurloop|11.506|45.7|Weg / Duur|Intervals.icu|
+Hasselt - 27/11 Duurloop + strides|10.797|43.3|Weg / Duur|Intervals.icu|
+Hasselt - 22/11 Intervaltraining|10.380|33.1|Weg / Duur|Intervals.icu|
+Hasselt - Fiets-workout|30.330|124.0|Fiets|Intervals.icu|
+Hasselt - 20/11 Tempoduurloop|11.706|45.8|Weg / Duur|Intervals.icu|

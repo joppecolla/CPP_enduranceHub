@@ -1,6 +1,7 @@
 #include "ui/TodayTab.h"
 
 #include <QComboBox>
+#include <QDate>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -13,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "models/HardwareSyncModels.h"
 #include "ui/GarminUiHelper.h"
 #include "ui/ReadinessGauge.h"
 #include "ui/garmincards.h"
@@ -41,6 +43,20 @@ RecoveryMetrics computeRecovery(int sleepScore, int bb, int fatigue, int hrv, in
     return {diffMs, diffPct, adj, ready};
 }
 
+QString formatHoursToDuration(double hours) {
+    if (hours <= 0.05) {
+        return {};
+    }
+    const int totalMins = static_cast<int>(std::lround(hours * 60.0));
+    const int h = totalMins / 60;
+    const int m = totalMins % 60;
+    return QString("%1u %2m").arg(h).arg(m, 2, 10, QLatin1Char('0'));
+}
+
+int estimateSleepScoreFromHours(double hours) {
+    return std::clamp(static_cast<int>(std::lround((hours / 8.0) * 85.0)), 25, 100);
+}
+
 } // namespace
 
 TodayTab::TodayTab(QWidget* parent)
@@ -62,6 +78,7 @@ TodayTab::TodayTab(QWidget* parent)
         {"Licht / Herstel", "Gemiddeld / Aeroob", "Zwaar / Drempel"}, 175)),
     evalB2bBtn_(GarminUiHelper::makeSecondaryButton("Check back-to-back")),
     b2bResultLabel_(new QLabel("Nog geen back-to-back sessie gecontroleerd.")),
+    syncWellnessBtn_(GarminUiHelper::makeSecondaryButton("Haal wellness uit sync")),
     editSleepBtn_(GarminUiHelper::makeSecondaryButton("Ochtend-check-in")),
     statusLabel_(new QLabel) {
     QSettings settings("EnduranceHub", "TodayTab");
@@ -70,11 +87,20 @@ TodayTab::TodayTab(QWidget* parent)
 
     sleepHistory_ = SleepStorage::last7Days();
     SleepEntry todayEntry{};
+    bool loadedSleep = false;
+
     if (SleepStorage::hasTodayEntry(todayEntry)) {
         sleepScore_ = std::clamp(todayEntry.score, 0, 100);
         if (!todayEntry.duration.isEmpty()) sleepDuration_ = todayEntry.duration;
         sleepSource_ = "Vastgezet voor vandaag";
-    } else {
+        loadedSleep = true;
+    }
+
+    if (tryApplySyncedWellness(!loadedSleep)) {
+        loadedSleep = true;
+    }
+
+    if (!loadedSleep) {
         for (int i = sleepHistory_.size() - 1; i >= 0; --i) {
             if (sleepHistory_[i].score > 0) {
                 sleepScore_ = std::clamp(sleepHistory_[i].score, 0, 100);
@@ -195,7 +221,7 @@ TodayTab::TodayTab(QWidget* parent)
     auto* inputGrid = new QGridLayout;
     inputGrid->setHorizontalSpacing(10);
     inputGrid->setVerticalSpacing(10);
-    inputGrid->addWidget(GarminUiHelper::makeSectionLabel("Slaap (vast):"), 0, 0);
+    inputGrid->addWidget(GarminUiHelper::makeSectionLabel("Slaap (sync/vast):"), 0, 0);
     inputGrid->addWidget(sleepSpin_, 0, 1);
     inputGrid->addWidget(GarminUiHelper::makeSectionLabel("Vermoeidheid:"), 0, 2);
     inputGrid->addWidget(fatigueSpin_, 0, 3);
@@ -211,6 +237,7 @@ TodayTab::TodayTab(QWidget* parent)
     auto* btnRow = new QHBoxLayout;
     btnRow->setSpacing(10);
     btnRow->addWidget(recalcBtn_);
+    btnRow->addWidget(syncWellnessBtn_);
     btnRow->addWidget(editSleepBtn_);
     btnRow->addStretch();
 
@@ -356,6 +383,7 @@ TodayTab::TodayTab(QWidget* parent)
     };
 
     connect(recalcBtn_, &QPushButton::clicked, this, syncDashboard);
+    connect(syncWellnessBtn_, &QPushButton::clicked, this, &TodayTab::onSyncWellnessFromIntervals);
     connect(hrvSpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [syncDashboard](int) { syncDashboard(); });
     connect(hrvBaselineSpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [syncDashboard](int) { syncDashboard(); });
     connect(bodyBatteryCard_, &::BodyBatteryCard::bodyBatteryChanged, this, [syncDashboard](int) { syncDashboard(); });
@@ -399,7 +427,104 @@ TodayTab::TodayTab(QWidget* parent)
     syncDashboard();
 }
 
+bool TodayTab::tryApplySyncedWellness(bool overwriteTodayStorage) {
+    const auto wellness = HardwareSyncStorage::loadWellness(HardwareSyncStorage::wellnessFilePath());
+    if (wellness.empty()) {
+        return false;
+    }
+
+    bool appliedSleep = false;
+    for (auto it = wellness.rbegin(); it != wellness.rend(); ++it) {
+        if (it->sleepHours > 0.05 || it->sleepScore > 0) {
+            const QString formattedDur = formatHoursToDuration(it->sleepHours);
+            if (!formattedDur.isEmpty()) {
+                sleepDuration_ = formattedDur;
+            }
+
+            const int resolvedScore = (it->sleepScore > 0)
+                                          ? std::clamp(it->sleepScore, 0, 100)
+                                          : estimateSleepScoreFromHours(it->sleepHours);
+            sleepScore_ = resolvedScore;
+            sleepSource_ = QString("Intervals.icu (%1)").arg(it->dateStr);
+            if (sleepSpin_) {
+                sleepSpin_->setValue(sleepScore_);
+            }
+
+            if (overwriteTodayStorage) {
+                SleepStorage::saveTodayEntry(sleepScore_, sleepDuration_);
+                sleepHistory_ = SleepStorage::last7Days();
+            }
+            appliedSleep = true;
+            break;
+        }
+    }
+
+    int latestHrv = 0;
+    int hrvSum = 0;
+    int hrvCount = 0;
+    int latestBb = 0;
+
+    for (const auto& w : wellness) {
+        if (w.hrvMs > 0) {
+            latestHrv = w.hrvMs;
+            hrvSum += w.hrvMs;
+            ++hrvCount;
+        }
+        if (w.bodyBattery > 0) {
+            latestBb = w.bodyBattery;
+        }
+    }
+
+    if (latestHrv > 0 && hrvSpin_) {
+        hrvSpin_->setValue(std::clamp(latestHrv, 10, 250));
+    }
+    if (hrvCount > 0 && hrvBaselineSpin_) {
+        const int avgBaseline = static_cast<int>(std::lround(static_cast<double>(hrvSum) / hrvCount));
+        hrvBaselineSpin_->setValue(std::clamp(avgBaseline, 10, 250));
+    }
+    return appliedSleep || latestHrv > 0 || latestBb > 0;
+}
+
+bool TodayTab::hasTodaySleepData() const {
+    SleepEntry todayEntry{};
+    if (SleepStorage::hasTodayEntry(todayEntry) && todayEntry.score > 0) {
+        return true;
+    }
+
+    const QString todayStr = QDate::currentDate().toString("yyyy-MM-dd");
+    const auto wellness = HardwareSyncStorage::loadWellness(HardwareSyncStorage::wellnessFilePath());
+    for (const auto& w : wellness) {
+        if (w.dateStr == todayStr && (w.sleepHours > 0.05 || w.sleepScore > 0)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void TodayTab::onSyncWellnessFromIntervals() {
+    if (tryApplySyncedWellness(true)) {
+        refreshDashboard();
+        GarminUiHelper::setStatus(
+            statusLabel_,
+            QString("Wellness overgenomen uit sync: slaap %1/100 (%2) • HRV %3 ms (basis %4 ms).")
+                .arg(sleepScore_)
+                .arg(sleepDuration_)
+                .arg(hrvSpin_->value())
+                .arg(hrvBaselineSpin_->value()));
+    } else {
+        GarminUiHelper::setStatus(
+            statusLabel_,
+            "Geen wellness-data gevonden in synced_wellness.txt. Synchroniseer eerst in Hardware & Sync.",
+            true);
+    }
+}
+
 void TodayTab::checkAndPromptDailySleep() {
+    if (tryApplySyncedWellness(true)) {
+        refreshDashboard();
+        return;
+    }
+
     SleepEntry todayEntry{};
     if (SleepStorage::hasTodayEntry(todayEntry)) {
         sleepScore_ = std::clamp(todayEntry.score, 0, 100);

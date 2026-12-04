@@ -209,6 +209,7 @@ bool parseGpxFile(const QString& filePath, bool autoSyncRoutes,
     outActivity.distanceKm = totalDistanceM / 1000.0;
     outActivity.elevationGainM = totalGainM;
     outActivity.avgHrBpm = 0;
+    outActivity.gpxPath = filePath;
 
     QDateTime t0 = QDateTime::fromString(firstTimeStr, Qt::ISODate);
     if (!t0.isValid()) {
@@ -233,6 +234,7 @@ bool parseGpxFile(const QString& filePath, bool autoSyncRoutes,
         outRoute.elevationGainM = outActivity.elevationGainM;
         outRoute.routeType = outActivity.elevationGainM >= 150.0 ? "Trail / Klim" : "Weg / Duur";
         outRoute.source = "GPX-bestand";
+        outRoute.gpxPath = filePath;
     }
 
     return true;
@@ -246,7 +248,7 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
     apiKeyEdit_(GarminUiHelper::makeLineEdit("Intervals.icu API Key", 230)),
     daysBackSpin_(GarminUiHelper::makeSpinBox(1, 90, 14, " dagen", 110)),
     autoRoutesCheck_(new QCheckBox("Routes automatisch opslaan voor Routes & Dagboek")),
-    sleepWellnessCheck_(new QCheckBox("Slaap & rusthartslag ophalen (wellness)")),
+    sleepWellnessCheck_(new QCheckBox("Slaap, HRV & rusthartslag ophalen (wellness)")),
     saveCfgBtn_(GarminUiHelper::makeSecondaryButton("Sleutel opslaan")),
     syncIntervalsBtn_(GarminUiHelper::makePrimaryButton("Synchroniseer Intervals.icu")),
     importGpxBtn_(GarminUiHelper::makeSecondaryButton("Importeer GPX")),
@@ -357,7 +359,7 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
     auto* wellCardLayout = new QVBoxLayout;
     wellCardLayout->setSpacing(10);
     wellCardLayout->addWidget(wellnessList_);
-    QFrame* wellCard = GarminUiHelper::makeCard("Slaap & herstel (Intervals.icu wellness)", wellCardLayout);
+    QFrame* wellCard = GarminUiHelper::makeCard("Slaap, HRV & herstel (Intervals.icu wellness)", wellCardLayout);
 
     auto* mainLayout = new QVBoxLayout;
     mainLayout->setContentsMargins(20, 20, 20, 24);
@@ -386,6 +388,7 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
     intervalsCfg_ = HardwareSyncStorage::loadIntervalsConfig(HardwareSyncStorage::intervalsConfigFilePath());
     activities_ = HardwareSyncStorage::loadActivities(HardwareSyncStorage::activitiesFilePath());
     routes_ = HardwareSyncStorage::loadRoutes(HardwareSyncStorage::routesFilePath());
+    wellness_ = HardwareSyncStorage::loadWellness(HardwareSyncStorage::wellnessFilePath());
 
     athleteIdEdit_->setText(intervalsCfg_.athleteId.isEmpty() ? QStringLiteral("0") : intervalsCfg_.athleteId);
     apiKeyEdit_->setText(intervalsCfg_.apiKey);
@@ -507,11 +510,12 @@ void HardwareSyncTab::onClearSyncedData() {
     wellness_.clear();
     HardwareSyncStorage::saveActivities(HardwareSyncStorage::activitiesFilePath(), activities_);
     HardwareSyncStorage::saveRoutes(HardwareSyncStorage::routesFilePath(), routes_);
+    HardwareSyncStorage::saveWellness(HardwareSyncStorage::wellnessFilePath(), wellness_);
     refreshLists();
     progressBar_->setValue(0);
     stepLabel_->setText("Klaar om te synchroniseren of GPX te importeren");
     lastSyncLbl_->setText("Nog niets gesynchroniseerd");
-    GarminUiHelper::setStatus(statusLbl_, "Activiteiten, routes en slaap-/wellnesslijst gewist.");
+    GarminUiHelper::setStatus(statusLbl_, "Activiteiten, routes en slaap-/HRV-lijst gewist.");
 }
 
 void HardwareSyncTab::runIntervalsWorker(IntervalsConfig cfg) {
@@ -580,7 +584,7 @@ void HardwareSyncTab::runIntervalsWorker(IntervalsConfig cfg) {
     }
 
     if (cfg.syncSleepWellness && !cancelRequested_.load()) {
-        setProgressState(78, "Slaap- en rusthartslagdata ophalen...");
+        setProgressState(78, "Slaap-, HRV- en rusthartslagdata ophalen...");
 
         const QString newestStr = QDate::currentDate().addDays(1).toString("yyyy-MM-dd");
         QUrl wellUrl(QString("https://intervals.icu/api/v1/athlete/%1/wellness").arg(cfg.athleteId));
@@ -601,7 +605,20 @@ void HardwareSyncTab::runIntervalsWorker(IntervalsConfig cfg) {
                     w.sleepHours = wObj.value("sleepSecs").toDouble() / 3600.0;
                     w.restingHrBpm = wObj.value("restingHR").toInt();
 
-                    if (w.sleepScore > 0 || w.sleepHours > 0.05 || w.restingHrBpm > 0) {
+                    double hrvVal = wObj.value("hrv").toDouble();
+                    if (hrvVal <= 0.0) {
+                        hrvVal = wObj.value("hrvSDNN").toDouble();
+                    }
+                    w.hrvMs = static_cast<int>(std::lround(hrvVal));
+
+                    int bbVal = wObj.value("bodyBattery").toInt();
+                    if (bbVal <= 0) {
+                        bbVal = wObj.value("BodyBattery").toInt();
+                    }
+                    w.bodyBattery = bbVal;
+
+                    if (w.sleepScore > 0 || w.sleepHours > 0.05 ||
+                        w.restingHrBpm > 0 || w.hrvMs > 0 || w.bodyBattery > 0) {
                         result.wellness.push_back(w);
                     }
                 }
@@ -614,9 +631,12 @@ void HardwareSyncTab::runIntervalsWorker(IntervalsConfig cfg) {
     if (cfg.autoSyncRoutes) {
         HardwareSyncStorage::saveRoutes(HardwareSyncStorage::routesFilePath(), result.routes);
     }
+    if (cfg.syncSleepWellness) {
+        HardwareSyncStorage::saveWellness(HardwareSyncStorage::wellnessFilePath(), result.wellness);
+    }
 
     result.success = true;
-    result.statusMessage = QString("%1 activiteiten, %2 routes en %3 slaap-/wellnessdagen opgehaald.")
+    result.statusMessage = QString("%1 activiteiten, %2 routes en %3 wellness-dagen opgehaald.")
                                .arg(result.activities.size())
                                .arg(result.routes.size())
                                .arg(result.wellness.size());

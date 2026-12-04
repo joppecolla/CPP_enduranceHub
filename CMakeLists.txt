@@ -54,12 +54,15 @@ set(UI_TAB_SOURCES
     src/ui/RoutesJournalTab.cpp
     src/ui/HardwareSyncTab.h
     src/ui/HardwareSyncTab.cpp
+    src/ui/RouteMapWidget.h
+    src/ui/RouteMapWidget.cpp
 )
 
 qt_add_executable(EnduranceHub
     src/main.cpp
     ${UI_SHARED_SOURCES}
     ${UI_TAB_SOURCES}
+    src/ui/routemapwidget.h src/ui/routemapwidget.cpp
 )
 
 target_include_directories(EnduranceHub PRIVATE

@@ -24,15 +24,18 @@ public:
     explicit TodayTab(QWidget* parent = nullptr);
 
     void checkAndPromptDailySleep();
+    bool hasTodaySleepData() const;
 
 private slots:
     void onRecalculate();
     void onEvaluateBackToBack();
     void onEditSleepClicked();
+    void onSyncWellnessFromIntervals();
 
 private:
     void refreshDashboard();
     void applySleepScore(int score, const QString& sourceNote);
+    bool tryApplySyncedWellness(bool overwriteTodayStorage);
 
     int sleepScore_{78};
     QString sleepDuration_{"7u 35m"};
@@ -56,6 +59,7 @@ private:
     QPushButton* evalB2bBtn_{nullptr};
     QLabel* b2bResultLabel_{nullptr};
 
+    QPushButton* syncWellnessBtn_{nullptr};
     QPushButton* editSleepBtn_{nullptr};
     QLabel* statusLabel_{nullptr};
 };

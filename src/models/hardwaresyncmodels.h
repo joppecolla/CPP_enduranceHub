@@ -6,7 +6,7 @@
 namespace endurancehub {
 
 struct IntervalsConfig {
-    QString athleteId; // Bijv. "0" voor eigen profiel op Intervals.icu, of eigen athlete ID
+    QString athleteId;
     QString apiKey;
     int daysBack = 14;
     bool autoSyncRoutes = true;
@@ -22,6 +22,7 @@ struct SyncedActivity {
     int movingTimeSec = 0;
     double elevationGainM = 0.0;
     int avgHrBpm = 0;
+    QString gpxPath;
 
     QString formattedPace() const;
     QString formattedDuration() const;
@@ -34,6 +35,7 @@ struct SyncedRoute {
     double elevationGainM = 0.0;
     QString routeType;
     QString source;
+    QString gpxPath;
 
     QString summaryLine() const;
 };
@@ -43,6 +45,8 @@ struct SyncedWellness {
     int sleepScore = 0;
     double sleepHours = 0.0;
     int restingHrBpm = 0;
+    int hrvMs = 0;
+    int bodyBattery = 0;
 
     QString summaryLine() const;
 };
@@ -61,6 +65,7 @@ public:
     static QString intervalsConfigFilePath();
     static QString activitiesFilePath();
     static QString routesFilePath();
+    static QString wellnessFilePath();
 
     static IntervalsConfig loadIntervalsConfig(const QString& filePath);
     static void saveIntervalsConfig(const QString& filePath, const IntervalsConfig& cfg);
@@ -70,6 +75,9 @@ public:
 
     static std::vector<SyncedRoute> loadRoutes(const QString& filePath);
     static void saveRoutes(const QString& filePath, const std::vector<SyncedRoute>& items);
+
+    static std::vector<SyncedWellness> loadWellness(const QString& filePath);
+    static void saveWellness(const QString& filePath, const std::vector<SyncedWellness>& items);
 };
 
 } // namespace endurancehub
