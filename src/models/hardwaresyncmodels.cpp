@@ -74,12 +74,16 @@ QString SyncedRoute::summaryLine() const {
     QString namePart = name.isEmpty() ? QStringLiteral("Naamloze route") : name;
     QString typePart = routeType.isEmpty() ? QStringLiteral("Weg / Duur") : routeType;
     QString srcPart = source.isEmpty() ? QStringLiteral("Lokaal") : source;
-    return QString("%1 — %2 km • +%3 m • %4 (%5)")
-        .arg(namePart)
-        .arg(distanceKm, 0, 'f', 1)
-        .arg(static_cast<int>(std::lround(elevationGainM)))
-        .arg(typePart)
-        .arg(srcPart);
+    QString line = QString("%1 — %2 km • +%3 m • %4 (%5)")
+                       .arg(namePart)
+                       .arg(distanceKm, 0, 'f', 1)
+                       .arg(static_cast<int>(std::lround(elevationGainM)))
+                       .arg(typePart)
+                       .arg(srcPart);
+    if (!gpxPath.isEmpty()) {
+        line += QStringLiteral(" • GPX");
+    }
+    return line;
 }
 
 QString SyncedWellness::summaryLine() const {
@@ -91,8 +95,14 @@ QString SyncedWellness::summaryLine() const {
     if (sleepHours > 0.05) {
         parts << QString("%1 u slaap").arg(sleepHours, 0, 'f', 1);
     }
+    if (hrvMs > 0) {
+        parts << QString("HRV %1 ms").arg(hrvMs);
+    }
     if (restingHrBpm > 0) {
         parts << QString("RustHR %1 bpm").arg(restingHrBpm);
+    }
+    if (bodyBattery > 0) {
+        parts << QString("BB %1").arg(bodyBattery);
     }
     return parts.join(" • ");
 }
@@ -120,6 +130,10 @@ QString HardwareSyncStorage::activitiesFilePath() {
 
 QString HardwareSyncStorage::routesFilePath() {
     return QDir(projectDataDir()).filePath("synced_routes.txt");
+}
+
+QString HardwareSyncStorage::wellnessFilePath() {
+    return QDir(projectDataDir()).filePath("synced_wellness.txt");
 }
 
 IntervalsConfig HardwareSyncStorage::loadIntervalsConfig(const QString& filePath) {
@@ -205,6 +219,7 @@ std::vector<SyncedActivity> HardwareSyncStorage::loadActivities(const QString& f
         act.movingTimeSec = cols[5].toInt();
         act.elevationGainM = cols[6].toDouble();
         act.avgHrBpm = (cols.size() >= 8) ? cols[7].toInt() : 0;
+        act.gpxPath = (cols.size() >= 9) ? cols[8] : QString();
         items.push_back(std::move(act));
     }
     return items;
@@ -221,7 +236,7 @@ void HardwareSyncStorage::saveActivities(const QString& filePath, const std::vec
 
     QTextStream out(&file);
     out.setEncoding(QStringConverter::Utf8);
-    out << "# id|title|dateStr|sportType|distanceKm|movingTimeSec|elevationGainM|avgHrBpm\n";
+    out << "# id|title|dateStr|sportType|distanceKm|movingTimeSec|elevationGainM|avgHrBpm|gpxPath\n";
     for (const auto& a : items) {
         out << sanitizeField(a.id) << '|'
             << sanitizeField(a.title) << '|'
@@ -230,7 +245,8 @@ void HardwareSyncStorage::saveActivities(const QString& filePath, const std::vec
             << QString::number(a.distanceKm, 'f', 3) << '|'
             << a.movingTimeSec << '|'
             << QString::number(a.elevationGainM, 'f', 1) << '|'
-            << a.avgHrBpm << '\n';
+            << a.avgHrBpm << '|'
+            << sanitizeField(a.gpxPath) << '\n';
     }
 }
 
@@ -259,6 +275,7 @@ std::vector<SyncedRoute> HardwareSyncStorage::loadRoutes(const QString& filePath
         r.elevationGainM = cols[2].toDouble();
         r.routeType = cols[3];
         r.source = (cols.size() >= 5) ? cols[4] : QStringLiteral("GPX-bestand");
+        r.gpxPath = (cols.size() >= 6) ? cols[5] : QString();
         items.push_back(std::move(r));
     }
     return items;
@@ -275,13 +292,67 @@ void HardwareSyncStorage::saveRoutes(const QString& filePath, const std::vector<
 
     QTextStream out(&file);
     out.setEncoding(QStringConverter::Utf8);
-    out << "# name|distanceKm|elevationGainM|routeType|source\n";
+    out << "# name|distanceKm|elevationGainM|routeType|source|gpxPath\n";
     for (const auto& r : items) {
         out << sanitizeField(r.name) << '|'
             << QString::number(r.distanceKm, 'f', 3) << '|'
             << QString::number(r.elevationGainM, 'f', 1) << '|'
             << sanitizeField(r.routeType) << '|'
-            << sanitizeField(r.source) << '\n';
+            << sanitizeField(r.source) << '|'
+            << sanitizeField(r.gpxPath) << '\n';
+    }
+}
+
+std::vector<SyncedWellness> HardwareSyncStorage::loadWellness(const QString& filePath) {
+    std::vector<SyncedWellness> items;
+    QFile file(filePath);
+    if (!file.exists() || !file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return items;
+    }
+
+    QTextStream in(&file);
+    in.setEncoding(QStringConverter::Utf8);
+    while (!in.atEnd()) {
+        const QString line = in.readLine().trimmed();
+        if (line.isEmpty() || line.startsWith('#')) {
+            continue;
+        }
+        const QStringList cols = line.split('|');
+        if (cols.size() < 4) {
+            continue;
+        }
+
+        SyncedWellness w;
+        w.dateStr = cols[0];
+        w.sleepScore = cols[1].toInt();
+        w.sleepHours = cols[2].toDouble();
+        w.restingHrBpm = cols[3].toInt();
+        w.hrvMs = (cols.size() >= 5) ? cols[4].toInt() : 0;
+        w.bodyBattery = (cols.size() >= 6) ? cols[5].toInt() : 0;
+        items.push_back(std::move(w));
+    }
+    return items;
+}
+
+void HardwareSyncStorage::saveWellness(const QString& filePath, const std::vector<SyncedWellness>& items) {
+    QFileInfo info(filePath);
+    QDir().mkpath(info.absolutePath());
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
+        return;
+    }
+
+    QTextStream out(&file);
+    out.setEncoding(QStringConverter::Utf8);
+    out << "# dateStr|sleepScore|sleepHours|restingHrBpm|hrvMs|bodyBattery\n";
+    for (const auto& w : items) {
+        out << sanitizeField(w.dateStr) << '|'
+            << w.sleepScore << '|'
+            << QString::number(w.sleepHours, 'f', 2) << '|'
+            << w.restingHrBpm << '|'
+            << w.hrvMs << '|'
+            << w.bodyBattery << '\n';
     }
 }
 

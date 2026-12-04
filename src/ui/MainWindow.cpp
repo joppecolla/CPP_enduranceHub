@@ -134,9 +134,9 @@ MainWindow::MainWindow(QWidget* parent)
 
     selectTab(0);
 
-    // Pop-up voor slaapscore pas tonen nadat de app zichtbaar op het scherm staat
+    // Alleen om handmatige invoer vragen als er nog geen slaapdata van vandaag is
     QTimer::singleShot(150, this, [todayTab]() {
-        if (todayTab) {
+        if (todayTab && !todayTab->hasTodaySleepData()) {
             todayTab->checkAndPromptDailySleep();
         }
     });
