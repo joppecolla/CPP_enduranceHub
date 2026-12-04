@@ -2,3 +2,32 @@ build/
 build-*/
 CMakeLists.txt.user
 *.user
+
+# Build & IDE directories
+out/
+cmake-build-*/
+.vs/
+.vscode/
+.idea/
+*.user.*
+
+# Compiled binaries & libraries
+*.exe
+*.dll
+*.so
+*.dylib
+*.o
+*.obj
+*.a
+*.lib
+*.moc
+
+# Local runtime & private data
+data/strava_config.txt
+*.gpx
+*.fit
+*.tcx
+
+# OS files
+.DS_Store
+Thumbs.db
