@@ -9,7 +9,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 
 # Kernbibliotheek: modellen, engines en herbruikbare logica
 file(GLOB_RECURSE CORE_SOURCES
@@ -22,7 +22,7 @@ file(GLOB_RECURSE CORE_SOURCES
 
 add_library(endurancehub_core STATIC ${CORE_SOURCES})
 target_include_directories(endurancehub_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(endurancehub_core PUBLIC Qt6::Widgets)
+target_link_libraries(endurancehub_core PUBLIC Qt6::Widgets Qt6::Network)
 
 # Centrale UI-helper & gedeelde UI-widgets
 set(UI_SHARED_SOURCES
@@ -66,7 +66,7 @@ target_include_directories(EnduranceHub PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ui"
 )
-target_link_libraries(EnduranceHub PRIVATE endurancehub_core Qt6::Widgets)
+target_link_libraries(EnduranceHub PRIVATE endurancehub_core Qt6::Widgets Qt6::Network)
 
 if(MINGW)
     target_compile_options(endurancehub_core PRIVATE -Wall -Wextra -Wpedantic)

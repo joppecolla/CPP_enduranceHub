@@ -1,0 +1,1 @@
+# id|title|dateStr|sportType|distanceKm|movingTimeSec|elevationGainM|avgHrBpm
