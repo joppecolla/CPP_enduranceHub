@@ -4,106 +4,99 @@
 #include <QWidget>
 #include <vector>
 
-class QComboBox;
-class QDoubleSpinBox;
+#include "engines/ZoneCalculator.h"
+#include "models/WorkoutPlan.h"
+
+class QDateEdit;
 class QEvent;
 class QFrame;
 class QLabel;
 class QLineEdit;
-class QPushButton;
-class QSpinBox;
+class QListWidget;
+class QPlainTextEdit;
 class QStackedWidget;
+class QTableWidget;
+class QToolButton;
 class QVBoxLayout;
 
 namespace endurancehub {
 
-class WorkoutBarWidget;
+class WorkoutProfileWidget;
 
+// Workout-bouwer: overzicht "Mijn workouts", een editor met stapkaarten en herhalingen,
+// en een scherm om de volgorde van de stappen te slepen.
 class WorkoutBuilderTab : public QWidget {
     Q_OBJECT
 public:
-    enum class DurationMode {
-        LapButton,
-        TimeMinutes,
-        DistanceKm
-    };
-
-    enum class TargetMode {
-        NoTarget,
-        HeartRateZone,
-        PaceZone
-    };
-
-    struct GarminStep {
-        QString stepType;
-        QString notes;
-        DurationMode durationMode = DurationMode::LapButton;
-        double durationValue = 1.0;
-        TargetMode targetMode = TargetMode::NoTarget;
-        int targetValue = 2;
-        int repeatCount = 1;
-        bool isRepeatGroup = false;
-        QString colorHex = "#007cc3";
-    };
-
     explicit WorkoutBuilderTab(QWidget* parent = nullptr);
 
+public slots:
+    // Gekoppeld aan ZonesTab::thresholdPaceChanged: afstand -> tijd gebruikt je drempeltempo.
+    void setThresholdPace(double secPerKm);
+
 private slots:
-    void selectStep(int index);
-    void applyStepEditorOk();
-    void addNewStep();
-    void addRepeatGroup();
-    void enterReorderMode();
-    void cancelReorderMode();
-    void confirmReorderMode();
+    void showWorkoutList();
+    void createNewWorkout();
+    void openWorkout(int index);
     void saveWorkout();
     void cancelWorkoutEdits();
+    void addStep();
+    void addRepeat();
+    void enterReorderMode();
+    void confirmReorder();
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
-    void rebuildStepCards();
-    void populateEditorFromStep(int index);
-    void refreshReorderRows();
-    void updateWorkoutBar();
-    void showBannerStatus(const QString& text, const QString& bgHex, const QString& fgHex);
+    enum Page { ListPage = 0, EditorPage = 1, ReorderPage = 2 };
 
-    QLineEdit* workoutTitleEdit_;
-    QPushButton* cancelWorkoutBtn_;
-    QPushButton* saveWorkoutBtn_;
-    QLabel* statusBanner_;
-    QLabel* summaryLabel_;
+    QWidget* buildListPage();
+    QWidget* buildEditorPage();
+    QWidget* buildReorderPage();
 
-    WorkoutBarWidget* workoutBar_;
+    void refreshWorkoutTable();
+    void rebuildSteps();
+    QFrame* makeStepCard(int blockIdx, int stepIdx);
+    QFrame* makeStepEditor(int blockIdx, int stepIdx);
+    QFrame* makeRepeatBlock(int blockIdx);
+    QToolButton* makeStepMenu(int blockIdx, int stepIdx);
 
-    QStackedWidget* mainModeStack_;
-    QVBoxLayout* stepsListLayout_;
-    QFrame* stepEditorBox_;
-    QLabel* editingHeaderLabel_;
-    QComboBox* editorStepType_;
-    QLineEdit* editorNotes_;
-    QComboBox* editorDurationMode_;
-    QDoubleSpinBox* editorDurationValue_;
-    QLabel* editorDurationValueLabel_;
-    QComboBox* editorTargetMode_;
-    QSpinBox* editorTargetValue_;
-    QLabel* editorTargetValueLabel_;
-    QPushButton* editorOkBtn_;
+    void startEditing(int blockIdx, int stepIdx);
+    void stopEditing();
+    void duplicateStep(int blockIdx, int stepIdx);
+    void deleteStep(int blockIdx, int stepIdx);
+    void duplicateWorkout(int index);
+    void deleteWorkout(int index);
 
-    QPushButton* addStepBtn_;
-    QPushButton* addRepeatBtn_;
-    QPushButton* reorderBtn_;
-    QLineEdit* workoutNotesEdit_;
+    void updateSummaryAndProfile();
+    void showStatus(QLabel* label, const QString& text, bool isError = false);
 
-    QVBoxLayout* reorderListLayout_;
-    QPushButton* reorderCancelBtn_;
-    QPushButton* reorderOkBtn_;
+    ZoneCalculator zones_;
+    std::vector<WorkoutPlan> workouts_; // opgeslagen workouts (nieuwste datum eerst)
+    WorkoutPlan draft_;                 // workout die nu bewerkt wordt
+    int editingWorkoutIndex_ = -1;      // -1 = nieuwe workout
+    int editBlock_ = -1;                // stap die open staat in de editor
+    int editStep_ = -1;
 
-    std::vector<GarminStep> steps_;
-    std::vector<GarminStep> savedSnapshot_;
-    std::vector<GarminStep> reorderDraft_;
-    int selectedStepIndex_;
+    QStackedWidget* pages_ = nullptr;
+
+    // Overzicht
+    QTableWidget* workoutTable_ = nullptr;
+    QLabel* emptyListLabel_ = nullptr;
+    QLabel* listStatusLabel_ = nullptr;
+
+    // Editor
+    QLineEdit* nameEdit_ = nullptr;
+    QDateEdit* dateEdit_ = nullptr;
+    QLabel* summaryLabel_ = nullptr;
+    QLabel* editorStatusLabel_ = nullptr;
+    WorkoutProfileWidget* profile_ = nullptr;
+    QVBoxLayout* stepsLayout_ = nullptr;
+    QPlainTextEdit* notesEdit_ = nullptr;
+
+    // Volgorde wijzigen
+    QListWidget* reorderList_ = nullptr;
 };
 
 } // namespace endurancehub

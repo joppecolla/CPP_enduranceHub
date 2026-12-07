@@ -266,6 +266,197 @@ QString GarminUiHelper::appStyleSheet() {
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
             height: 0px;
         }
+
+        /* ---------- Algemene tekststijlen ---------- */
+        QLabel[pageTitle="true"] {
+            font-size: 30px;
+            font-weight: 300;
+            color: #0f172a;
+        }
+        QLabel[sectionTitle="true"] {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            padding-top: 4px;
+        }
+        QLabel[fieldLabel="true"] {
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+        }
+        QLabel[statusInfo="true"] {
+            background-color: #ecfdf5;
+            color: #047857;
+            border: 1px solid #a7f3d0;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        QLabel[statusError="true"] {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        QFrame[divider="true"] {
+            background-color: #e2e8f0;
+            border: none;
+        }
+        QPushButton[btnRole="link"] {
+            background: transparent;
+            border: none;
+            color: #007cc3;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 4px 0px;
+            text-align: left;
+        }
+        QPushButton[btnRole="link"]:hover {
+            color: #0066a1;
+            text-decoration: underline;
+        }
+        QToolButton[menuButton="true"] {
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            color: #334155;
+            font-size: 18px;
+            font-weight: 700;
+            padding: 0px 8px;
+        }
+        QToolButton[menuButton="true"]:hover {
+            background-color: #e2e8f0;
+        }
+        QToolButton[menuButton="true"]::menu-indicator {
+            image: none;
+        }
+        QMenu {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 4px;
+        }
+        QMenu::item {
+            padding: 6px 18px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        QMenu::item:selected {
+            background-color: #e0f2fe;
+            color: #0f172a;
+        }
+        QPlainTextEdit {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-size: 13px;
+        }
+        QPlainTextEdit:focus {
+            border-color: #007cc3;
+        }
+        QDateEdit::drop-down {
+            border: none;
+            width: 28px;
+        }
+        QDateEdit::down-arrow {
+            width: 0px;
+            height: 0px;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 6px solid #475569;
+            margin-right: 10px;
+        }
+
+        /* ---------- Workout-bouwer ---------- */
+        QLineEdit[titleEdit="true"] {
+            font-size: 26px;
+            font-weight: 300;
+            background: transparent;
+            border: 1px solid transparent;
+            padding: 4px 8px;
+        }
+        QLineEdit[titleEdit="true"]:hover, QLineEdit[titleEdit="true"]:focus {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+        }
+        QLineEdit[titleEdit="true"][invalid="true"] {
+            background-color: #fef2f2;
+            border-color: #dc2626;
+        }
+        QTableWidget#workoutTable {
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            border-radius: 0px;
+            font-size: 14px;
+        }
+        QTableWidget#workoutTable::item {
+            border-bottom: 1px solid #e2e8f0;
+            padding-left: 8px;
+        }
+        QTableWidget#workoutTable::item:selected {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        QFrame[stepCard="true"] {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+        }
+        QFrame[stepCard="true"]:hover {
+            border-color: #94a3b8;
+        }
+        QFrame[stepEditor="true"] {
+            background-color: #ffffff;
+            border: 2px solid #007cc3;
+            border-radius: 6px;
+        }
+        QFrame[stepHeader="true"] {
+            background-color: #f8fafc;
+            border: none;
+            border-top-right-radius: 6px;
+        }
+        QFrame[stepStripe="warmup"] { background-color: #dc2626; border: none; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        QFrame[stepStripe="run"] { background-color: #1976d2; border: none; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        QFrame[stepStripe="recovery"] { background-color: #94a3b8; border: none; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        QFrame[stepStripe="rest"] { background-color: #64748b; border: none; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        QFrame[stepStripe="cooldown"] { background-color: #16a34a; border: none; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        QLabel[stepTitle="true"] {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        QLabel[stepValue="true"] {
+            font-size: 15px;
+            color: #0f172a;
+        }
+        QLabel[stepCaption="true"] {
+            font-size: 12px;
+            color: #007cc3;
+        }
+        QFrame[repeatBlock="true"] {
+            background-color: #eef2f7;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+        }
+        QListWidget#reorderList {
+            background-color: transparent;
+            border: none;
+        }
+        QListWidget#reorderList::item {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-size: 14px;
+        }
+        QListWidget#reorderList::item:selected {
+            background-color: #e0f2fe;
+            border-color: #007cc3;
+        }
     )";
 }
 
