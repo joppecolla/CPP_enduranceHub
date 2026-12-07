@@ -31,111 +31,327 @@ to `data/intervals_config.txt` and fill in your own values. The app works withou
 
 ## UML diagram
 
-Solid lines: implemented. Classes marked *planned* are part of the full project but not built yet.
+Full class structure of the project (all classes live in namespace `endurancehub`).
+Classes marked *planned* (grey) are part of the planned project but not built yet.
+
+### Models & engines (logic, independent of the UI)
 
 ```mermaid
 classDiagram
+    direction TB
 
     class Workout {
         <<abstract>>
         -string title_
         -vector~WorkoutStep~ steps_
-        +addStep(step)
+        +addStep(const WorkoutStep&)
         +totalMinutes() double
         +hardMinutes() double
         +baseLoad() double
+        +isHard() bool
         +calculateLoad()* double
         +recoveryHours()* double
         +typeName()* string
     }
-
-    class IntervalWorkout
-    class LsdWorkout
-
+    class IntervalWorkout {
+        +calculateLoad() double
+        +recoveryHours() double
+        +typeName() string
+    }
+    class LsdWorkout {
+        +calculateLoad() double
+        +recoveryHours() double
+        +typeName() string
+    }
     class WorkoutStep {
         -StepType type_
         -double durationMin_
         -uint8 zone_
         -uint8 repetitions_
+        +totalMinutes() double
         +load() double
         +isHard() bool
     }
-
+    class StepType {
+        <<enumeration>>
+        Warmup
+        Work
+        Recovery
+        Cooldown
+        Steady
+    }
+    class WorkoutLibrary {
+        +presetNames()$ vector~string~
+        +createPreset(int)$ unique_ptr~Workout~
+        +fromSession(int, int)$ unique_ptr~Workout~
+    }
     class ReadinessEngine {
         +readinessScore(snapshot) double
         +totalLoad(workouts) double
-        +evaluateDoubleSession(first, second, gap, snapshot) DoubleSessionAdvice
+        +evaluateDoubleSession(first, second, gapHours, snapshot) DoubleSessionAdvice
     }
-
-    class RecoverySnapshot
-    class DoubleSessionAdvice
-
+    class RecoverySnapshot {
+        +uint8 bodyBattery
+        +uint8 sleepScore
+        +uint8 soreness
+    }
+    class DoubleSessionAdvice {
+        +Verdict verdict
+        +double neededHours
+        +double availableHours
+        +string reason
+    }
     class ZoneCalculator {
         -double thresholdPaceSecPerKm_
-        +setThresholdPace(sec)
+        +setThresholdPace(double)
         +zones() vector~Zone~
+        +formatPace(double)$ string
     }
+    class Zone {
+        +uint8 number
+        +string name
+        +double fastestSecPerKm
+        +double slowestSecPerKm
+    }
+    class RaceSimulatorEngine {
+        +simulate(input)$ RaceSimulationResult
+        +formatPaceMinSec(double)$ QString
+        +formatDurationHms(double)$ QString
+    }
+    class RaceSimulationInput
+    class RaceSimulationResult
 
-    class Zone
+    class Repository~T~ {
+        -vector~T~ items_
+        +add(const T&)
+        +removeAt(size_t) bool
+        +at(size_t) T&
+        +all() vector~T~
+    }
+    class TrackableItem {
+        <<abstract>>
+        -QString name_
+        -QString dateStr_
+        +summaryLine()* QString
+    }
+    class RunningShoe {
+        -double currentKm_
+        -double maxKm_
+        +wearPercentage() double
+        +addKilometers(double)
+        +summaryLine() QString
+    }
+    class PersonalRecord {
+        -int totalSeconds_
+        +formattedTime() QString
+        +summaryLine() QString
+    }
+    class GearPrStorage {
+        +saveToFile(path, shoes, prs)$
+        +loadFromFile(path, shoes, prs)$
+    }
+    class GearPrException
+    class TrainingWeekPlan {
+        +weatherLoadIndex() double
+        +adjustedPaceSecPerKm() int
+        +weatherAdjustmentAdvice() QString
+    }
+    class BuildWeatherEngine {
+        +summarize(weeks)$ BuildWeatherSummary
+        +defaultSeedWeeks()$ vector~TrainingWeekPlan~
+    }
+    class BuildWeatherStorage {
+        +saveToFile(path, weeks)$
+        +loadFromFile(path)$ vector~TrainingWeekPlan~
+    }
+    class BuildWeatherSummary
+    class BuildWeatherException
+    class HardwareSyncStorage {
+        +loadIntervalsConfig(path)$ IntervalsConfig
+        +loadActivities(path)$ vector~SyncedActivity~
+        +loadRoutes(path)$ vector~SyncedRoute~
+        +loadWellness(path)$ vector~SyncedWellness~
+    }
+    class IntervalsConfig
+    class SyncedActivity
+    class SyncedRoute
+    class SyncedWellness
+    class SleepStorage {
+        +hasTodayEntry(SleepEntry&)$ bool
+        +saveTodayEntry(int, QString)$
+        +last7Days()$ QList~SleepEntry~
+    }
+    class SleepEntry
 
-    class MainWindow
-    class TodayTab
-    class ZonesTab
+    class WorkoutStorage:::planned {
+        +save(path, workouts)$
+        +load(path)$ vector~unique_ptr~Workout~~
+    }
 
     Workout <|-- IntervalWorkout
     Workout <|-- LsdWorkout
     Workout *-- WorkoutStep : composition
-
-    ReadinessEngine ..> Workout : uses
+    WorkoutStep --> StepType
+    WorkoutLibrary ..> IntervalWorkout : creates
+    WorkoutLibrary ..> LsdWorkout : creates
+    ReadinessEngine ..> Workout : uses (polymorphic)
     ReadinessEngine ..> RecoverySnapshot
     ReadinessEngine ..> DoubleSessionAdvice
-
     ZoneCalculator ..> Zone
+    RaceSimulatorEngine ..> RaceSimulationInput
+    RaceSimulatorEngine ..> RaceSimulationResult
 
-    MainWindow *-- TodayTab
-    MainWindow *-- ZonesTab
+    TrackableItem <|-- RunningShoe
+    TrackableItem <|-- PersonalRecord
+    Repository~T~ o-- TrackableItem : T = RunningShoe / PersonalRecord
+    GearPrStorage ..> Repository~T~
+    GearPrStorage ..> GearPrException : throws
 
-    TodayTab ..> ReadinessEngine
-    ZonesTab *-- ZoneCalculator
+    BuildWeatherEngine ..> TrainingWeekPlan
+    BuildWeatherEngine ..> BuildWeatherSummary
+    BuildWeatherStorage ..> TrainingWeekPlan
+    BuildWeatherStorage ..> BuildWeatherException : throws
 
-    %% Planned
+    HardwareSyncStorage ..> IntervalsConfig
+    HardwareSyncStorage ..> SyncedActivity
+    HardwareSyncStorage ..> SyncedRoute
+    HardwareSyncStorage ..> SyncedWellness
+    SleepStorage ..> SleepEntry
 
-    class Activity:::planned {
-        <<abstract>>
-    }
-
-    class RunningActivity:::planned
-    class CyclingActivity:::planned
-    class Shoe:::planned
-    class PersonalRecord:::planned
-    class RaceSimulator:::planned
-    class RouteMatcher:::planned
-    class StravaClient:::planned
-    class WeatherClient:::planned
-    class DataRepository~T~:::planned
-
-    class IHardwareLink:::planned {
-        <<interface>>
-    }
-
-    class SerialHardwareLink:::planned
-    class SimulatedHardwareLink:::planned
-    class JournalEntry:::planned
-    class TripGoal:::planned
-
-    Activity <|-- RunningActivity
-    Activity <|-- CyclingActivity
-
-    IHardwareLink <|.. SerialHardwareLink
-    IHardwareLink <|.. SimulatedHardwareLink
-
-    RunningActivity --> Shoe
-
-    RouteMatcher ..> Activity
-
-    StravaClient ..> Activity : imports
-
-    RaceSimulator ..> ZoneCalculator
+    WorkoutStorage ..> Workout
 
     classDef planned fill:#f5f5f5,stroke:#999,color:#666
 ```
+
+### UI (Qt widgets)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class QMainWindow
+    class QWidget
+    class QFrame
+    class QDialog
+
+    class MainWindow {
+        -QStackedWidget* stack_
+        -vector~QPushButton*~ navButtons_
+        -selectTab(int)
+    }
+    class TodayTab {
+        -ReadinessEngine engine_
+        -onEvaluateBackToBack()
+        -onSyncWellnessFromIntervals()
+    }
+    class WorkoutBuilderTab {
+        -vector~GarminStep~ steps_
+        -saveWorkout()
+    }
+    class WorkoutBarWidget
+    class ZonesTab {
+        -ZoneCalculator calculator_
+        +thresholdPaceChanged(double) signal
+    }
+    class RaceSimulatorTab
+    class GearPrTab {
+        -Repository~RunningShoe~ shoes_
+        -Repository~PersonalRecord~ prs_
+    }
+    class BuildWeatherTab {
+        -vector~TrainingWeekPlan~ weeks_
+    }
+    class BuildWeatherChartWidget
+    class RoutesJournalTab {
+        -vector~SyncedRoute~ routes_
+        -vector~JournalEntry~ journalEntries_
+    }
+    class JournalEntry
+    class RouteMapWidget {
+        -vector~GpxTrackPoint~ trackPoints_
+        +loadGpxTrack(path)$
+    }
+    class HardwareSyncTab {
+        -thread workerThread_
+        -mutex stateMutex_
+        -runIntervalsWorker(IntervalsConfig)
+        -runGpxImportWorker(QStringList, bool)
+    }
+    class ReadinessGauge {
+        -int score_
+        +setScore(int)
+        #paintEvent(QPaintEvent*)
+    }
+    class SlaapscoreCard {
+        +updateData(score, duration, history)
+    }
+    class WeeklySleepChart
+    class BodyBatteryCard {
+        +value() int
+        +bodyBatteryChanged(int) signal
+    }
+    class SleepDialog {
+        +score() int
+        +duration() QString
+    }
+    class GarminUiHelper {
+        +appStyleSheet()$ QString
+        +makeCard(title, layout)$ QFrame*
+    }
+
+    class IHardwareLink:::planned {
+        <<interface>>
+        +connect()*
+        +readMeasurement()*
+    }
+    class SerialHardwareLink:::planned
+    class SimulatedHardwareLink:::planned
+
+    QMainWindow <|-- MainWindow
+    QWidget <|-- TodayTab
+    QWidget <|-- WorkoutBuilderTab
+    QWidget <|-- ZonesTab
+    QWidget <|-- RaceSimulatorTab
+    QWidget <|-- GearPrTab
+    QWidget <|-- BuildWeatherTab
+    QWidget <|-- RoutesJournalTab
+    QWidget <|-- HardwareSyncTab
+    QWidget <|-- ReadinessGauge
+    QWidget <|-- RouteMapWidget
+    QWidget <|-- WeeklySleepChart
+    QWidget <|-- BuildWeatherChartWidget
+    QWidget <|-- WorkoutBarWidget
+    QFrame <|-- SlaapscoreCard
+    QFrame <|-- BodyBatteryCard
+    QDialog <|-- SleepDialog
+
+    MainWindow *-- TodayTab
+    MainWindow *-- WorkoutBuilderTab
+    MainWindow *-- ZonesTab
+    MainWindow *-- RaceSimulatorTab
+    MainWindow *-- GearPrTab
+    MainWindow *-- BuildWeatherTab
+    MainWindow *-- RoutesJournalTab
+    MainWindow *-- HardwareSyncTab
+
+    TodayTab *-- ReadinessGauge
+    TodayTab *-- SlaapscoreCard
+    TodayTab *-- BodyBatteryCard
+    TodayTab ..> SleepDialog
+    SlaapscoreCard *-- WeeklySleepChart
+    WorkoutBuilderTab *-- WorkoutBarWidget
+    BuildWeatherTab *-- BuildWeatherChartWidget
+    RoutesJournalTab *-- RouteMapWidget
+    RoutesJournalTab *-- JournalEntry
+
+    IHardwareLink <|.. SerialHardwareLink
+    IHardwareLink <|.. SimulatedHardwareLink
+    HardwareSyncTab ..> IHardwareLink : planned (ESP32)
+
+    classDef planned fill:#f5f5f5,stroke:#999,color:#666
+```
+
+**How the UI uses the models:** `TodayTab` uses `ReadinessEngine` and `WorkoutLibrary`; `ZonesTab` owns a
+`ZoneCalculator`; `RaceSimulatorTab` uses `RaceSimulatorEngine`; `GearPrTab` owns `Repository<RunningShoe>` and
+`Repository<PersonalRecord>`; `BuildWeatherTab` uses `BuildWeatherEngine` and `BuildWeatherStorage`;
+`HardwareSyncTab` and `RoutesJournalTab` use `HardwareSyncStorage`; `TodayTab` and `SlaapscoreCard` use `SleepStorage`.
