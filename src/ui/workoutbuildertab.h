@@ -6,6 +6,7 @@
 
 #include "engines/ZoneCalculator.h"
 #include "models/WorkoutPlan.h"
+#include "models/WorkoutStorage.h"
 
 class QDateEdit;
 class QEvent;
@@ -69,10 +70,15 @@ private:
     void duplicateWorkout(int index);
     void deleteWorkout(int index);
 
+    void loadWorkouts();
+    bool persistWorkouts(); // schrijft workouts_ naar data/workouts.txt
+    void sortWorkouts();
+
     void updateSummaryAndProfile();
     void showStatus(QLabel* label, const QString& text, bool isError = false);
 
     ZoneCalculator zones_;
+    WorkoutStorage storage_;
     std::vector<WorkoutPlan> workouts_; // opgeslagen workouts (nieuwste datum eerst)
     WorkoutPlan draft_;                 // workout die nu bewerkt wordt
     int editingWorkoutIndex_ = -1;      // -1 = nieuwe workout
