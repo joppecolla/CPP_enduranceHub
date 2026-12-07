@@ -34,6 +34,9 @@ QString GarminUiHelper::appStyleSheet() {
             background-color: #ffffff;
             border-bottom: 1px solid #e2e8f0;
         }
+        QWidget#scrollContainer {
+            background-color: #f8fafc;
+        }
         QScrollArea {
             background-color: #f8fafc;
             border: none;
@@ -294,7 +297,9 @@ QFrame* GarminUiHelper::makeCard(const QString& titleText, QWidget* contentWidge
 
 void GarminUiHelper::setupScrollableTab(QWidget* tabWidget, QLayout* mainContentLayout) {
     auto* scrollContainer = new QWidget;
-    scrollContainer->setStyleSheet("background-color: #f8fafc;");
+    // Achtergrond via de centrale stylesheet (#scrollContainer). Een stylesheet zonder selector
+    // hier zou ook alle kind-widgets grijs kleuren en kaarten/knoppen overschrijven.
+    scrollContainer->setObjectName("scrollContainer");
     scrollContainer->setLayout(mainContentLayout);
 
     auto* scrollArea = new QScrollArea;
