@@ -13,8 +13,13 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <memory>
+#include <stdexcept>
+#include <vector>
 
 #include "models/HardwareSyncModels.h"
+#include "models/WorkoutLibrary.h"
 #include "ui/GarminUiHelper.h"
 #include "ui/ReadinessGauge.h"
 #include "ui/garmincards.h"
@@ -72,10 +77,8 @@ TodayTab::TodayTab(QWidget* parent)
         {"Duurloop (LSD)", "Drempel / Tempo", "Interval", "Herstel", "Fietstraining"}, 180)),
     durationSpin_(GarminUiHelper::makeSpinBox(10, 240, 60, " min", 130)),
     recalcBtn_(GarminUiHelper::makeSecondaryButton("Bereken gereedheid")),
-    savedWorkoutCombo_(GarminUiHelper::makeComboBox(
-        {"LSD Duurloop 75 min", "LT2 Drempel 4x8 min", "Heuvel / Kracht 50 min"}, 190)),
-    b2bEffortCombo_(GarminUiHelper::makeComboBox(
-        {"Licht / Herstel", "Gemiddeld / Aeroob", "Zwaar / Drempel"}, 175)),
+    savedWorkoutCombo_(GarminUiHelper::makeComboBox({}, 190)),
+    gapHoursSpin_(GarminUiHelper::makeSpinBox(0, 96, 24, " u", 125)),
     evalB2bBtn_(GarminUiHelper::makeSecondaryButton("Check back-to-back")),
     b2bResultLabel_(new QLabel("Nog geen back-to-back sessie gecontroleerd.")),
     syncWellnessBtn_(GarminUiHelper::makeSecondaryButton("Haal wellness uit sync")),
@@ -111,6 +114,10 @@ TodayTab::TodayTab(QWidget* parent)
                 break;
             }
         }
+    }
+
+    for (const std::string& name : WorkoutLibrary::presetNames()) {
+        savedWorkoutCombo_->addItem(QString::fromStdString(name));
     }
 
     sleepSpin_->setEnabled(false);
@@ -252,8 +259,8 @@ TodayTab::TodayTab(QWidget* parent)
     b2bGrid->setVerticalSpacing(10);
     b2bGrid->addWidget(GarminUiHelper::makeSectionLabel("Volgende workout:"), 0, 0);
     b2bGrid->addWidget(savedWorkoutCombo_, 0, 1);
-    b2bGrid->addWidget(GarminUiHelper::makeSectionLabel("Inspanning:"), 1, 0);
-    b2bGrid->addWidget(b2bEffortCombo_, 1, 1);
+    b2bGrid->addWidget(GarminUiHelper::makeSectionLabel("Uren ertussen:"), 1, 0);
+    b2bGrid->addWidget(gapHoursSpin_, 1, 1);
 
     auto* b2bLay = new QVBoxLayout;
     b2bLay->setSpacing(10);
@@ -305,7 +312,10 @@ TodayTab::TodayTab(QWidget* parent)
         const RecoveryMetrics m = computeRecovery(
             sleepScore_, bb, fatigue, hrv, baseline, workoutTypeCombo_->currentIndex());
 
-        const int sessionLoad = std::clamp(duration * (1 + workoutTypeCombo_->currentIndex() / 2), 15, 350);
+        // De sessie wordt een echt Workout-object; calculateLoad() kiest via de virtuele functie
+        // automatisch de formule van IntervalWorkout of LsdWorkout.
+        const std::unique_ptr<Workout> session = WorkoutLibrary::fromSession(workoutTypeCombo_->currentIndex(), duration);
+        const int sessionLoad = static_cast<int>(std::lround(session->calculateLoad()));
         const int load7d = 260 + sessionLoad;
         const double acwr = static_cast<double>(load7d) / 310.0;
 
@@ -401,28 +411,7 @@ TodayTab::TodayTab(QWidget* parent)
         }
     });
 
-    connect(evalB2bBtn_, &QPushButton::clicked, this, [this]() {
-        const RecoveryMetrics m = computeRecovery(
-            sleepScore_, bodyBatteryCard_->value(), fatigueSpin_->value(),
-            hrvSpin_->value(), hrvBaselineSpin_->value(), workoutTypeCombo_->currentIndex());
-        const QString workoutName = savedWorkoutCombo_->currentText();
-        const QString effort = b2bEffortCombo_->currentText();
-
-        if (m.readiness >= 75 && effort != "Zwaar / Drempel" && m.hrvDiffPct > -10.0) {
-            b2bResultLabel_->setText(
-                QString("Goed groen licht voor \"%1\" (%2) met HRV %3 ms t.o.v. basislijn %4 ms.")
-                    .arg(workoutName, effort).arg(hrvSpin_->value()).arg(hrvBaselineSpin_->value()));
-        } else if (m.readiness >= 55) {
-            b2bResultLabel_->setText(
-                QString("Voorzichtige uitvoering voor \"%1\" (%2) • HRV %3/%4 ms. Verkort zware blokken indien nodig.")
-                    .arg(workoutName, effort).arg(hrvSpin_->value()).arg(hrvBaselineSpin_->value()));
-        } else {
-            b2bResultLabel_->setText(
-                QString("Lage gereedheid (%1/100, HRV %2/%3 ms): kies bij voorkeur voor herstel of verplaats \"%4\".")
-                    .arg(m.readiness).arg(hrvSpin_->value()).arg(hrvBaselineSpin_->value()).arg(workoutName));
-        }
-        GarminUiHelper::setStatus(statusLabel_, "Back-to-back advies bijgewerkt.");
-    });
+    connect(evalB2bBtn_, &QPushButton::clicked, this, &TodayTab::onEvaluateBackToBack);
 
     syncDashboard();
 }
@@ -551,7 +540,35 @@ void TodayTab::checkAndPromptDailySleep() {
 }
 
 void TodayTab::onRecalculate() { if (recalcBtn_) recalcBtn_->click(); }
-void TodayTab::onEvaluateBackToBack() { if (evalB2bBtn_) evalB2bBtn_->click(); }
+void TodayTab::onEvaluateBackToBack() {
+    // Plan = sessie van vandaag + gekozen volgende workout, beide als Workout-object.
+    // De lijst mengt IntervalWorkout en LsdWorkout; de engine werkt enkel met de Workout-interface.
+    std::vector<std::unique_ptr<Workout>> plan;
+    plan.push_back(WorkoutLibrary::fromSession(workoutTypeCombo_->currentIndex(), durationSpin_->value()));
+    plan.push_back(WorkoutLibrary::createPreset(savedWorkoutCombo_->currentIndex()));
+
+    RecoverySnapshot snapshot;
+    snapshot.bodyBattery = static_cast<std::uint8_t>(std::clamp(bodyBatteryCard_->value(), 0, 100));
+    snapshot.sleepScore = static_cast<std::uint8_t>(std::clamp(sleepScore_, 0, 100));
+    snapshot.soreness = static_cast<std::uint8_t>(std::clamp(1 + fatigueSpin_->value() / 25, 1, 5));
+
+    try {
+        const DoubleSessionAdvice advice =
+            engine_.evaluateDoubleSession(*plan[0], *plan[1], gapHoursSpin_->value(), snapshot);
+        const double combinedLoad = engine_.totalLoad(plan);
+
+        QString verdict = "Goed";
+        if (advice.verdict == Verdict::Caution) verdict = "Opgelet";
+        else if (advice.verdict == Verdict::NotAdvised) verdict = "Niet aangeraden";
+
+        b2bResultLabel_->setText(QString("%1: %2\nGezamenlijke belasting van beide trainingen: %3.")
+                                     .arg(verdict, QString::fromStdString(advice.reason))
+                                     .arg(static_cast<int>(std::lround(combinedLoad))));
+        GarminUiHelper::setStatus(statusLabel_, "Back-to-back advies bijgewerkt.");
+    } catch (const std::invalid_argument& ex) {
+        b2bResultLabel_->setText(QString("Kon geen advies berekenen: %1").arg(ex.what()));
+    }
+}
 void TodayTab::onEditSleepClicked() { if (editSleepBtn_) editSleepBtn_->click(); }
 void TodayTab::refreshDashboard() { if (recalcBtn_) recalcBtn_->click(); }
 

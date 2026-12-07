@@ -48,9 +48,9 @@ DoubleSessionAdvice ReadinessEngine::evaluateDoubleSession(const Workout& first,
 
     std::ostringstream out;
     out.precision(0);
-    out << std::fixed << first.typeName() << " (" << first.title() << ") needs about "
-        << advice.neededHours << " h before " << second.typeName() << " (" << second.title()
-        << "); you have " << gapHours << " h. Readiness " << readiness << "/100.";
+    out << std::fixed << first.typeName() << " (" << first.title() << ") vraagt ongeveer "
+        << advice.neededHours << " u herstel voor " << second.typeName() << " (" << second.title()
+        << "); je hebt " << gapHours << " u. Herstelscore " << readiness << "/100.";
     advice.reason = out.str();
     return advice;
 }
