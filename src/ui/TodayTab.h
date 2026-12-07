@@ -4,6 +4,7 @@
 #include <QString>
 #include <QWidget>
 
+#include "engines/ReadinessEngine.h"
 #include "models/SleepStorage.h"
 
 class QComboBox;
@@ -37,6 +38,8 @@ private:
     void applySleepScore(int score, const QString& sourceNote);
     bool tryApplySyncedWellness(bool overwriteTodayStorage);
 
+    ReadinessEngine engine_;
+
     int sleepScore_{78};
     QString sleepDuration_{"7u 35m"};
     QString sleepSource_{"Nog niet ingevuld vandaag"};
@@ -55,7 +58,7 @@ private:
     QPushButton* recalcBtn_{nullptr};
 
     QComboBox* savedWorkoutCombo_{nullptr};
-    QComboBox* b2bEffortCombo_{nullptr};
+    QSpinBox* gapHoursSpin_{nullptr};
     QPushButton* evalB2bBtn_{nullptr};
     QLabel* b2bResultLabel_{nullptr};
 
