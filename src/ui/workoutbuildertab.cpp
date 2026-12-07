@@ -196,10 +196,7 @@ QWidget* WorkoutBuilderTab::buildEditorPage() {
     nameEdit_ = new QLineEdit;
     nameEdit_->setProperty("titleEdit", true);
     nameEdit_->setPlaceholderText("Naam van de workout (verplicht)");
-    dateEdit_ = new QDateEdit;
-    dateEdit_->setCalendarPopup(true);
-    dateEdit_->setDisplayFormat("dd/MM/yyyy");
-    dateEdit_->setMinimumHeight(36);
+    dateEdit_ = GarminUiHelper::makeDateEdit(QDate::currentDate());
     auto* cancelBtn = GarminUiHelper::makeSecondaryButton("Annuleer");
     auto* saveBtn = GarminUiHelper::makePrimaryButton("Sla workout op");
 

@@ -1,7 +1,9 @@
 #include "ui/GarminUiHelper.h"
 
 #include <QAbstractSpinBox>
+#include <QCalendarWidget>
 #include <QComboBox>
+#include <QDateEdit>
 #include <QDoubleSpinBox>
 #include <QFrame>
 #include <QLabel>
@@ -12,6 +14,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QTextCharFormat>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -371,6 +374,52 @@ QString GarminUiHelper::appStyleSheet() {
             margin-right: 10px;
         }
 
+        /* ---------- Kalender-pop-up ---------- */
+        QCalendarWidget {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+        }
+        QCalendarWidget QWidget#qt_calendar_navigationbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 4px;
+        }
+        QCalendarWidget QToolButton {
+            color: #0f172a;
+            background: transparent;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 4px 8px;
+        }
+        QCalendarWidget QToolButton:hover {
+            background-color: #e0f2fe;
+        }
+        QCalendarWidget QToolButton::menu-indicator {
+            image: none;
+            width: 0px;
+        }
+        QCalendarWidget QSpinBox {
+            background-color: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            selection-background-color: #007cc3;
+        }
+        QCalendarWidget QAbstractItemView {
+            background-color: #ffffff;
+            color: #0f172a;
+            font-size: 13px;
+            outline: none;
+            selection-background-color: #007cc3;
+            selection-color: #ffffff;
+        }
+        QCalendarWidget QAbstractItemView:disabled {
+            color: #cbd5e1;
+        }
+
         /* ---------- Workout-bouwer ---------- */
         QLineEdit[titleEdit="true"] {
             font-size: 26px;
@@ -582,6 +631,28 @@ QComboBox* GarminUiHelper::makeComboBox(const QStringList& items, int minWidth) 
     cb->setMinimumWidth(minWidth);
     cb->setCursor(Qt::PointingHandCursor);
     return cb;
+}
+
+QDateEdit* GarminUiHelper::makeDateEdit(const QDate& date) {
+    auto* edit = new QDateEdit(date);
+    edit->setCalendarPopup(true);
+    edit->setDisplayFormat("dd/MM/yyyy");
+    edit->setMinimumHeight(36);
+    edit->setCursor(Qt::PointingHandCursor);
+
+    QCalendarWidget* calendar = edit->calendarWidget();
+    calendar->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
+    calendar->setFirstDayOfWeek(Qt::Monday);
+    // Weekend niet in fel rood: de kleur van dagen zit niet in de stylesheet maar in QTextCharFormat.
+    QTextCharFormat weekend;
+    weekend.setForeground(QColor("#475569"));
+    calendar->setWeekdayTextFormat(Qt::Saturday, weekend);
+    calendar->setWeekdayTextFormat(Qt::Sunday, weekend);
+    QTextCharFormat header;
+    header.setForeground(QColor("#64748b"));
+    header.setFontWeight(QFont::DemiBold);
+    calendar->setHeaderTextFormat(header);
+    return edit;
 }
 
 QListWidget* GarminUiHelper::makeListWidget(int minHeight) {

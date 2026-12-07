@@ -5,6 +5,8 @@
 
 class QAbstractSpinBox;
 class QComboBox;
+class QDate;
+class QDateEdit;
 class QDoubleSpinBox;
 class QFrame;
 class QLabel;
@@ -45,6 +47,7 @@ public:
     static QLineEdit* makeLineEdit(const QString& placeholder, int minWidth = 140);
     static QComboBox* makeComboBox(const QStringList& items, int minWidth = 145);
     static QListWidget* makeListWidget(int minHeight = 160);
+    static QDateEdit* makeDateEdit(const QDate& date);
     static QSpinBox* makeSpinBox(int minVal, int maxVal, int value,
                                  const QString& suffix = {}, int minWidth = 100);
     static QDoubleSpinBox* makeDoubleSpinBox(double minVal, double maxVal, double value,
