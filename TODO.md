@@ -13,6 +13,10 @@
   - `Workout`, `IntervalWorkout`, `LsdWorkout` en `ReadinessEngine` worden nu echt gebruikt in de back-to-back check op `TodayTab` (via `WorkoutLibrary`).
   - OOP-opkuis: alle klassen in namespace `endurancehub`, code uit `garmincards.h`, `sleepdialog.h` en `sleepStorage.h` naar hun `.cpp`, `RaceSimulatorEngine` los van de UI in `src/engines`.
 
+- [x] **Workout-bouwer vernieuwd in Garmin-stijl**
+  - Overzicht "Mijn workouts", verplichte naam + datum ("dd/MM Naam"), stapkaarten met gekleurde streep, bewerken in de kaart zelf, herhalingsblokken met meerdere stappen, volgorde slepen, profielbalk met hoogte volgens zone.
+  - Nieuw model `WorkoutPlan` (los van de UI) dat omzet naar `IntervalWorkout`/`LsdWorkout`; afstand → tijd via het drempeltempo uit de Zones-tab (signal/slot).
+
 ### Data & Synchronisatie
 - [ ] **Slaapscores van vorige dagen behouden/inladen na sync**
   - Zorgen dat na synchronisatie niet alleen vandaag, maar ook de slaapscores van voorgaande dagen netjes meegenomen en zichtbaar zijn.
@@ -24,8 +28,6 @@
   - Verkennen hoe Garmin API-toegang/authenticatie voor eigen accountdata werkt en of `BodyBattery` direct uit Garmin kan worden ingelezen.
 
 ### Workouts & UI-afwerking
-- [ ] **Workouts mooier/beter maken, persistent opslaan (File-I/O) & koppelen aan `TodayTab`**
-  - De workouts-weergave en -flow verfijnen en mooier maken, workouts opslaan in een bestand, tonen in `WorkoutBuilderTab` en kiesbaar maken in de Back-to-Back Evaluatie op `TodayTab`.
 - [ ] **Minder AI-gevoel / code & UI natuurlijker en strakker maken**
   - Teksten, opmaak en structuur opschonen zodat de applicatie en codebase minder "AI-gegenereerd" aanvoelen en volledig eigen ogen.
 - [ ] **Alle opmaak naar de centrale stylesheet (`GarminUiHelper::appStyleSheet()`)** *(na woensdag, eigen branch)*
@@ -33,7 +35,21 @@
   - Kleuren/lettergroottes verhuizen naar de stylesheet; in de tabs enkel `setObjectName(...)` of `setProperty(...)` zetten, zodat tabbestanden alleen layout + logica bevatten.
   - Navigatieknoppen in `MainWindow` via `:checked` in de stylesheet stylen i.p.v. twee stijlen in `updateNavStyles()`.
   - Stylesheet maar één keer toepassen: nu gebeurt dat zowel in `main.cpp` als in `MainWindow::applyGlobalStylesheet()`.
+  - Pijltjes van keuzelijsten en datumvelden tonen een balkje (▬) i.p.v. een driehoek: de CSS-driehoek-truc werkt niet in Qt → klein SVG-pijltje via een `.qrc`-resource.
+  - Op/neer-knoppen van spinboxen zien er rommelig uit (half zichtbare knoppen rechts).
+  - Workout-bouwer is al volledig via de centrale stylesheet (geen `setStyleSheet` meer in die tab).
+
+- [ ] **Bug-ticket: workouts echt opslaan (`WorkoutStorage`)** *(na de nieuwe workout-UI)*
+  - Issue aanmaken op GitHub: "Sla workout op bewaart niets: na herstart is de workout weg".
+  - Branch `fix/issue-<nr>-workouts-opslaan`, workouts opslaan in `data/workouts.txt`, commit met "Fixes #<nr>", pull request + merge.
+  - Vermelden in `README.md` (vereiste "solve bug ticket").
+- [ ] **Start-tab: twee opgeslagen workouts vergelijken** *(na het bug-ticket)*
+  - Keuzelijsten "Eerste workout" en "Tweede workout" met opgeslagen workouts als "dd/MM Naam" + "Sessie van vandaag".
+  - Bouwer stuurt `workoutsChanged()`-signaal zodat de Start-tab meteen ververst.
 
 ### Documentatie, OOP & Projectvereisten
+- [ ] **Voorbeelddata & werkt op een schone laptop** *(eindcontrole)*
+  - 3 voorbeeldworkouts in `data/workouts.txt` en nakijken of alle tabs iets tonen na een verse `git clone`.
+  - Volledige build volgens `README.md` testen op een andere pc (zonder bestaande `data/`- of AppData-bestanden).
 - [ ] **Unit tests, `README.md`-bouwinstructies & eindcontrole**
   - Unit tests schrijven, het bouwen documenteren en alle vereisten (inclusief meaningful usage of a GUI) controleren.

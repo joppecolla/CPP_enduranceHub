@@ -183,6 +183,27 @@ classDiagram
     }
     class SleepEntry
 
+    class WorkoutPlan {
+        -QString name_
+        -QDate date_
+        -vector~PlanBlock~ blocks_
+        +displayName() QString
+        +estimatedMinutes(const ZoneCalculator&) double
+        +toWorkout(const ZoneCalculator&) unique_ptr~Workout~
+    }
+    class PlanBlock {
+        +bool isRepeat
+        +int repeatCount
+        +vector~PlanStep~ steps
+    }
+    class PlanStep {
+        +StepKind kind
+        +DurationKind durationKind
+        +double durationValue
+        +TargetKind targetKind
+        +int targetZone
+    }
+
     class WorkoutStorage:::planned {
         +save(path, workouts)$
         +load(path)$ vector~unique_ptr~Workout~~
@@ -218,7 +239,11 @@ classDiagram
     HardwareSyncStorage ..> SyncedWellness
     SleepStorage ..> SleepEntry
 
-    WorkoutStorage ..> Workout
+    WorkoutPlan *-- PlanBlock : composition
+    PlanBlock *-- PlanStep : composition
+    WorkoutPlan ..> Workout : toWorkout()
+    WorkoutPlan ..> ZoneCalculator : distance to time
+    WorkoutStorage ..> WorkoutPlan
 
     classDef planned fill:#f5f5f5,stroke:#999,color:#666
 ```
@@ -245,10 +270,18 @@ classDiagram
         -onSyncWellnessFromIntervals()
     }
     class WorkoutBuilderTab {
-        -vector~GarminStep~ steps_
+        -vector~WorkoutPlan~ workouts_
+        -WorkoutPlan draft_
+        -ZoneCalculator zones_
+        +setThresholdPace(double) slot
         -saveWorkout()
+        -enterReorderMode()
     }
-    class WorkoutBarWidget
+    class WorkoutProfileWidget {
+        +setSegments(segments)
+        +colorFor(StepKind)$ QColor
+        #paintEvent(QPaintEvent*)
+    }
     class ZonesTab {
         -ZoneCalculator calculator_
         +thresholdPaceChanged(double) signal
@@ -320,7 +353,7 @@ classDiagram
     QWidget <|-- RouteMapWidget
     QWidget <|-- WeeklySleepChart
     QWidget <|-- BuildWeatherChartWidget
-    QWidget <|-- WorkoutBarWidget
+    QWidget <|-- WorkoutProfileWidget
     QFrame <|-- SlaapscoreCard
     QFrame <|-- BodyBatteryCard
     QDialog <|-- SleepDialog
@@ -339,7 +372,8 @@ classDiagram
     TodayTab *-- BodyBatteryCard
     TodayTab ..> SleepDialog
     SlaapscoreCard *-- WeeklySleepChart
-    WorkoutBuilderTab *-- WorkoutBarWidget
+    WorkoutBuilderTab *-- WorkoutProfileWidget
+    ZonesTab ..> WorkoutBuilderTab : thresholdPaceChanged
     BuildWeatherTab *-- BuildWeatherChartWidget
     RoutesJournalTab *-- RouteMapWidget
     RoutesJournalTab *-- JournalEntry
@@ -354,4 +388,5 @@ classDiagram
 **How the UI uses the models:** `TodayTab` uses `ReadinessEngine` and `WorkoutLibrary`; `ZonesTab` owns a
 `ZoneCalculator`; `RaceSimulatorTab` uses `RaceSimulatorEngine`; `GearPrTab` owns `Repository<RunningShoe>` and
 `Repository<PersonalRecord>`; `BuildWeatherTab` uses `BuildWeatherEngine` and `BuildWeatherStorage`;
+`WorkoutBuilderTab` keeps `WorkoutPlan` objects;
 `HardwareSyncTab` and `RoutesJournalTab` use `HardwareSyncStorage`; `TodayTab` and `SlaapscoreCard` use `SleepStorage`.
