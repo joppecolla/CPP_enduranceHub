@@ -123,8 +123,36 @@ WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
     mainLay->addWidget(pages_);
     GarminUiHelper::setupScrollableTab(this, mainLay);
 
-    refreshWorkoutTable();
+    loadWorkouts();
     showWorkoutList();
+}
+
+// ---------- Opslag (issue #2) ----------
+
+void WorkoutBuilderTab::loadWorkouts() {
+    try {
+        workouts_ = storage_.load();
+        sortWorkouts();
+    } catch (const WorkoutStorageException& e) {
+        workouts_.clear();
+        showStatus(listStatusLabel_, QString::fromStdString(e.what()), true);
+    }
+}
+
+bool WorkoutBuilderTab::persistWorkouts() {
+    try {
+        storage_.save(workouts_);
+        return true;
+    } catch (const WorkoutStorageException& e) {
+        showStatus(listStatusLabel_, QString::fromStdString(e.what()), true);
+        return false;
+    }
+}
+
+void WorkoutBuilderTab::sortWorkouts() {
+    // Nieuwste datum bovenaan, zoals in Garmin Connect
+    std::stable_sort(workouts_.begin(), workouts_.end(),
+                     [](const WorkoutPlan& a, const WorkoutPlan& b) { return a.date() > b.date(); });
 }
 
 void WorkoutBuilderTab::setThresholdPace(double secPerKm) {
@@ -386,6 +414,7 @@ void WorkoutBuilderTab::duplicateWorkout(int index) {
     WorkoutPlan copy = workouts_[static_cast<std::size_t>(index)];
     copy.setName(copy.name() + " (kopie)");
     workouts_.insert(workouts_.begin() + index + 1, copy);
+    persistWorkouts();
     refreshWorkoutTable();
 }
 
@@ -394,7 +423,7 @@ void WorkoutBuilderTab::deleteWorkout(int index) {
     const QString name = workouts_[static_cast<std::size_t>(index)].displayName();
     workouts_.erase(workouts_.begin() + index);
     refreshWorkoutTable();
-    showStatus(listStatusLabel_, QString("Workout \"%1\" verwijderd.").arg(name));
+    if (persistWorkouts()) showStatus(listStatusLabel_, QString("Workout \"%1\" verwijderd.").arg(name));
 }
 
 // ---------- Editor ----------
@@ -421,12 +450,12 @@ void WorkoutBuilderTab::saveWorkout() {
     } else {
         workouts_.push_back(draft_);
     }
-    // Nieuwste datum bovenaan, zoals in Garmin Connect
-    std::stable_sort(workouts_.begin(), workouts_.end(),
-                     [](const WorkoutPlan& a, const WorkoutPlan& b) { return a.date() > b.date(); });
+    sortWorkouts();
 
     showWorkoutList();
-    showStatus(listStatusLabel_, QString("Workout \"%1\" opgeslagen.").arg(draft_.displayName()));
+    if (persistWorkouts()) {
+        showStatus(listStatusLabel_, QString("Workout \"%1\" opgeslagen.").arg(draft_.displayName()));
+    }
 }
 
 void WorkoutBuilderTab::cancelWorkoutEdits() {
