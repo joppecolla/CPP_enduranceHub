@@ -1,142 +1,94 @@
 #include "ui/WorkoutBuilderTab.h"
 
 #include <QComboBox>
+#include <QDateEdit>
 #include <QDoubleSpinBox>
 #include <QEvent>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
 #include <QPainter>
+#include <QPixmap>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QStyle>
+#include <QTableWidget>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
-#include <vector>
 
 #include "ui/GarminUiHelper.h"
+#include "ui/workoutprofilewidget.h"
 
 namespace endurancehub {
 
-class WorkoutBarWidget : public QWidget {
-public:
-    struct Segment {
-        QString label;
-        double minutes;
-        QColor color;
-        int index;
-    };
-
-    explicit WorkoutBarWidget(QWidget* parent = nullptr) : QWidget(parent), selectedIndex_(0) {
-        setFixedHeight(34);
-    }
-
-    void setSegments(const std::vector<Segment>& segs, int selectedIdx) {
-        segments_ = segs;
-        selectedIndex_ = selectedIdx;
-        update();
-    }
-
-protected:
-    void paintEvent(QPaintEvent* /*event*/) override {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing, true);
-
-        if (segments_.empty()) {
-            p.setPen(Qt::NoPen);
-            p.setBrush(QColor("#e2e8f0"));
-            p.drawRoundedRect(rect(), 6, 6);
-            return;
-        }
-
-        double total = 0.0;
-        for (const auto& s : segments_) {
-            total += qMax(2.0, s.minutes);
-        }
-
-        const double gap = 5.0;
-        const double totalGaps = gap * static_cast<double>(segments_.size() - 1);
-        const double availW = qMax(12.0, static_cast<double>(width()) - totalGaps);
-
-        double x = 0.0;
-        for (const auto& s : segments_) {
-            const double w = (qMax(2.0, s.minutes) / total) * availW;
-            QRectF r(x, 0.0, w, static_cast<double>(height()));
-            p.setPen(Qt::NoPen);
-            p.setBrush(s.color);
-            p.drawRoundedRect(r, 5, 5);
-
-            if (s.index == selectedIndex_) {
-                p.setPen(QPen(QColor("#0f172a"), 2.0));
-                p.setBrush(Qt::NoBrush);
-                p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 5, 5);
-            }
-
-            if (w >= 44.0) {
-                p.setPen(Qt::white);
-                QFont f = font();
-                f.setPointSize(8);
-                f.setBold(true);
-                p.setFont(f);
-                p.drawText(r, Qt::AlignCenter, QString::number(qRound(s.minutes)) + "m");
-            }
-            x += w + gap;
-        }
-    }
-
-private:
-    std::vector<Segment> segments_;
-    int selectedIndex_;
-};
-
 namespace {
 
-QString colorForStepType(const QString& stepType, bool isRepeat) {
-    if (isRepeat) return "#2563eb";
-    if (stepType == "Warm-up") return "#dc2626";
-    if (stepType == "Cooldown") return "#16a34a";
-    if (stepType == "Herstel") return "#64748b";
-    return "#007cc3";
+// Standaard drempeltempo, gelijk aan de startwaarde (4:30 /km) in de Zones-tab.
+constexpr double kDefaultThresholdSecPerKm = 270.0;
+
+QLabel* makeLabel(const QString& text, const char* property) {
+    auto* label = new QLabel(text);
+    label->setProperty(property, true);
+    return label;
 }
 
-QString formatDurationText(const WorkoutBuilderTab::GarminStep& st) {
-    if (st.durationMode == WorkoutBuilderTab::DurationMode::LapButton) {
-        return "Druk op de knop Lap";
+QString stripeName(StepKind kind) {
+    switch (kind) {
+        case StepKind::Warmup: return "warmup";
+        case StepKind::Recovery: return "recovery";
+        case StepKind::Rest: return "rest";
+        case StepKind::Cooldown: return "cooldown";
+        case StepKind::Run:
+        default: return "run";
     }
-    if (st.durationMode == WorkoutBuilderTab::DurationMode::TimeMinutes) {
-        const int totalSec = static_cast<int>(std::llround(st.durationValue * 60.0));
-        return QString("%1:%2").arg(totalSec / 60).arg(totalSec % 60, 2, 10, QChar('0'));
-    }
-    return QString::number(st.durationValue, 'f', 2) + " km";
 }
 
-QString formatTargetText(const WorkoutBuilderTab::GarminStep& st) {
-    if (st.targetMode == WorkoutBuilderTab::TargetMode::HeartRateZone) {
-        return QString("Hartslagzone %1").arg(st.targetValue);
-    }
-    if (st.targetMode == WorkoutBuilderTab::TargetMode::PaceZone) {
-        return QString("Tempozone %1").arg(st.targetValue);
-    }
-    return "Geen intensiteitsdoel";
+// 6.5 -> "6:30", 75 -> "1:15:00"
+QString formatMinutes(double minutes) {
+    const int totalSec = static_cast<int>(std::lround(minutes * 60.0));
+    const int h = totalSec / 3600;
+    const int m = (totalSec % 3600) / 60;
+    const int s = totalSec % 60;
+    if (h > 0) return QString("%1:%2:%3").arg(h).arg(m, 2, 10, QChar('0')).arg(s, 2, 10, QChar('0'));
+    return QString("%1:%2").arg(m).arg(s, 2, 10, QChar('0'));
 }
 
-double estimatedMinutesForStep(const WorkoutBuilderTab::GarminStep& st) {
-    double baseMins = 6.0;
-    if (st.durationMode == WorkoutBuilderTab::DurationMode::TimeMinutes) {
-        baseMins = std::max(1.0, st.durationValue);
-    } else if (st.durationMode == WorkoutBuilderTab::DurationMode::DistanceKm) {
-        baseMins = std::max(1.0, st.durationValue * 5.0);
-    } else {
-        baseMins = (st.stepType == "Warm-up" || st.stepType == "Cooldown") ? 10.0 : 6.0;
+QString durationText(const PlanStep& step) {
+    switch (step.durationKind) {
+        case DurationKind::Time: return formatMinutes(step.durationValue);
+        case DurationKind::Distance: return QString::number(step.durationValue, 'f', 2) + " km";
+        case DurationKind::LapButton:
+        default: return "Druk op de knop Lap";
     }
-    return baseMins * static_cast<double>(std::max(1, st.repeatCount));
+}
+
+QString shortStepText(const PlanStep& step) {
+    return QString("%1 %2").arg(WorkoutPlan::kindLabel(step.kind), durationText(step));
+}
+
+// Een waarde met een klein bijschrift eronder, zoals "1.00 km / Totale afstand".
+QWidget* makeValueColumn(const QString& value, const QString& caption) {
+    auto* col = new QWidget;
+    auto* lay = new QVBoxLayout(col);
+    lay->setContentsMargins(0, 0, 0, 0);
+    lay->setSpacing(2);
+    lay->addWidget(makeLabel(value, "stepValue"));
+    lay->addWidget(makeLabel(caption, "stepCaption"));
+    return col;
 }
 
 void clearLayout(QLayout* layout) {
     while (QLayoutItem* item = layout->takeAt(0)) {
         if (QWidget* w = item->widget()) {
+            w->hide(); // meteen onzichtbaar, verwijderen gebeurt zodra Qt terug in de event loop is
             w->deleteLater();
         } else if (QLayout* child = item->layout()) {
             clearLayout(child);
@@ -145,440 +97,754 @@ void clearLayout(QLayout* layout) {
     }
 }
 
+void repolish(QWidget* widget) {
+    widget->style()->unpolish(widget);
+    widget->style()->polish(widget);
+}
+
+QPixmap stripeIcon(StepKind kind) {
+    QPixmap pix(6, 28);
+    pix.fill(WorkoutProfileWidget::colorFor(kind));
+    return pix;
+}
+
 } // namespace
 
 WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
     : QWidget(parent),
-    workoutTitleEdit_(new QLineEdit("Hardloop-workout (2)")),
-    cancelWorkoutBtn_(GarminUiHelper::makeSecondaryButton("Annuleer")),
-    saveWorkoutBtn_(GarminUiHelper::makeSecondaryButton("Sla workout op")),
-    statusBanner_(new QLabel),
-    summaryLabel_(new QLabel),
-    workoutBar_(new WorkoutBarWidget),
-    mainModeStack_(new QStackedWidget),
-    stepsListLayout_(new QVBoxLayout),
-    stepEditorBox_(new QFrame),
-    editingHeaderLabel_(GarminUiHelper::makeSectionLabel("Stap wordt bewerkt...")),
-    editorStepType_(GarminUiHelper::makeComboBox(
-        {"Warm-up", "Hardlopen", "Herstel", "Duurloop", "Cooldown"}, 240)),
-    editorNotes_(new QLineEdit),
-    editorDurationMode_(GarminUiHelper::makeComboBox(
-        {"Druk op de knop Lap", "Tijd (minuten)", "Afstand (km)"}, 240)),
-    editorDurationValue_(GarminUiHelper::makeDoubleSpinBox(0.25, 300.0, 10.0, 2, 1.0, "", 160)),
-    editorDurationValueLabel_(GarminUiHelper::makeSectionLabel("Waarde")),
-    editorTargetMode_(GarminUiHelper::makeComboBox(
-        {"Geen doel", "Hartslagzone", "Tempozone"}, 240)),
-    editorTargetValue_(GarminUiHelper::makeSpinBox(1, 5, 2, "", 140)),
-    editorTargetValueLabel_(GarminUiHelper::makeSectionLabel("Zone")),
-    editorOkBtn_(GarminUiHelper::makeSecondaryButton("OK")),
-    addStepBtn_(GarminUiHelper::makeSecondaryButton("+ Voeg stap toe")),
-    addRepeatBtn_(GarminUiHelper::makeSecondaryButton("+ Voeg herhaling toe")),
-    reorderBtn_(GarminUiHelper::makeSecondaryButton("Wijzig volgorde")),
-    workoutNotesEdit_(new QLineEdit),
-    reorderListLayout_(new QVBoxLayout),
-    reorderCancelBtn_(GarminUiHelper::makeSecondaryButton("Annuleer")),
-    reorderOkBtn_(GarminUiHelper::makeSecondaryButton("OK")),
-    selectedStepIndex_(0) {
-    steps_ = {
-        {"Warm-up", "", DurationMode::LapButton, 10.0, TargetMode::NoTarget, 1, 1, false, "#dc2626"},
-        {"Hardlopen", "", DurationMode::DistanceKm, 1.0, TargetMode::NoTarget, 2, 1, false, "#007cc3"},
-        {"Hardlopen", "Herhalingsblok", DurationMode::DistanceKm, 1.0, TargetMode::HeartRateZone, 4, 2, true, "#2563eb"},
-        {"Cooldown", "", DurationMode::LapButton, 8.0, TargetMode::NoTarget, 1, 1, false, "#16a34a"}
-    };
-    savedSnapshot_ = steps_;
-
-    statusBanner_->hide();
-    summaryLabel_->setProperty("mutedText", true);
-    workoutNotesEdit_->setPlaceholderText("Voeg workoutnotities toe...");
-    workoutNotesEdit_->setMinimumHeight(72);
-    editorNotes_->setPlaceholderText("Voeg stapnotities toe");
-
-    // Stap-editor opbouw
-    auto* editorLayout = new QVBoxLayout(stepEditorBox_);
-    editorLayout->setContentsMargins(16, 14, 16, 16);
-    editorLayout->setSpacing(12);
-    editorLayout->addWidget(editingHeaderLabel_);
-    editorLayout->addWidget(GarminUiHelper::makeSectionLabel("Stapinfo"));
-
-    auto* stapInfoRow = new QHBoxLayout;
-    stapInfoRow->setSpacing(14);
-    auto* leftStapInfo = new QVBoxLayout;
-    leftStapInfo->addWidget(GarminUiHelper::makeSectionLabel("Staptype"));
-    leftStapInfo->addWidget(editorStepType_);
-    auto* rightStapInfo = new QVBoxLayout;
-    rightStapInfo->addWidget(GarminUiHelper::makeSectionLabel("Opmerkingen"));
-    rightStapInfo->addWidget(editorNotes_);
-    stapInfoRow->addLayout(leftStapInfo, 1);
-    stapInfoRow->addLayout(rightStapInfo, 1);
-    editorLayout->addLayout(stapInfoRow);
-
-    editorLayout->addWidget(GarminUiHelper::makeSectionLabel("Duur"));
-    auto* duurRow = new QHBoxLayout;
-    duurRow->setSpacing(14);
-    auto* duurTypeCol = new QVBoxLayout;
-    duurTypeCol->addWidget(GarminUiHelper::makeSectionLabel("Type"));
-    duurTypeCol->addWidget(editorDurationMode_);
-    auto* duurValCol = new QVBoxLayout;
-    duurValCol->addWidget(editorDurationValueLabel_);
-    duurValCol->addWidget(editorDurationValue_);
-    duurRow->addLayout(duurTypeCol);
-    duurRow->addLayout(duurValCol);
-    duurRow->addStretch();
-    editorLayout->addLayout(duurRow);
-
-    editorLayout->addWidget(GarminUiHelper::makeSectionLabel("Intensiteitsdoel"));
-    auto* doelRow = new QHBoxLayout;
-    doelRow->setSpacing(14);
-    auto* doelTypeCol = new QVBoxLayout;
-    doelTypeCol->addWidget(GarminUiHelper::makeSectionLabel("Type"));
-    doelTypeCol->addWidget(editorTargetMode_);
-    auto* doelValCol = new QVBoxLayout;
-    doelValCol->addWidget(editorTargetValueLabel_);
-    doelValCol->addWidget(editorTargetValue_);
-    doelRow->addLayout(doelTypeCol);
-    doelRow->addLayout(doelValCol);
-    doelRow->addStretch();
-    editorLayout->addLayout(doelRow);
-
-    auto* okRow = new QHBoxLayout;
-    okRow->addStretch();
-    okRow->addWidget(editorOkBtn_);
-    editorLayout->addLayout(okRow);
-
-    // Page 0: Workout-builder + acties
-    auto* builderPage = new QWidget;
-    auto* builderSplit = new QHBoxLayout(builderPage);
-    builderSplit->setContentsMargins(0, 0, 0, 0);
-    builderSplit->setSpacing(18);
-
-    auto* leftCol = new QVBoxLayout;
-    leftCol->setSpacing(10);
-    leftCol->addWidget(workoutBar_);
-    stepsListLayout_->setSpacing(10);
-    leftCol->addLayout(stepsListLayout_);
-    leftCol->addStretch();
-
-    auto* rightLay = new QVBoxLayout;
-    rightLay->setSpacing(10);
-    rightLay->addWidget(addStepBtn_);
-    rightLay->addWidget(addRepeatBtn_);
-    rightLay->addWidget(reorderBtn_);
-    rightLay->addWidget(GarminUiHelper::makeSectionLabel("Opmerkingen"));
-    rightLay->addWidget(workoutNotesEdit_);
-    auto* garminHint = new QLabel(
-        "Klik op een stapkaart om deze open te klappen, of gebruik 'Wijzig volgorde'.");
-    garminHint->setWordWrap(true);
-    garminHint->setProperty("mutedText", true);
-    rightLay->addWidget(garminHint);
-    QFrame* rightPanel = GarminUiHelper::makeCard("Acties", rightLay);
-    rightPanel->setMaximumWidth(270);
-    rightPanel->setMinimumWidth(230);
-
-    builderSplit->addLayout(leftCol, 3);
-    builderSplit->addWidget(rightPanel, 1);
-
-    // Page 1: Workoutvolgorde wijzigen
-    auto* reorderPage = new QWidget;
-    auto* reorderMain = new QVBoxLayout(reorderPage);
-    reorderMain->setContentsMargins(0, 0, 0, 0);
-    reorderMain->setSpacing(12);
-
-    auto* reorderTop = new QHBoxLayout;
-    reorderTop->addWidget(GarminUiHelper::makeSectionLabel("Workoutvolgorde wijzigen"));
-    reorderTop->addStretch();
-    reorderTop->addWidget(reorderCancelBtn_);
-    reorderTop->addWidget(reorderOkBtn_);
-
-    reorderListLayout_->setSpacing(10);
-    reorderMain->addLayout(reorderTop);
-    reorderMain->addLayout(reorderListLayout_);
-    reorderMain->addStretch();
-
-    mainModeStack_->addWidget(builderPage);
-    mainModeStack_->addWidget(reorderPage);
-
-    auto* cardLayout = new QVBoxLayout;
-    cardLayout->setSpacing(12);
-    auto* headerRow = new QHBoxLayout;
-    headerRow->setSpacing(12);
-    auto* titleCol = new QVBoxLayout;
-    titleCol->setSpacing(2);
-    titleCol->addWidget(workoutTitleEdit_);
-    titleCol->addWidget(summaryLabel_);
-    headerRow->addLayout(titleCol, 1);
-    headerRow->addWidget(cancelWorkoutBtn_);
-    headerRow->addWidget(saveWorkoutBtn_);
-
-    cardLayout->addLayout(headerRow);
-    cardLayout->addWidget(statusBanner_);
-    cardLayout->addWidget(mainModeStack_);
-    QFrame* mainCard = GarminUiHelper::makeCard("Workout builder", cardLayout);
+      zones_(kDefaultThresholdSecPerKm),
+      pages_(new QStackedWidget) {
+    pages_->addWidget(buildListPage());
+    pages_->addWidget(buildEditorPage());
+    pages_->addWidget(buildReorderPage());
 
     auto* mainLay = new QVBoxLayout;
-    mainLay->setContentsMargins(18, 18, 18, 22);
-    mainLay->addWidget(mainCard);
-    mainLay->addStretch();
-
+    mainLay->setContentsMargins(28, 22, 28, 28);
+    mainLay->addWidget(pages_);
     GarminUiHelper::setupScrollableTab(this, mainLay);
 
-    connect(cancelWorkoutBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::cancelWorkoutEdits);
-    connect(saveWorkoutBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::saveWorkout);
-    connect(addStepBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::addNewStep);
-    connect(addRepeatBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::addRepeatGroup);
-    connect(reorderBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::enterReorderMode);
-    connect(reorderCancelBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::cancelReorderMode);
-    connect(reorderOkBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::confirmReorderMode);
-    connect(editorOkBtn_, &QPushButton::clicked, this, &WorkoutBuilderTab::applyStepEditorOk);
+    refreshWorkoutTable();
+    showWorkoutList();
+}
 
-    connect(editorDurationMode_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int idx) {
-        editorDurationValue_->setVisible(idx != 0);
-        editorDurationValueLabel_->setVisible(idx != 0);
-        editorDurationValueLabel_->setText(idx == 1 ? "Duur (minuten)" : "Afstand (km)");
+void WorkoutBuilderTab::setThresholdPace(double secPerKm) {
+    zones_.setThresholdPace(secPerKm);
+    refreshWorkoutTable();
+    if (pages_->currentIndex() == EditorPage) rebuildSteps();
+}
+
+// ---------- Pagina's opbouwen ----------
+
+QWidget* WorkoutBuilderTab::buildListPage() {
+    auto* page = new QWidget;
+    auto* lay = new QVBoxLayout(page);
+    lay->setContentsMargins(0, 0, 0, 0);
+    lay->setSpacing(16);
+
+    auto* header = new QHBoxLayout;
+    header->addWidget(makeLabel("Workouts", "pageTitle"));
+    header->addStretch();
+    auto* newBtn = GarminUiHelper::makePrimaryButton("Maak een workout");
+    header->addWidget(newBtn);
+    lay->addLayout(header);
+
+    listStatusLabel_ = new QLabel;
+    listStatusLabel_->setMargin(6);
+    listStatusLabel_->hide();
+    lay->addWidget(listStatusLabel_);
+
+    workoutTable_ = new QTableWidget(0, 5);
+    workoutTable_->setObjectName("workoutTable");
+    workoutTable_->setHorizontalHeaderLabels({"Naam", "Type", "Geschatte duur", "Stappen", ""});
+    workoutTable_->verticalHeader()->hide();
+    workoutTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    workoutTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    workoutTable_->setSelectionMode(QAbstractItemView::SingleSelection);
+    workoutTable_->setShowGrid(false);
+    workoutTable_->setFocusPolicy(Qt::NoFocus);
+    workoutTable_->setCursor(Qt::PointingHandCursor);
+    workoutTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    for (int c = 1; c < 5; ++c) workoutTable_->horizontalHeader()->setSectionResizeMode(c, QHeaderView::ResizeToContents);
+    workoutTable_->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    workoutTable_->verticalHeader()->setDefaultSectionSize(52);
+    workoutTable_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    lay->addWidget(workoutTable_);
+
+    emptyListLabel_ = makeLabel("Nog geen workouts. Klik op \"Maak een workout\" om te beginnen.", "mutedText");
+    emptyListLabel_->setAlignment(Qt::AlignCenter);
+    lay->addWidget(emptyListLabel_);
+    lay->addStretch();
+
+    connect(newBtn, &QPushButton::clicked, this, &WorkoutBuilderTab::createNewWorkout);
+    connect(workoutTable_, &QTableWidget::cellClicked, this, [this](int row, int column) {
+        if (column != 4) openWorkout(row);
     });
-    connect(editorTargetMode_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int idx) {
-        editorTargetValue_->setVisible(idx != 0);
-        editorTargetValueLabel_->setVisible(idx != 0);
+    return page;
+}
+
+QWidget* WorkoutBuilderTab::buildEditorPage() {
+    auto* page = new QWidget;
+    auto* lay = new QVBoxLayout(page);
+    lay->setContentsMargins(0, 0, 0, 0);
+    lay->setSpacing(10);
+
+    auto* backBtn = new QPushButton("‹  Workouts");
+    backBtn->setProperty("btnRole", "link");
+    backBtn->setCursor(Qt::PointingHandCursor);
+    lay->addWidget(backBtn, 0, Qt::AlignLeft);
+
+    nameEdit_ = new QLineEdit;
+    nameEdit_->setProperty("titleEdit", true);
+    nameEdit_->setPlaceholderText("Naam van de workout (verplicht)");
+    dateEdit_ = new QDateEdit;
+    dateEdit_->setCalendarPopup(true);
+    dateEdit_->setDisplayFormat("dd/MM/yyyy");
+    dateEdit_->setMinimumHeight(36);
+    auto* cancelBtn = GarminUiHelper::makeSecondaryButton("Annuleer");
+    auto* saveBtn = GarminUiHelper::makePrimaryButton("Sla workout op");
+
+    auto* header = new QHBoxLayout;
+    header->setSpacing(12);
+    header->addWidget(nameEdit_, 1);
+    header->addWidget(dateEdit_);
+    header->addSpacing(12);
+    header->addWidget(cancelBtn);
+    header->addWidget(saveBtn);
+    lay->addLayout(header);
+
+    summaryLabel_ = makeLabel("", "mutedText");
+    lay->addWidget(summaryLabel_);
+    editorStatusLabel_ = new QLabel;
+    editorStatusLabel_->setMargin(6);
+    editorStatusLabel_->hide();
+    lay->addWidget(editorStatusLabel_);
+
+    auto* divider = new QFrame;
+    divider->setProperty("divider", true);
+    divider->setFixedHeight(1);
+    lay->addWidget(divider);
+    lay->addSpacing(8);
+
+    // Links: profiel + stappen, rechts: acties en opmerkingen (zoals Garmin Connect)
+    auto* body = new QHBoxLayout;
+    body->setSpacing(28);
+
+    auto* left = new QVBoxLayout;
+    left->setSpacing(12);
+    profile_ = new WorkoutProfileWidget;
+    left->addWidget(profile_);
+    stepsLayout_ = new QVBoxLayout;
+    stepsLayout_->setSpacing(10);
+    left->addLayout(stepsLayout_);
+    left->addStretch();
+
+    auto* right = new QVBoxLayout;
+    right->setSpacing(10);
+    auto* addStepBtn = GarminUiHelper::makePrimaryButton("+  Voeg stap toe");
+    auto* addRepeatBtn = GarminUiHelper::makePrimaryButton("↻  Voeg herhaling toe");
+    auto* reorderBtn = new QPushButton("Wijzig volgorde");
+    reorderBtn->setProperty("btnRole", "link");
+    reorderBtn->setCursor(Qt::PointingHandCursor);
+    notesEdit_ = new QPlainTextEdit;
+    notesEdit_->setPlaceholderText("Voeg notities toe");
+    notesEdit_->setFixedHeight(96);
+
+    right->addWidget(addStepBtn, 0, Qt::AlignLeft);
+    right->addWidget(addRepeatBtn, 0, Qt::AlignLeft);
+    right->addSpacing(14);
+    right->addWidget(reorderBtn, 0, Qt::AlignLeft);
+    right->addSpacing(14);
+    right->addWidget(makeLabel("Opmerkingen", "sectionTitle"));
+    right->addWidget(notesEdit_);
+    right->addStretch();
+
+    auto* rightPanel = new QWidget;
+    rightPanel->setLayout(right);
+    rightPanel->setFixedWidth(280);
+
+    body->addLayout(left, 1);
+    body->addWidget(rightPanel, 0, Qt::AlignTop);
+    lay->addLayout(body);
+
+    connect(backBtn, &QPushButton::clicked, this, &WorkoutBuilderTab::cancelWorkoutEdits);
+    connect(cancelBtn, &QPushButton::clicked, this, &WorkoutBuilderTab::cancelWorkoutEdits);
+    connect(saveBtn, &QPushButton::clicked, this, &WorkoutBuilderTab::saveWorkout);
+    connect(addStepBtn, &QPushButton::clicked, this, &WorkoutBuilderTab::addStep);
+    connect(addRepeatBtn, &QPushButton::clicked, this, &WorkoutBuilderTab::addRepeat);
+    connect(reorderBtn, &QPushButton::clicked, this, &WorkoutBuilderTab::enterReorderMode);
+    connect(nameEdit_, &QLineEdit::textChanged, this, [this]() {
+        if (nameEdit_->property("invalid").toBool()) {
+            nameEdit_->setProperty("invalid", false);
+            repolish(nameEdit_);
+            editorStatusLabel_->hide();
+        }
     });
-
-    rebuildStepCards();
-    updateWorkoutBar();
+    return page;
 }
 
-void WorkoutBuilderTab::selectStep(int index) {
-    if (steps_.empty()) return;
-    selectedStepIndex_ = std::clamp(index, 0, static_cast<int>(steps_.size()) - 1);
-    rebuildStepCards();
-    populateEditorFromStep(selectedStepIndex_);
-    updateWorkoutBar();
+QWidget* WorkoutBuilderTab::buildReorderPage() {
+    auto* page = new QWidget;
+    auto* lay = new QVBoxLayout(page);
+    lay->setContentsMargins(0, 0, 0, 0);
+    lay->setSpacing(14);
+
+    auto* header = new QHBoxLayout;
+    header->addWidget(makeLabel("Workoutvolgorde wijzigen", "pageTitle"));
+    header->addStretch();
+    auto* cancelBtn = GarminUiHelper::makeSecondaryButton("Annuleer");
+    auto* okBtn = GarminUiHelper::makePrimaryButton("OK");
+    header->addWidget(cancelBtn);
+    header->addWidget(okBtn);
+    lay->addLayout(header);
+    lay->addWidget(makeLabel("Sleep de stappen naar de juiste plaats. Een herhaling verplaatst als geheel.", "mutedText"));
+
+    reorderList_ = new QListWidget;
+    reorderList_->setObjectName("reorderList");
+    reorderList_->setDragDropMode(QAbstractItemView::InternalMove);
+    reorderList_->setDefaultDropAction(Qt::MoveAction);
+    reorderList_->setSelectionMode(QAbstractItemView::SingleSelection);
+    reorderList_->setIconSize(QSize(6, 28));
+    reorderList_->setSpacing(4);
+    reorderList_->setMinimumHeight(420);
+    lay->addWidget(reorderList_);
+
+    connect(cancelBtn, &QPushButton::clicked, this, [this]() { pages_->setCurrentIndex(EditorPage); });
+    connect(okBtn, &QPushButton::clicked, this, &WorkoutBuilderTab::confirmReorder);
+    return page;
 }
 
-void WorkoutBuilderTab::populateEditorFromStep(int index) {
-    if (index < 0 || index >= static_cast<int>(steps_.size())) return;
-    const auto& st = steps_[index];
-    editingHeaderLabel_->setText(QString("Stap %1 wordt bewerkt...").arg(index + 1));
+// ---------- Overzicht ----------
 
-    const int typeIdx = editorStepType_->findText(st.stepType);
-    editorStepType_->setCurrentIndex(typeIdx >= 0 ? typeIdx : 1);
-    editorNotes_->setText(st.notes);
+void WorkoutBuilderTab::refreshWorkoutTable() {
+    workoutTable_->setRowCount(static_cast<int>(workouts_.size()));
+    for (int row = 0; row < static_cast<int>(workouts_.size()); ++row) {
+        const WorkoutPlan& plan = workouts_[static_cast<std::size_t>(row)];
+        auto* nameItem = new QTableWidgetItem(plan.displayName());
+        QFont bold = nameItem->font();
+        bold.setWeight(QFont::DemiBold);
+        nameItem->setFont(bold);
+        workoutTable_->setItem(row, 0, nameItem);
+        workoutTable_->setItem(row, 1, new QTableWidgetItem(plan.hasHardSteps() ? "Interval" : "Duurloop"));
+        workoutTable_->setItem(row, 2, new QTableWidgetItem("~" + formatMinutes(plan.estimatedMinutes(zones_))));
+        workoutTable_->setItem(row, 3, new QTableWidgetItem(QString::number(plan.stepCount())));
 
-    const int dMode = static_cast<int>(st.durationMode);
-    editorDurationMode_->setCurrentIndex(dMode);
-    editorDurationValue_->setValue(st.durationValue);
-    editorDurationValue_->setVisible(dMode != 0);
-    editorDurationValueLabel_->setVisible(dMode != 0);
-    editorDurationValueLabel_->setText(dMode == 1 ? "Duur (minuten)" : "Afstand (km)");
-
-    const int tMode = static_cast<int>(st.targetMode);
-    editorTargetMode_->setCurrentIndex(tMode);
-    editorTargetValue_->setValue(st.targetValue);
-    editorTargetValue_->setVisible(tMode != 0);
-    editorTargetValueLabel_->setVisible(tMode != 0);
-}
-
-void WorkoutBuilderTab::applyStepEditorOk() {
-    if (selectedStepIndex_ < 0 || selectedStepIndex_ >= static_cast<int>(steps_.size())) return;
-    auto& st = steps_[selectedStepIndex_];
-    st.stepType = editorStepType_->currentText();
-    st.notes = editorNotes_->text().trimmed();
-    st.durationMode = static_cast<DurationMode>(editorDurationMode_->currentIndex());
-    st.durationValue = editorDurationValue_->value();
-    st.targetMode = static_cast<TargetMode>(editorTargetMode_->currentIndex());
-    st.targetValue = editorTargetValue_->value();
-    st.colorHex = colorForStepType(st.stepType, st.isRepeatGroup);
-
-    rebuildStepCards();
-    updateWorkoutBar();
-    showBannerStatus("Stap opgeslagen.", "#e0f2fe", "#0369a1");
-}
-
-void WorkoutBuilderTab::addNewStep() {
-    steps_.push_back({"Hardlopen", "", DurationMode::DistanceKm, 1.0, TargetMode::NoTarget, 2, 1, false, "#007cc3"});
-    selectedStepIndex_ = static_cast<int>(steps_.size()) - 1;
-    rebuildStepCards();
-    populateEditorFromStep(selectedStepIndex_);
-    updateWorkoutBar();
-}
-
-void WorkoutBuilderTab::addRepeatGroup() {
-    steps_.push_back({"Hardlopen", "Herhalingsblok", DurationMode::DistanceKm, 1.0, TargetMode::HeartRateZone, 4, 2, true, "#2563eb"});
-    selectedStepIndex_ = static_cast<int>(steps_.size()) - 1;
-    rebuildStepCards();
-    populateEditorFromStep(selectedStepIndex_);
-    updateWorkoutBar();
-}
-
-void WorkoutBuilderTab::enterReorderMode() {
-    reorderDraft_ = steps_;
-    refreshReorderRows();
-    mainModeStack_->setCurrentIndex(1);
-}
-
-void WorkoutBuilderTab::refreshReorderRows() {
-    clearLayout(reorderListLayout_);
-
-    for (size_t i = 0; i < reorderDraft_.size(); ++i) {
-        const auto& st = reorderDraft_[i];
-        const int idx = static_cast<int>(i);
-
-        auto* rowLay = new QHBoxLayout;
-        rowLay->setSpacing(10);
-
-        const QString title = st.isRepeatGroup
-                                  ? QString("Herhaal %1 keer — %2").arg(st.repeatCount).arg(st.stepType)
-                                  : st.stepType;
-        const QString sub = st.notes.isEmpty()
-                                ? formatDurationText(st)
-                                : QString("%1 • %2").arg(formatDurationText(st), st.notes);
-
-        auto* numBadge = GarminUiHelper::makeBadge(QString::number(idx + 1), GarminUiHelper::BadgeTone::Neutral);
-        auto* info = new QLabel(
-            QString("<b>%1</b><br><span style='color:#475569;'>%2</span>")
-                .arg(title.toHtmlEscaped(), sub.toHtmlEscaped()));
-
-        auto* upBtn = GarminUiHelper::makeSecondaryButton("Omhoog");
-        auto* downBtn = GarminUiHelper::makeSecondaryButton("Omlaag");
-        upBtn->setEnabled(idx > 0);
-        downBtn->setEnabled(idx + 1 < static_cast<int>(reorderDraft_.size()));
-
-        connect(upBtn, &QPushButton::clicked, this, [this, idx]() {
-            if (idx > 0) {
-                std::swap(reorderDraft_[idx], reorderDraft_[idx - 1]);
-                refreshReorderRows();
-            }
-        });
-        connect(downBtn, &QPushButton::clicked, this, [this, idx]() {
-            if (idx + 1 < static_cast<int>(reorderDraft_.size())) {
-                std::swap(reorderDraft_[idx], reorderDraft_[idx + 1]);
-                refreshReorderRows();
-            }
-        });
-
-        rowLay->addWidget(numBadge);
-        rowLay->addWidget(info, 1);
-        rowLay->addWidget(upBtn);
-        rowLay->addWidget(downBtn);
-        reorderListLayout_->addLayout(rowLay);
+        auto* menuBtn = new QToolButton;
+        menuBtn->setText("⋮");
+        menuBtn->setProperty("menuButton", true);
+        menuBtn->setPopupMode(QToolButton::InstantPopup);
+        menuBtn->setCursor(Qt::PointingHandCursor);
+        auto* menu = new QMenu(menuBtn);
+        menu->addAction("Openen", this, [this, row]() { openWorkout(row); });
+        menu->addAction("Dupliceer", this, [this, row]() { duplicateWorkout(row); });
+        menu->addAction("Verwijder", this, [this, row]() { deleteWorkout(row); });
+        menuBtn->setMenu(menu);
+        workoutTable_->setCellWidget(row, 4, menuBtn);
     }
+    // Tabel even hoog als zijn rijen; de pagina zelf scrollt.
+    workoutTable_->setFixedHeight(workoutTable_->horizontalHeader()->sizeHint().height() +
+                                  workoutTable_->verticalHeader()->defaultSectionSize() * workoutTable_->rowCount() + 2);
+    workoutTable_->setVisible(!workouts_.empty());
+    emptyListLabel_->setVisible(workouts_.empty());
 }
 
-void WorkoutBuilderTab::cancelReorderMode() {
-    reorderDraft_.clear();
-    mainModeStack_->setCurrentIndex(0);
+void WorkoutBuilderTab::showWorkoutList() {
+    stopEditing();
+    refreshWorkoutTable();
+    pages_->setCurrentIndex(ListPage);
 }
 
-void WorkoutBuilderTab::confirmReorderMode() {
-    steps_ = reorderDraft_;
-    reorderDraft_.clear();
-    selectedStepIndex_ = 0;
-    mainModeStack_->setCurrentIndex(0);
-    rebuildStepCards();
-    populateEditorFromStep(selectedStepIndex_);
-    updateWorkoutBar();
-    showBannerStatus("Workoutvolgorde bijgewerkt.", "#e0f2fe", "#0369a1");
+void WorkoutBuilderTab::createNewWorkout() {
+    draft_ = WorkoutPlan(QString(), QDate::currentDate());
+    draft_.addBlock(WorkoutPlan::makeStep(StepKind::Warmup));
+    draft_.addBlock(WorkoutPlan::makeStep(StepKind::Run));
+    draft_.addBlock(WorkoutPlan::makeStep(StepKind::Cooldown));
+    editingWorkoutIndex_ = -1;
+
+    nameEdit_->clear();
+    dateEdit_->setDate(draft_.date());
+    notesEdit_->clear();
+    editorStatusLabel_->hide();
+    stopEditing();
+    rebuildSteps();
+    pages_->setCurrentIndex(EditorPage);
+    nameEdit_->setFocus();
 }
+
+void WorkoutBuilderTab::openWorkout(int index) {
+    if (index < 0 || index >= static_cast<int>(workouts_.size())) return;
+    draft_ = workouts_[static_cast<std::size_t>(index)];
+    editingWorkoutIndex_ = index;
+
+    nameEdit_->setText(draft_.name());
+    dateEdit_->setDate(draft_.date());
+    notesEdit_->setPlainText(draft_.notes());
+    editorStatusLabel_->hide();
+    stopEditing();
+    rebuildSteps();
+    pages_->setCurrentIndex(EditorPage);
+}
+
+void WorkoutBuilderTab::duplicateWorkout(int index) {
+    if (index < 0 || index >= static_cast<int>(workouts_.size())) return;
+    WorkoutPlan copy = workouts_[static_cast<std::size_t>(index)];
+    copy.setName(copy.name() + " (kopie)");
+    workouts_.insert(workouts_.begin() + index + 1, copy);
+    refreshWorkoutTable();
+}
+
+void WorkoutBuilderTab::deleteWorkout(int index) {
+    if (index < 0 || index >= static_cast<int>(workouts_.size())) return;
+    const QString name = workouts_[static_cast<std::size_t>(index)].displayName();
+    workouts_.erase(workouts_.begin() + index);
+    refreshWorkoutTable();
+    showStatus(listStatusLabel_, QString("Workout \"%1\" verwijderd.").arg(name));
+}
+
+// ---------- Editor ----------
 
 void WorkoutBuilderTab::saveWorkout() {
-    savedSnapshot_ = steps_;
-    showBannerStatus(
-        QString("Workout \"%1\" opgeslagen (%2 stappen).")
-            .arg(workoutTitleEdit_->text().trimmed().isEmpty() ? "Hardloop-workout" : workoutTitleEdit_->text().trimmed())
-            .arg(steps_.size()),
-        "#dcfce7",
-        "#166534");
+    if (nameEdit_->text().trimmed().isEmpty()) {
+        nameEdit_->setProperty("invalid", true);
+        repolish(nameEdit_);
+        nameEdit_->setFocus();
+        showStatus(editorStatusLabel_, "Geef je workout een naam, zodat je hem later terugvindt.", true);
+        return;
+    }
+    if (draft_.blocks().empty()) {
+        showStatus(editorStatusLabel_, "Voeg minstens één stap toe.", true);
+        return;
+    }
+
+    draft_.setName(nameEdit_->text());
+    draft_.setDate(dateEdit_->date());
+    draft_.setNotes(notesEdit_->toPlainText());
+
+    if (editingWorkoutIndex_ >= 0 && editingWorkoutIndex_ < static_cast<int>(workouts_.size())) {
+        workouts_[static_cast<std::size_t>(editingWorkoutIndex_)] = draft_;
+    } else {
+        workouts_.push_back(draft_);
+    }
+    // Nieuwste datum bovenaan, zoals in Garmin Connect
+    std::stable_sort(workouts_.begin(), workouts_.end(),
+                     [](const WorkoutPlan& a, const WorkoutPlan& b) { return a.date() > b.date(); });
+
+    showWorkoutList();
+    showStatus(listStatusLabel_, QString("Workout \"%1\" opgeslagen.").arg(draft_.displayName()));
 }
 
 void WorkoutBuilderTab::cancelWorkoutEdits() {
-    steps_ = savedSnapshot_;
-    selectedStepIndex_ = 0;
-    mainModeStack_->setCurrentIndex(0);
-    rebuildStepCards();
-    populateEditorFromStep(selectedStepIndex_);
-    updateWorkoutBar();
-    showBannerStatus("Wijzigingen geannuleerd; opgeslagen workout hersteld.", "#f1f5f9", "#334155");
+    showWorkoutList();
 }
 
-void WorkoutBuilderTab::rebuildStepCards() {
-    if (stepEditorBox_->parentWidget()) {
-        stepEditorBox_->setParent(nullptr);
+void WorkoutBuilderTab::addStep() {
+    draft_.addBlock(WorkoutPlan::makeStep(StepKind::Run));
+    startEditing(static_cast<int>(draft_.blocks().size()) - 1, 0);
+}
+
+void WorkoutBuilderTab::addRepeat() {
+    draft_.addBlock(WorkoutPlan::makeRepeat());
+    stopEditing();
+    rebuildSteps();
+}
+
+void WorkoutBuilderTab::startEditing(int blockIdx, int stepIdx) {
+    editBlock_ = blockIdx;
+    editStep_ = stepIdx;
+    rebuildSteps();
+}
+
+void WorkoutBuilderTab::stopEditing() {
+    editBlock_ = -1;
+    editStep_ = -1;
+}
+
+void WorkoutBuilderTab::duplicateStep(int blockIdx, int stepIdx) {
+    PlanBlock& block = draft_.blockAt(static_cast<std::size_t>(blockIdx));
+    if (block.isRepeat) {
+        const PlanStep copy = block.steps.at(static_cast<std::size_t>(stepIdx));
+        block.steps.insert(block.steps.begin() + stepIdx + 1, copy);
+    } else {
+        draft_.insertBlock(static_cast<std::size_t>(blockIdx) + 1, block);
     }
-    clearLayout(stepsListLayout_);
+    stopEditing();
+    rebuildSteps();
+}
 
-    for (size_t i = 0; i < steps_.size(); ++i) {
-        const auto& st = steps_[i];
-        const int idx = static_cast<int>(i);
+void WorkoutBuilderTab::deleteStep(int blockIdx, int stepIdx) {
+    PlanBlock& block = draft_.blockAt(static_cast<std::size_t>(blockIdx));
+    if (block.isRepeat && block.steps.size() > 1) {
+        block.steps.erase(block.steps.begin() + stepIdx);
+    } else {
+        draft_.removeBlock(static_cast<std::size_t>(blockIdx));
+    }
+    stopEditing();
+    rebuildSteps();
+}
 
-        if (idx == selectedStepIndex_) {
-            populateEditorFromStep(idx);
-            stepsListLayout_->addWidget(stepEditorBox_);
-            continue;
+void WorkoutBuilderTab::rebuildSteps() {
+    clearLayout(stepsLayout_);
+    const auto& blocks = draft_.blocks();
+    for (int b = 0; b < static_cast<int>(blocks.size()); ++b) {
+        if (blocks[static_cast<std::size_t>(b)].isRepeat) {
+            stepsLayout_->addWidget(makeRepeatBlock(b));
+        } else if (b == editBlock_) {
+            stepsLayout_->addWidget(makeStepEditor(b, 0));
+        } else {
+            stepsLayout_->addWidget(makeStepCard(b, 0));
         }
-
-        auto* outer = new QVBoxLayout;
-        outer->setSpacing(6);
-
-        auto* topRow = new QHBoxLayout;
-        auto* titleLbl = GarminUiHelper::makeSectionLabel(
-            st.isRepeatGroup ? QString("Herhaal %1 keer").arg(st.repeatCount) : st.stepType);
-        auto* delBtn = GarminUiHelper::makeSecondaryButton("Verwijder");
-        delBtn->setEnabled(steps_.size() > 1);
-
-        connect(delBtn, &QPushButton::clicked, this, [this, idx]() {
-            if (steps_.size() <= 1 || idx < 0 || idx >= static_cast<int>(steps_.size())) return;
-            steps_.erase(steps_.begin() + idx);
-            selectedStepIndex_ = std::clamp(selectedStepIndex_, 0, static_cast<int>(steps_.size()) - 1);
-            rebuildStepCards();
-            populateEditorFromStep(selectedStepIndex_);
-            updateWorkoutBar();
-        });
-
-        topRow->addWidget(titleLbl);
-        topRow->addStretch();
-        topRow->addWidget(delBtn);
-        outer->addLayout(topRow);
-
-        auto* durLbl = new QLabel(QString("%1 • %2").arg(formatDurationText(st), formatTargetText(st)));
-        durLbl->setProperty("mutedText", true);
-        outer->addWidget(durLbl);
-
-        QFrame* card = GarminUiHelper::makeCard(st.stepType, outer);
-        card->setCursor(Qt::PointingHandCursor);
-        card->installEventFilter(this);
-        card->setProperty("stepIndex", idx);
-        stepsListLayout_->addWidget(card);
     }
+    updateSummaryAndProfile();
 }
+
+QToolButton* WorkoutBuilderTab::makeStepMenu(int blockIdx, int stepIdx) {
+    auto* btn = new QToolButton;
+    btn->setText("⋮");
+    btn->setProperty("menuButton", true);
+    btn->setPopupMode(QToolButton::InstantPopup);
+    btn->setCursor(Qt::PointingHandCursor);
+    auto* menu = new QMenu(btn);
+    menu->addAction("Bewerk", this, [this, blockIdx, stepIdx]() { startEditing(blockIdx, stepIdx); });
+    menu->addAction("Dupliceer", this, [this, blockIdx, stepIdx]() { duplicateStep(blockIdx, stepIdx); });
+    menu->addAction("Verwijder", this, [this, blockIdx, stepIdx]() { deleteStep(blockIdx, stepIdx); });
+    btn->setMenu(menu);
+    return btn;
+}
+
+QFrame* WorkoutBuilderTab::makeStepCard(int blockIdx, int stepIdx) {
+    const PlanStep& step = draft_.blocks()[static_cast<std::size_t>(blockIdx)].steps[static_cast<std::size_t>(stepIdx)];
+
+    auto* card = new QFrame;
+    card->setProperty("stepCard", true);
+    card->setProperty("blockIdx", blockIdx);
+    card->setProperty("stepIdx", stepIdx);
+    card->setCursor(Qt::PointingHandCursor);
+    card->installEventFilter(this);
+
+    auto* outer = new QHBoxLayout(card);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+
+    auto* stripe = new QFrame;
+    stripe->setProperty("stepStripe", stripeName(step.kind));
+    stripe->setFixedWidth(5);
+    outer->addWidget(stripe);
+
+    auto* content = new QVBoxLayout;
+    content->setContentsMargins(0, 0, 0, 0);
+    content->setSpacing(0);
+
+    auto* headerFrame = new QFrame;
+    headerFrame->setProperty("stepHeader", true);
+    auto* headerLay = new QHBoxLayout(headerFrame);
+    headerLay->setContentsMargins(16, 8, 8, 8);
+    headerLay->addWidget(makeLabel(WorkoutPlan::kindLabel(step.kind), "stepTitle"));
+    headerLay->addStretch();
+    headerLay->addWidget(makeStepMenu(blockIdx, stepIdx));
+    content->addWidget(headerFrame);
+
+    auto* bodyLay = new QHBoxLayout;
+    bodyLay->setContentsMargins(16, 12, 16, 12);
+    bodyLay->setSpacing(48);
+    const QString durationCaption = step.durationKind == DurationKind::Distance ? "Totale afstand" : "Duur";
+    bodyLay->addWidget(makeValueColumn(durationText(step), durationCaption));
+    if (step.durationKind == DurationKind::Distance) {
+        bodyLay->addWidget(makeValueColumn(formatMinutes(WorkoutPlan::stepMinutes(step, zones_)), "Geschatte tijd"));
+    }
+    if (step.targetKind == TargetKind::HeartRateZone) {
+        bodyLay->addWidget(makeValueColumn(QString("Zone %1").arg(step.targetZone), "Hartslagzone"));
+    } else if (step.targetKind == TargetKind::PaceZone) {
+        const Zone zone = zones_.zones().at(static_cast<std::size_t>(std::clamp(step.targetZone, 1, 5) - 1));
+        const QString pace = QString("%1 - %2 /km")
+                                 .arg(QString::fromStdString(ZoneCalculator::formatPace(zone.fastestSecPerKm)),
+                                      QString::fromStdString(ZoneCalculator::formatPace(zone.slowestSecPerKm)));
+        bodyLay->addWidget(makeValueColumn(pace, QString("Tempozone %1").arg(step.targetZone)));
+    }
+    bodyLay->addStretch();
+    content->addLayout(bodyLay);
+
+    if (!step.notes.isEmpty()) {
+        auto* notes = makeLabel(step.notes, "mutedText");
+        notes->setWordWrap(true);
+        notes->setContentsMargins(16, 0, 16, 12);
+        content->addWidget(notes);
+    }
+
+    outer->addLayout(content, 1);
+    return card;
+}
+
+QFrame* WorkoutBuilderTab::makeStepEditor(int blockIdx, int stepIdx) {
+    const PlanStep step = draft_.blocks()[static_cast<std::size_t>(blockIdx)].steps[static_cast<std::size_t>(stepIdx)];
+
+    auto* editor = new QFrame;
+    editor->setProperty("stepEditor", true);
+    auto* lay = new QVBoxLayout(editor);
+    lay->setContentsMargins(0, 0, 0, 16);
+    lay->setSpacing(10);
+
+    auto* headerFrame = new QFrame;
+    headerFrame->setProperty("stepHeader", true);
+    auto* headerLay = new QHBoxLayout(headerFrame);
+    headerLay->setContentsMargins(20, 10, 20, 10);
+    headerLay->addWidget(new QLabel("Stap wordt bewerkt..."));
+    lay->addWidget(headerFrame);
+
+    auto* form = new QVBoxLayout;
+    form->setContentsMargins(20, 6, 20, 0);
+    form->setSpacing(8);
+
+    // Stapinfo
+    form->addWidget(makeLabel("Stapinfo", "sectionTitle"));
+    auto* kindCombo = GarminUiHelper::makeComboBox({}, 240);
+    for (StepKind k : {StepKind::Warmup, StepKind::Run, StepKind::Recovery, StepKind::Rest, StepKind::Cooldown}) {
+        kindCombo->addItem(WorkoutPlan::kindLabel(k), static_cast<int>(k));
+    }
+    kindCombo->setCurrentIndex(kindCombo->findData(static_cast<int>(step.kind)));
+    auto* notesEdit = GarminUiHelper::makeLineEdit("Voeg stapnotities toe", 240);
+    notesEdit->setText(step.notes);
+
+    auto* infoRow = new QHBoxLayout;
+    infoRow->setSpacing(20);
+    auto* kindCol = new QVBoxLayout;
+    kindCol->addWidget(makeLabel("Staptype", "fieldLabel"));
+    kindCol->addWidget(kindCombo);
+    auto* notesCol = new QVBoxLayout;
+    notesCol->addWidget(makeLabel("Opmerkingen", "fieldLabel"));
+    notesCol->addWidget(notesEdit);
+    infoRow->addLayout(kindCol, 1);
+    infoRow->addLayout(notesCol, 1);
+    form->addLayout(infoRow);
+
+    auto* divider1 = new QFrame;
+    divider1->setProperty("divider", true);
+    divider1->setFixedHeight(1);
+    form->addSpacing(6);
+    form->addWidget(divider1);
+
+    // Duur
+    form->addWidget(makeLabel("Duur", "sectionTitle"));
+    auto* durationCombo = GarminUiHelper::makeComboBox({"Druk op de knop Lap", "Tijd", "Afstand"}, 240);
+    durationCombo->setCurrentIndex(static_cast<int>(step.durationKind));
+    auto* durationSpin = GarminUiHelper::makeDoubleSpinBox(0.1, 600.0, step.durationValue, 2, 0.5, "", 150);
+    auto* durationValueLabel = makeLabel("", "fieldLabel");
+
+    auto* durRow = new QHBoxLayout;
+    durRow->setSpacing(20);
+    auto* durTypeCol = new QVBoxLayout;
+    durTypeCol->addWidget(makeLabel("Type", "fieldLabel"));
+    durTypeCol->addWidget(durationCombo);
+    auto* durValCol = new QVBoxLayout;
+    durValCol->addWidget(durationValueLabel);
+    durValCol->addWidget(durationSpin);
+    durRow->addLayout(durTypeCol);
+    durRow->addLayout(durValCol);
+    durRow->addStretch();
+    form->addLayout(durRow);
+
+    auto applyDurationMode = [durationCombo, durationSpin, durationValueLabel]() {
+        const int mode = durationCombo->currentIndex();
+        durationSpin->setVisible(mode != 0);
+        durationValueLabel->setVisible(mode != 0);
+        durationValueLabel->setText(mode == 1 ? "Minuten" : "Kilometer");
+        durationSpin->setSuffix(mode == 1 ? " min" : " km");
+    };
+    applyDurationMode();
+    connect(durationCombo, qOverload<int>(&QComboBox::currentIndexChanged), editor, applyDurationMode);
+
+    auto* divider2 = new QFrame;
+    divider2->setProperty("divider", true);
+    divider2->setFixedHeight(1);
+    form->addSpacing(6);
+    form->addWidget(divider2);
+
+    // Intensiteitsdoel
+    form->addWidget(makeLabel("Intensiteitsdoel", "sectionTitle"));
+    auto* targetCombo = GarminUiHelper::makeComboBox({"Geen doel", "Hartslagzone", "Tempozone"}, 240);
+    targetCombo->setCurrentIndex(static_cast<int>(step.targetKind));
+    auto* zoneSpin = GarminUiHelper::makeSpinBox(1, 5, step.targetZone, "", 110);
+    auto* zoneLabel = makeLabel("Zone", "fieldLabel");
+
+    auto* targetRow = new QHBoxLayout;
+    targetRow->setSpacing(20);
+    auto* targetTypeCol = new QVBoxLayout;
+    targetTypeCol->addWidget(makeLabel("Type", "fieldLabel"));
+    targetTypeCol->addWidget(targetCombo);
+    auto* zoneCol = new QVBoxLayout;
+    zoneCol->addWidget(zoneLabel);
+    zoneCol->addWidget(zoneSpin);
+    targetRow->addLayout(targetTypeCol);
+    targetRow->addLayout(zoneCol);
+    targetRow->addStretch();
+    form->addLayout(targetRow);
+
+    auto applyTargetMode = [targetCombo, zoneSpin, zoneLabel]() {
+        const bool hasTarget = targetCombo->currentIndex() != 0;
+        zoneSpin->setVisible(hasTarget);
+        zoneLabel->setVisible(hasTarget);
+    };
+    applyTargetMode();
+    connect(targetCombo, qOverload<int>(&QComboBox::currentIndexChanged), editor, applyTargetMode);
+
+    // Knoppen
+    auto* buttons = new QHBoxLayout;
+    buttons->addStretch();
+    auto* cancelBtn = GarminUiHelper::makeSecondaryButton("Annuleer");
+    auto* okBtn = GarminUiHelper::makePrimaryButton("OK");
+    buttons->addWidget(cancelBtn);
+    buttons->addWidget(okBtn);
+    form->addSpacing(6);
+    form->addLayout(buttons);
+    lay->addLayout(form);
+
+    connect(cancelBtn, &QPushButton::clicked, this, [this]() {
+        stopEditing();
+        rebuildSteps();
+    });
+    connect(okBtn, &QPushButton::clicked, this,
+            [this, blockIdx, stepIdx, kindCombo, notesEdit, durationCombo, durationSpin, targetCombo, zoneSpin]() {
+                PlanStep& s = draft_.blockAt(static_cast<std::size_t>(blockIdx)).steps.at(static_cast<std::size_t>(stepIdx));
+                s.kind = static_cast<StepKind>(kindCombo->currentData().toInt());
+                s.notes = notesEdit->text().trimmed();
+                s.durationKind = static_cast<DurationKind>(durationCombo->currentIndex());
+                s.durationValue = durationSpin->value();
+                s.targetKind = static_cast<TargetKind>(targetCombo->currentIndex());
+                s.targetZone = zoneSpin->value();
+                stopEditing();
+                rebuildSteps();
+            });
+    return editor;
+}
+
+QFrame* WorkoutBuilderTab::makeRepeatBlock(int blockIdx) {
+    const PlanBlock& block = draft_.blocks()[static_cast<std::size_t>(blockIdx)];
+
+    auto* frame = new QFrame;
+    frame->setProperty("repeatBlock", true);
+    auto* lay = new QVBoxLayout(frame);
+    lay->setContentsMargins(14, 10, 14, 14);
+    lay->setSpacing(8);
+
+    auto* header = new QHBoxLayout;
+    header->addWidget(makeLabel("Herhaal", "stepTitle"));
+    auto* countSpin = GarminUiHelper::makeSpinBox(1, 99, block.repeatCount, " ×", 100);
+    header->addWidget(countSpin);
+    header->addStretch();
+
+    auto* menuBtn = new QToolButton;
+    menuBtn->setText("⋮");
+    menuBtn->setProperty("menuButton", true);
+    menuBtn->setPopupMode(QToolButton::InstantPopup);
+    menuBtn->setCursor(Qt::PointingHandCursor);
+    auto* menu = new QMenu(menuBtn);
+    menu->addAction("Voeg stap toe aan herhaling", this, [this, blockIdx]() {
+        PlanBlock& b = draft_.blockAt(static_cast<std::size_t>(blockIdx));
+        b.steps.push_back(WorkoutPlan::makeStep(StepKind::Run).steps.front());
+        startEditing(blockIdx, static_cast<int>(b.steps.size()) - 1);
+    });
+    menu->addAction("Dupliceer herhaling", this, [this, blockIdx]() {
+        draft_.insertBlock(static_cast<std::size_t>(blockIdx) + 1, draft_.blocks()[static_cast<std::size_t>(blockIdx)]);
+        stopEditing();
+        rebuildSteps();
+    });
+    menu->addAction("Verwijder herhaling", this, [this, blockIdx]() {
+        draft_.removeBlock(static_cast<std::size_t>(blockIdx));
+        stopEditing();
+        rebuildSteps();
+    });
+    menuBtn->setMenu(menu);
+    header->addWidget(menuBtn);
+    lay->addLayout(header);
+
+    connect(countSpin, qOverload<int>(&QSpinBox::valueChanged), this, [this, blockIdx](int value) {
+        draft_.blockAt(static_cast<std::size_t>(blockIdx)).repeatCount = value;
+        updateSummaryAndProfile();
+    });
+
+    for (int s = 0; s < static_cast<int>(block.steps.size()); ++s) {
+        if (blockIdx == editBlock_ && s == editStep_) lay->addWidget(makeStepEditor(blockIdx, s));
+        else lay->addWidget(makeStepCard(blockIdx, s));
+    }
+    return frame;
+}
+
+void WorkoutBuilderTab::updateSummaryAndProfile() {
+    std::vector<WorkoutProfileWidget::Segment> segments;
+    const auto& blocks = draft_.blocks();
+    for (int b = 0; b < static_cast<int>(blocks.size()); ++b) {
+        const PlanBlock& block = blocks[static_cast<std::size_t>(b)];
+        const int reps = block.isRepeat ? block.repeatCount : 1;
+        for (int r = 0; r < reps; ++r) {
+            for (int s = 0; s < static_cast<int>(block.steps.size()); ++s) {
+                const PlanStep& step = block.steps[static_cast<std::size_t>(s)];
+                WorkoutProfileWidget::Segment seg;
+                seg.minutes = WorkoutPlan::stepMinutes(step, zones_);
+                seg.zone = WorkoutPlan::effectiveZone(step);
+                seg.kind = step.kind;
+                seg.highlighted = (b == editBlock_ && s == editStep_);
+                segments.push_back(seg);
+            }
+        }
+    }
+    profile_->setSegments(segments);
+
+    summaryLabel_->setText(QString("%1 stappen  •  Geschatte duur ~%2  •  %3")
+                               .arg(draft_.stepCount())
+                               .arg(formatMinutes(draft_.estimatedMinutes(zones_)))
+                               .arg(draft_.hasHardSteps() ? "Interval" : "Duurloop"));
+}
+
+// ---------- Volgorde wijzigen ----------
+
+void WorkoutBuilderTab::enterReorderMode() {
+    stopEditing();
+    reorderList_->clear();
+    const auto& blocks = draft_.blocks();
+    for (int b = 0; b < static_cast<int>(blocks.size()); ++b) {
+        const PlanBlock& block = blocks[static_cast<std::size_t>(b)];
+        QString text;
+        if (block.isRepeat) {
+            QStringList parts;
+            for (const PlanStep& s : block.steps) parts << shortStepText(s);
+            text = QString("⠿   Herhaal %1×\n      %2").arg(block.repeatCount).arg(parts.join("  +  "));
+        } else {
+            const PlanStep& s = block.steps.front();
+            text = QString("⠿   %1\n      %2").arg(WorkoutPlan::kindLabel(s.kind), durationText(s));
+        }
+        auto* item = new QListWidgetItem(stripeIcon(block.steps.front().kind), text);
+        item->setData(Qt::UserRole, b);
+        reorderList_->addItem(item);
+    }
+    pages_->setCurrentIndex(ReorderPage);
+}
+
+void WorkoutBuilderTab::confirmReorder() {
+    std::vector<PlanBlock> reordered;
+    reordered.reserve(draft_.blocks().size());
+    for (int row = 0; row < reorderList_->count(); ++row) {
+        const int original = reorderList_->item(row)->data(Qt::UserRole).toInt();
+        reordered.push_back(draft_.blocks()[static_cast<std::size_t>(original)]);
+    }
+    draft_.setBlocks(reordered);
+    rebuildSteps();
+    pages_->setCurrentIndex(EditorPage);
+}
+
+// ---------- Overige ----------
 
 bool WorkoutBuilderTab::eventFilter(QObject* watched, QEvent* event) {
-    if (event->type() == QEvent::MouseButtonPress) {
-        const QVariant prop = watched->property("stepIndex");
-        if (prop.isValid()) {
-            selectStep(prop.toInt());
-            return true;
-        }
+    if (event->type() == QEvent::MouseButtonPress && watched->property("stepCard").toBool()) {
+        startEditing(watched->property("blockIdx").toInt(), watched->property("stepIdx").toInt());
+        return true;
     }
     return QWidget::eventFilter(watched, event);
 }
 
-void WorkoutBuilderTab::updateWorkoutBar() {
-    std::vector<WorkoutBarWidget::Segment> segs;
-    double totalMins = 0.0;
-    for (size_t i = 0; i < steps_.size(); ++i) {
-        const auto& st = steps_[i];
-        const double mins = estimatedMinutesForStep(st);
-        totalMins += mins;
-        segs.push_back({st.stepType, mins, QColor(st.colorHex), static_cast<int>(i)});
-    }
-    workoutBar_->setSegments(segs, selectedStepIndex_);
-    summaryLabel_->setText(
-        QString("%1 stappen • Geschatte totale duur: ~%2 min")
-            .arg(steps_.size())
-            .arg(qRound(totalMins)));
-}
-
-void WorkoutBuilderTab::showBannerStatus(const QString& text, const QString& /*bgHex*/, const QString& /*fgHex*/) {
-    statusBanner_->setText(text);
-    statusBanner_->setProperty("mutedText", true);
-    statusBanner_->show();
+void WorkoutBuilderTab::showStatus(QLabel* label, const QString& text, bool isError) {
+    label->setText(text);
+    label->setProperty("statusError", isError);
+    label->setProperty("statusInfo", !isError);
+    repolish(label);
+    label->show();
 }
 
 } // namespace endurancehub

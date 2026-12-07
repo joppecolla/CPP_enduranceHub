@@ -34,6 +34,8 @@ set(UI_SHARED_SOURCES
     src/ui/garmincards.cpp
     src/ui/sleepdialog.h
     src/ui/sleepdialog.cpp
+    src/ui/workoutprofilewidget.h
+    src/ui/workoutprofilewidget.cpp
 )
 
 # Tabbladen

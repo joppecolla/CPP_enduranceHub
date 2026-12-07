@@ -62,6 +62,11 @@ MainWindow::MainWindow(QWidget* parent)
     sideLayout->addWidget(brandHeader);
 
     auto* todayTab = new TodayTab(this);
+    auto* workoutBuilderTab = new WorkoutBuilderTab;
+    auto* zonesTab = new ZonesTab;
+
+    // Afstand -> tijd in de workout-bouwer volgt het drempeltempo uit de Zones-tab
+    connect(zonesTab, &ZonesTab::thresholdPaceChanged, workoutBuilderTab, &WorkoutBuilderTab::setThresholdPace);
 
     struct TabEntry {
         QString label;
@@ -71,8 +76,8 @@ MainWindow::MainWindow(QWidget* parent)
 
     std::vector<TabEntry> tabs = {
         {"Start", "In focus", todayTab},
-        {"Workouts", "Workout-bouwer", new WorkoutBuilderTab},
-        {"Training & Zones", "Training & Zones", new ZonesTab},
+        {"Workouts", "Workout-bouwer", workoutBuilderTab},
+        {"Training & Zones", "Training & Zones", zonesTab},
         {"Wedstrijdsimulator", "Wedstrijdsimulator", new RaceSimulatorTab},
         {"Uitrusting & PR's", "Uitrusting & PR's", new GearPrTab},
         {"Opbouw & Weer", "Opbouw & Weer", new BuildWeatherTab},
