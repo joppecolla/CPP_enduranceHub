@@ -39,10 +39,10 @@
   - Op/neer-knoppen van spinboxen zien er rommelig uit (half zichtbare knoppen rechts).
   - Workout-bouwer is al volledig via de centrale stylesheet (geen `setStyleSheet` meer in die tab).
 
-- [ ] **Bug-ticket: workouts echt opslaan (`WorkoutStorage`)** *(na de nieuwe workout-UI)*
-  - Issue aanmaken op GitHub: "Sla workout op bewaart niets: na herstart is de workout weg".
-  - Branch `fix/issue-<nr>-workouts-opslaan`, workouts opslaan in `data/workouts.txt`, commit met "Fixes #<nr>", pull request + merge.
-  - Vermelden in `README.md` (vereiste "solve bug ticket").
+- [x] **Bug-ticket #2: workouts echt opslaan (`WorkoutStorage`)**
+  - Issue #2 "Sla workout op bewaart niets: na herstart is de workout weg".
+  - Branch `fix/issue-2-workouts-opslaan`: workouts in `data/workouts.txt`, commit met "Fixes #2", pull request + merge.
+  - Vermeld in `README.md` onder "Solved bug tickets".
 - [ ] **Start-tab: twee opgeslagen workouts vergelijken** *(na het bug-ticket)*
   - Keuzelijsten "Eerste workout" en "Tweede workout" met opgeslagen workouts als "dd/MM Naam" + "Sessie van vandaag".
   - Bouwer stuurt `workoutsChanged()`-signaal zodat de Start-tab meteen ververst.
