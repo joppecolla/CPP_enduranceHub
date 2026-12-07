@@ -29,6 +29,12 @@ Your API key is never stored in git. To use the sync in *Hardware & Sync*, eithe
 athlete ID and API key in that tab and click save, or copy `data/intervals_config.example.txt`
 to `data/intervals_config.txt` and fill in your own values. The app works without it.
 
+## Solved bug tickets
+
+| Issue | Problem | Fix |
+|---|---|---|
+| #2 | *Sla workout op bewaart niets: na herstart is de workout weg.* Workouts only lived in memory (`std::vector<WorkoutPlan>` in `WorkoutBuilderTab`). | New class `WorkoutStorage` saves all workouts to `data/workouts.txt` after saving, duplicating or deleting, and loads them when the app starts. Branch `fix/issue-2-workouts-opslaan`, merged via a pull request. |
+
 ## UML diagram
 
 Full class structure of the project (all classes live in namespace `endurancehub`).
@@ -204,10 +210,13 @@ classDiagram
         +int targetZone
     }
 
-    class WorkoutStorage:::planned {
-        +save(path, workouts)$
-        +load(path)$ vector~unique_ptr~Workout~~
+    class WorkoutStorage {
+        -QString filePath_
+        +load() vector~WorkoutPlan~
+        +save(workouts)
+        +defaultFilePath()$ QString
     }
+    class WorkoutStorageException
 
     Workout <|-- IntervalWorkout
     Workout <|-- LsdWorkout
@@ -243,7 +252,8 @@ classDiagram
     PlanBlock *-- PlanStep : composition
     WorkoutPlan ..> Workout : toWorkout()
     WorkoutPlan ..> ZoneCalculator : distance to time
-    WorkoutStorage ..> WorkoutPlan
+    WorkoutStorage ..> WorkoutPlan : data/workouts.txt
+    WorkoutStorage ..> WorkoutStorageException : throws
 
     classDef planned fill:#f5f5f5,stroke:#999,color:#666
 ```
@@ -270,6 +280,7 @@ classDiagram
         -onSyncWellnessFromIntervals()
     }
     class WorkoutBuilderTab {
+        -WorkoutStorage storage_
         -vector~WorkoutPlan~ workouts_
         -WorkoutPlan draft_
         -ZoneCalculator zones_
@@ -388,5 +399,5 @@ classDiagram
 **How the UI uses the models:** `TodayTab` uses `ReadinessEngine` and `WorkoutLibrary`; `ZonesTab` owns a
 `ZoneCalculator`; `RaceSimulatorTab` uses `RaceSimulatorEngine`; `GearPrTab` owns `Repository<RunningShoe>` and
 `Repository<PersonalRecord>`; `BuildWeatherTab` uses `BuildWeatherEngine` and `BuildWeatherStorage`;
-`WorkoutBuilderTab` keeps `WorkoutPlan` objects;
+`WorkoutBuilderTab` keeps `WorkoutPlan` objects and saves them with `WorkoutStorage`;
 `HardwareSyncTab` and `RoutesJournalTab` use `HardwareSyncStorage`; `TodayTab` and `SlaapscoreCard` use `SleepStorage`.
