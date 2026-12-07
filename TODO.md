@@ -7,6 +7,11 @@
   - `setValue(...)` op `BodyBatteryCard` afgehandeld, build afgerond en HRV + slaap gekoppeld aan `TodayTab`.
 - [x] **Trainingsdagboek, route-matching & visuele parcoursweergave (`RoutesJournalTab` + `RouteMapWidget`)**
   - `RouteMapWidget.h/.cpp` toegevoegd aan `CMakeLists.txt`, build afgerond, wijzigingen op GitHub geplaatst en getest met GPX-trackpunten en dagboekregels.
+- [x] **Volledig UML-diagram in `README.md` opnemen (Basisvereiste 1)**
+  - Twee Mermaid-diagrammen in `README.md`: models & engines en UI, met alle bestaande klassen; geplande klassen (o.a. `WorkoutStorage`, `IHardwareLink`) grijs gemarkeerd.
+- [x] **Basisvereisten 2 t/m 9 met `Vereiste X:`-commentaar & OOP-check (Basisvereiste 10)**
+  - `Workout`, `IntervalWorkout`, `LsdWorkout` en `ReadinessEngine` worden nu echt gebruikt in de back-to-back check op `TodayTab` (via `WorkoutLibrary`).
+  - OOP-opkuis: alle klassen in namespace `endurancehub`, code uit `garmincards.h`, `sleepdialog.h` en `sleepStorage.h` naar hun `.cpp`, `RaceSimulatorEngine` los van de UI in `src/engines`.
 
 ### Data & Synchronisatie
 - [ ] **Slaapscores van vorige dagen behouden/inladen na sync**
@@ -23,11 +28,12 @@
   - De workouts-weergave en -flow verfijnen en mooier maken, workouts opslaan in een bestand, tonen in `WorkoutBuilderTab` en kiesbaar maken in de Back-to-Back Evaluatie op `TodayTab`.
 - [ ] **Minder AI-gevoel / code & UI natuurlijker en strakker maken**
   - Teksten, opmaak en structuur opschonen zodat de applicatie en codebase minder "AI-gegenereerd" aanvoelen en volledig eigen ogen.
+- [ ] **Alle opmaak naar de centrale stylesheet (`GarminUiHelper::appStyleSheet()`)** *(na woensdag, eigen branch)*
+  - Nog ±59 `setStyleSheet(...)`-aanroepen in de tabs: `garmincards.cpp` (24), `MainWindow.cpp` (7), `racesimulatortab.cpp` (6), `gearprtab.cpp` (5), `sleepdialog.cpp`, `hardwaresynctab.cpp`, `buildweathertab.cpp` (3 elk), `routesjournaltab.cpp` (2).
+  - Kleuren/lettergroottes verhuizen naar de stylesheet; in de tabs enkel `setObjectName(...)` of `setProperty(...)` zetten, zodat tabbestanden alleen layout + logica bevatten.
+  - Navigatieknoppen in `MainWindow` via `:checked` in de stylesheet stylen i.p.v. twee stijlen in `updateNavStyles()`.
+  - Stylesheet maar één keer toepassen: nu gebeurt dat zowel in `main.cpp` als in `MainWindow::applyGlobalStylesheet()`.
 
 ### Documentatie, OOP & Projectvereisten
-- [ ] **Volledig UML-diagram in `README.md` opnemen (Basisvereiste 1)**
-  - Het klassendiagram van het volledige project uitwerken in `README.md`.
-- [ ] **Basisvereisten 2 t/m 9 met `Vereiste X:`-commentaar & OOP-check (Basisvereiste 10)**
-  - Duidelijke `Vereiste X:`-verantwoordingen toevoegen volgens het exacte voorschrift en controleren op OOP-fouten.
 - [ ] **Unit tests, `README.md`-bouwinstructies & eindcontrole**
   - Unit tests schrijven, het bouwen documenteren en alle vereisten (inclusief meaningful usage of a GUI) controleren.
