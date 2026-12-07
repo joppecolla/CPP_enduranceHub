@@ -24,6 +24,11 @@ ctest --test-dir build        # unit tests
 ```
 To build only the core library and the tests (no Qt needed): add `-DBUILD_GUI=OFF`.
 
+### Intervals.icu sync (optional)
+Your API key is never stored in git. To use the sync in *Hardware & Sync*, either enter your
+athlete ID and API key in that tab and click save, or copy `data/intervals_config.example.txt`
+to `data/intervals_config.txt` and fill in your own values. The app works without it.
+
 ## UML diagram
 
 Solid lines: implemented. Classes marked *planned* are part of the full project but not built yet.

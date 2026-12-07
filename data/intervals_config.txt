@@ -1,6 +1,0 @@
-# EnduranceHub Intervals.icu configuratie
-athlete_id=i830350
-api_key=6wvk3piyedcqxhl9te2jznre8
-days_back=14
-auto_sync_routes=1
-sync_sleep_wellness=1
