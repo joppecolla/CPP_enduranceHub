@@ -37,6 +37,7 @@
   - Stylesheet maar één keer toepassen: nu gebeurt dat zowel in `main.cpp` als in `MainWindow::applyGlobalStylesheet()`.
   - Pijltjes van keuzelijsten en datumvelden tonen een balkje (▬) i.p.v. een driehoek: de CSS-driehoek-truc werkt niet in Qt → klein SVG-pijltje via een `.qrc`-resource.
   - Op/neer-knoppen van spinboxen zien er rommelig uit (half zichtbare knoppen rechts).
+  - Datumveld in de workout-bouwer is te smal: het jaartal wordt afgekapt ("10/10/2027" valt half onder het pijltje) → minimale breedte zetten (bv. in `GarminUiHelper::makeDateEdit()`).
   - Workout-bouwer is al volledig via de centrale stylesheet (geen `setStyleSheet` meer in die tab).
 
 - [x] **Bug-ticket #2: workouts echt opslaan (`WorkoutStorage`)**
@@ -44,6 +45,7 @@
   - Branch `fix/issue-2-workouts-opslaan`: workouts in `data/workouts.txt`, commit met "Fixes #2", pull request + merge.
   - Vermeld in `README.md` onder "Solved bug tickets".
 - [ ] **Start-tab: twee opgeslagen workouts vergelijken** *(na het bug-ticket)*
+  - Op de Start-pagina de workouts kunnen kiezen die je zelf in de workout-bouwer hebt aangemaakt (nu kan je daar enkel vaste voorbeeldworkouts kiezen).
   - Keuzelijsten "Eerste workout" en "Tweede workout" met opgeslagen workouts als "dd/MM Naam" + "Sessie van vandaag".
   - Bouwer stuurt `workoutsChanged()`-signaal zodat de Start-tab meteen ververst.
 
