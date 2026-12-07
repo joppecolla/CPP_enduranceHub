@@ -31,3 +31,6 @@ data/strava_config.txt
 # OS files
 .DS_Store
 Thumbs.db
+
+# Persoonlijke API-configuratie (bevat je Intervals.icu API-key)
+data/intervals_config.txt

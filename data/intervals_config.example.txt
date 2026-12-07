@@ -1,0 +1,8 @@
+# EnduranceHub Intervals.icu configuratie (voorbeeld)
+# Kopieer dit bestand naar data/intervals_config.txt en vul je eigen gegevens in,
+# of vul ze in via het tabblad Hardware & Sync in de app.
+athlete_id=i000000
+api_key=
+days_back=14
+auto_sync_routes=1
+sync_sleep_wellness=1
