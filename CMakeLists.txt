@@ -31,7 +31,9 @@ set(UI_SHARED_SOURCES
     src/ui/ReadinessGauge.h
     src/ui/ReadinessGauge.cpp
     src/ui/garmincards.h
+    src/ui/garmincards.cpp
     src/ui/sleepdialog.h
+    src/ui/sleepdialog.cpp
 )
 
 # Tabbladen

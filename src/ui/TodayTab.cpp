@@ -62,8 +62,8 @@ int estimateSleepScoreFromHours(double hours) {
 TodayTab::TodayTab(QWidget* parent)
     : QWidget(parent),
     gauge_(new ReadinessGauge),
-    sleepCard_(new ::SlaapscoreCard),
-    bodyBatteryCard_(new ::BodyBatteryCard),
+    sleepCard_(new SlaapscoreCard),
+    bodyBatteryCard_(new BodyBatteryCard),
     sleepSpin_(GarminUiHelper::makeSpinBox(0, 100, 78, "", 125)),
     fatigueSpin_(GarminUiHelper::makeSpinBox(0, 100, 35, "", 125)),
     hrvSpin_(GarminUiHelper::makeSpinBox(10, 250, 62, " ms", 125)),
@@ -386,7 +386,7 @@ TodayTab::TodayTab(QWidget* parent)
     connect(syncWellnessBtn_, &QPushButton::clicked, this, &TodayTab::onSyncWellnessFromIntervals);
     connect(hrvSpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [syncDashboard](int) { syncDashboard(); });
     connect(hrvBaselineSpin_, QOverload<int>::of(&QSpinBox::valueChanged), this, [syncDashboard](int) { syncDashboard(); });
-    connect(bodyBatteryCard_, &::BodyBatteryCard::bodyBatteryChanged, this, [syncDashboard](int) { syncDashboard(); });
+    connect(bodyBatteryCard_, &BodyBatteryCard::bodyBatteryChanged, this, [syncDashboard](int) { syncDashboard(); });
 
     connect(editSleepBtn_, &QPushButton::clicked, this, [this, syncDashboard]() {
         SleepDialog dialog(this);

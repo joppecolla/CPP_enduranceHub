@@ -2,6 +2,8 @@
 
 #include <QWidget>
 
+#include "engines/RaceSimulatorEngine.h"
+
 class QComboBox;
 class QDoubleSpinBox;
 class QFrame;
@@ -11,41 +13,6 @@ class QRadioButton;
 class QSpinBox;
 
 namespace endurancehub {
-
-enum class WindDirectionMode {
-    Calm,
-    Headwind,
-    Crosswind,
-    Tailwind
-};
-
-struct RaceSimulationInput {
-    double distanceKm = 10.0;
-    double basePaceSecPerKm = 290.0;
-    double temperatureC = 14.0;
-    double windSpeedKmh = 10.0;
-    WindDirectionMode windMode = WindDirectionMode::Calm;
-    int elevationGainM = 50;
-};
-
-struct RaceSimulationResult {
-    double adjustedPaceSecPerKm = 290.0;
-    double estimatedTotalSeconds = 2900.0;
-    double baselineTotalSeconds = 2900.0;
-    double heatDelaySeconds = 0.0;
-    double windDelaySeconds = 0.0;
-    double elevationDelaySeconds = 0.0;
-    QString dominantFactor = "Nauwelijks invloed";
-    QString adviceText;
-};
-
-class RaceSimulatorEngine {
-public:
-    static RaceSimulationResult simulate(const RaceSimulationInput& input);
-    static QString formatPaceMinSec(double secPerKm);
-    static QString formatDurationHms(double totalSeconds);
-    static QString formatSignedSeconds(double deltaSeconds);
-};
 
 class RaceSimulatorTab : public QWidget {
     Q_OBJECT

@@ -10,12 +10,12 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
-class SlaapscoreCard;
-class BodyBatteryCard;
 
 namespace endurancehub {
 
+class BodyBatteryCard;
 class ReadinessGauge;
+class SlaapscoreCard;
 
 class TodayTab : public QWidget {
     Q_OBJECT
@@ -43,8 +43,8 @@ private:
     QList<SleepEntry> sleepHistory_;
 
     ReadinessGauge* gauge_{nullptr};
-    ::SlaapscoreCard* sleepCard_{nullptr};
-    ::BodyBatteryCard* bodyBatteryCard_{nullptr};
+    SlaapscoreCard* sleepCard_{nullptr};
+    BodyBatteryCard* bodyBatteryCard_{nullptr};
 
     QSpinBox* sleepSpin_{nullptr};
     QSpinBox* fatigueSpin_{nullptr};
