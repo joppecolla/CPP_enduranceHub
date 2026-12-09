@@ -49,6 +49,14 @@
   - Keuzelijsten "Eerste workout" en "Tweede workout" met opgeslagen workouts als "dd/MM Naam" + "Sessie van vandaag".
   - Bouwer stuurt `workoutsChanged()`-signaal zodat de Start-tab meteen ververst.
 
+### Berekeningen onderbouwen
+- [ ] **Belastings-, herstel- en gereedheidsformules vervangen door een onderbouwd model**
+  - Nu zijn het eigen schattingen, geen gevalideerd model: `IntervalWorkout` (`baseLoad() * 1.15`, herstel 18 u + 0.75 u per harde minuut), `LsdWorkout` (extra belasting na 90 min, herstel 10 u + 0.2 u per minuut), `WorkoutStep::load()` (minuten × zonegewicht `kZoneWeight` = 0.6/1.0/1.8/3.0/4.5: lijkt al op zone-TRIMP, maar Edwards gebruikt 1/2/3/4/5) en `ReadinessEngine::readinessScore()` (0.5 Body Battery + 0.3 slaap + 0.2 benen).
+  - Eerst: bij die formules een comment `// Eigen schatting, geen gevalideerd model` zetten.
+  - Opzoeken en kiezen: zone-TRIMP (Edwards: minuten per zone × 1..5), session-RPE (Foster: duur × RPE), hrTSS (Coggan); voor gereedheid het fitness-fatigue-model van Banister of ACWR (belasting 7 dagen / 28 dagen).
+  - Gekozen formule uitschrijven (met een rekenvoorbeeld), implementeren in de engines/models en de bron vermelden in de code en in `README.md`.
+  - Unit tests met het rekenvoorbeeld (telt mee voor vereiste 53, TDD).
+
 ### Documentatie, OOP & Projectvereisten
 - [ ] **Voorbeelddata & werkt op een schone laptop** *(eindcontrole)*
   - 3 voorbeeldworkouts in `data/workouts.txt` en nakijken of alle tabs iets tonen na een verse `git clone`.
