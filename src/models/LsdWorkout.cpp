@@ -4,6 +4,7 @@
 
 namespace endurancehub {
 
+// Eigen schatting, geen gevalideerd model
 // Beyond 90 minutes fatigue builds faster than linearly (glycogen, tendons).
 double LsdWorkout::calculateLoad() const {
     const double extra = std::max(0.0, totalMinutes() - 90.0) / 180.0;

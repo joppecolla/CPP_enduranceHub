@@ -6,6 +6,7 @@
 namespace endurancehub {
 
 // LSD = Long Slow Distance
+// Eigen schatting, geen gevalideerd model
 // Vereiste 4: useful and correct inheritance (explain why)
 // Een lange duurloop IS een Workout (is-a): ze erft stappen en duur van de basisklasse en overschrijft
 // enkel calculateLoad() (belasting stijgt extra na 90 minuten) en recoveryHours() = 10 u + 0.2 u per minuut.

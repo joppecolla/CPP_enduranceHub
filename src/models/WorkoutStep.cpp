@@ -5,6 +5,7 @@
 namespace endurancehub {
 
 namespace {
+// Eigen schatting, geen gevalideerd model
 // Relative cost per minute for zones 1..5 (rough heuristic, tune later)
 constexpr double kZoneWeight[6] = {0.0, 0.6, 1.0, 1.8, 3.0, 4.5};
 }

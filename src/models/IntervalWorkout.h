@@ -5,6 +5,7 @@
 
 namespace endurancehub {
 
+// Eigen schatting, geen gevalideerd model
 // Vereiste 4: useful and correct inheritance (explain why)
 // Een intervaltraining IS een Workout (is-a): ze hergebruikt steps(), totalMinutes() en hardMinutes()
 // uit de basisklasse en overschrijft alleen wat anders is: calculateLoad() = baseLoad() * 1.15 omdat

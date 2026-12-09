@@ -2,6 +2,7 @@
 
 namespace endurancehub {
 
+// Eigen schatting, geen gevalideerd model
 // Fast work blocks stress muscles and nervous system more than the raw load shows.
 double IntervalWorkout::calculateLoad() const { return baseLoad() * 1.15; }
 

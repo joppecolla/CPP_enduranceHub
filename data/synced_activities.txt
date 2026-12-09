@@ -1,7 +1,5 @@
 # id|title|dateStr|sportType|distanceKm|movingTimeSec|elevationGainM|avgHrBpm|gpxPath
-COURSE_528784443.gpx|interval|2026-12-04|GPX|11.008|0|64.1|0|C:/Users/joppe/Downloads/COURSE_528784443.gpx
+i219073927|Hasselt - 06/12 Intervaltraining|2026-12-06|Run|12.402|4046|49.1|151|
+i218244069|Hasselt - 04/12 Fitheidstest|2026-12-04|Run|7.589|2722|31.2|144|
 i218194288|Hasselt - 02/12 Lange duurloop|2026-12-02|Run|11.506|3966|45.7|152|
 i218194306|Hasselt - 27/11 Duurloop + strides|2026-11-27|Run|10.797|4011|43.3|142|
-i218194324|Hasselt - 22/11 Intervaltraining|2026-11-22|Run|10.380|3825|33.1|143|
-i218194335|Hasselt - Fiets-workout|2026-11-21|Ride|30.330|4262|124.0|144|
-i218194340|Hasselt - 20/11 Tempoduurloop|2026-11-20|Run|11.706|4194|45.8|144|

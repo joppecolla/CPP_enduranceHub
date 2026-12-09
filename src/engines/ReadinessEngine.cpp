@@ -34,6 +34,7 @@ DoubleSessionAdvice ReadinessEngine::evaluateDoubleSession(const Workout& first,
                                                            double gapHours, const RecoverySnapshot& snapshot) const {
     if (gapHours < 0.0) throw std::invalid_argument("gapHours must be >= 0");
 
+    // Eigen schatting, geen gevalideerd model
     const double readiness = readinessScore(snapshot);
     // Fresh body (100) recovers 20% faster, exhausted body (0) 40% slower.
     const double readinessFactor = 1.4 - 0.6 * (readiness / 100.0);
