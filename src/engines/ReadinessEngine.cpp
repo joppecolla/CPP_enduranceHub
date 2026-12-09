@@ -14,9 +14,10 @@ double ReadinessEngine::readinessScore(const RecoverySnapshot& s) const {
 
 // Vereiste 5: useful and correct polymorphism (explain why)
 // De lijst bevat IntervalWorkout en LsdWorkout door elkaar, opgeslagen als unique_ptr<Workout>.
-// Door polymorfisme kunnen we hieronder vlot over alle trainingen lopen en w->calculateLoad()
-// oproepen: tijdens runtime wordt automatisch de formule van het juiste type gebruikt, zonder
+// Door polymorfisme kunnen we hieronder vlot over alle trainingen lopen en w->calculateLoad() oproepen:
+// tijdens runtime wordt automatisch de formule van het juiste type gebruikt, zonder
 // if/else op het type. Daarom werkt een nieuw trainingstype zonder deze lus te wijzigen.
+// Gebruikt in TodayTab::onEvaluateBackToBack(): de sessie van vandaag + de geplande workout samen.
 double ReadinessEngine::totalLoad(const std::vector<std::unique_ptr<Workout>>& workouts) const {
     double sum = 0.0;
     for (const std::unique_ptr<Workout>& w : workouts) {
