@@ -34,6 +34,7 @@ to `data/intervals_config.txt` and fill in your own values. The app works withou
 | Issue | Problem | Fix |
 |---|---|---|
 | #2 | *Sla workout op bewaart niets: na herstart is de workout weg.* Workouts only lived in memory (`std::vector<WorkoutPlan>` in `WorkoutBuilderTab`). | New class `WorkoutStorage` saves all workouts to `data/workouts.txt` after saving, duplicating or deleting, and loads them when the app starts. Branch `fix/issue-2-workouts-opslaan`, merged via a pull request. |
+| #4 | *Gereedheidsmeter op Start blijft altijd op 70 staan.* `TodayTab` used `setProperty("value", ...)`, but `ReadinessGauge` has no such property, so the gauge kept its default score. | Call `setScore()` directly, which also updates the status label. |
 
 ## UML diagram
 Vereiste 1: UML diagram of the entire planned project
