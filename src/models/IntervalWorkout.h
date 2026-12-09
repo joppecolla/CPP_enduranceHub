@@ -6,9 +6,9 @@
 namespace endurancehub {
 
 // Vereiste 4: useful and correct inheritance (explain why)
-// Een intervaltraining IS een Workout (is-a): ze hergebruikt stappen, totale duur en harde minuten
-// van de basisklasse en voegt alleen toe wat anders is: een eigen belastingsformule (neurale
-// belasting van snelle blokken) en een eigen hersteltijd.
+// Een intervaltraining IS een Workout (is-a): ze hergebruikt steps(), totalMinutes() en hardMinutes()
+// uit de basisklasse en overschrijft alleen wat anders is: calculateLoad() = baseLoad() * 1.15 omdat
+// snelle blokken zwaarder wegen, en recoveryHours() = 18 u + 0.75 u per minuut in zone 4-5.
 class IntervalWorkout : public Workout {
 public:
     IntervalWorkout() = default;

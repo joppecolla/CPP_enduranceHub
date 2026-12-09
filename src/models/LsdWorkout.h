@@ -5,10 +5,10 @@
 
 namespace endurancehub {
 
-// Long Slow Distance
+// LSD = Long Slow Distance
 // Vereiste 4: useful and correct inheritance (explain why)
-// Een lange duurloop IS een Workout (is-a). Ze erft alles van de basisklasse en overschrijft enkel
-// de belasting (stijgt sneller na 90 minuten) en hersteltijd (vooral afhankelijk van totale duur).
+// Een lange duurloop IS een Workout (is-a): ze erft stappen en duur van de basisklasse en overschrijft
+// enkel calculateLoad() (belasting stijgt extra na 90 minuten) en recoveryHours() = 10 u + 0.2 u per minuut.
 class LsdWorkout : public Workout {
 public:
     LsdWorkout() = default;
