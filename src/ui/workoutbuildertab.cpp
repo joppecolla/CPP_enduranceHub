@@ -85,6 +85,9 @@ QWidget* makeValueColumn(const QString& value, const QString& caption) {
     return col;
 }
 
+// Vereiste 42: dynamic memory removing (delete or kill children)
+// Bij het herbouwen van de stappen ruimen we de oude kaarten op: deleteLater() verwijdert de widget
+// (en al zijn children) veilig zodra Qt klaar is, en delete item ruimt het layout-item zelf op.
 void clearLayout(QLayout* layout) {
     while (QLayoutItem* item = layout->takeAt(0)) {
         if (QWidget* w = item->widget()) {
@@ -129,6 +132,9 @@ WorkoutBuilderTab::WorkoutBuilderTab(QWidget* parent)
 
 // ---------- Opslag (issue #2) ----------
 
+// Vereiste 48: useful exception handling
+// WorkoutStorage gooit een WorkoutStorageException als data/workouts.txt niet te openen is.
+// We vangen die hier op en tonen een foutmelding in de lijst, in plaats van dat de app crasht.
 void WorkoutBuilderTab::loadWorkouts() {
     try {
         workouts_ = storage_.load();
@@ -149,7 +155,15 @@ bool WorkoutBuilderTab::persistWorkouts() {
     }
 }
 
+// Vereiste 45: useful container class
+// workouts_ is een std::vector<WorkoutPlan>: we sorteren hem op datum, voegen een kopie in bij
+// dupliceren (insert) en verwijderen met erase. De tabel "Mijn workouts" toont rechtstreeks deze vector.
 void WorkoutBuilderTab::sortWorkouts() {
+
+    // Vereiste 49: useful usage of a lambda function
+    // De lambda vergelijkt twee workouts op datum (nieuwste eerst); voor deze ene sortering
+    // is een aparte benoemde functie overbodig.
+
     // Nieuwste datum bovenaan, zoals in Garmin Connect
     std::stable_sort(workouts_.begin(), workouts_.end(),
                      [](const WorkoutPlan& a, const WorkoutPlan& b) { return a.date() > b.date(); });
@@ -539,6 +553,9 @@ QToolButton* WorkoutBuilderTab::makeStepMenu(int blockIdx, int stepIdx) {
 QFrame* WorkoutBuilderTab::makeStepCard(int blockIdx, int stepIdx) {
     const PlanStep& step = draft_.blocks()[static_cast<std::size_t>(blockIdx)].steps[static_cast<std::size_t>(stepIdx)];
 
+    // Vereiste 41: dynamic memory allocation (new)
+    // Het aantal stapkaarten hangt af van de workout, dus maken we ze tijdens runtime aan met new.
+    // Zodra de kaart in een layout komt, wordt de tab haar parent (eigenaar).
     auto* card = new QFrame;
     card->setProperty("stepCard", true);
     card->setProperty("blockIdx", blockIdx);

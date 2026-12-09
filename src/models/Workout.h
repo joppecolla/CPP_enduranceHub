@@ -11,6 +11,9 @@
 
 #include "models/WorkoutStep.h"
 
+// Vereiste 36: everything in one or more self-made useful namespace(s)
+// Alle klassen van het project staan in namespace endurancehub (enkel main() niet, dat moet globaal zijn).
+// Zo botsen namen als Workout of Zone nooit met Qt of andere bibliotheken.
 namespace endurancehub {
 
 // Vereiste 7: useful and correct base class

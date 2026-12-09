@@ -21,6 +21,9 @@ double ReadinessEngine::readinessScore(const RecoverySnapshot& s) const {
 double ReadinessEngine::totalLoad(const std::vector<std::unique_ptr<Workout>>& workouts) const {
     double sum = 0.0;
     for (const std::unique_ptr<Workout>& w : workouts) {
+
+        // Vereiste 46: useful usage of nullptr
+        // Een lege unique_ptr in de lijst zou bij w->calculateLoad() crashen; die slaan we over.
         if (w == nullptr) continue;  // lege plaatsen negeren in plaats van crashen
         sum += w->calculateLoad();
     }
@@ -47,6 +50,9 @@ DoubleSessionAdvice ReadinessEngine::evaluateDoubleSession(const Workout& first,
     else if (gapHours >= 0.75 * advice.neededHours) advice.verdict = Verdict::Caution;
     else advice.verdict = Verdict::NotAdvised;
 
+    // Vereiste 44: useful string class usage (c++ functionality)
+    // Met een ostringstream bouwen we de adviestekst op uit type, titel, uren en score,
+    // en bewaren die als std::string in advice.reason om in de Start-tab te tonen.
     std::ostringstream out;
     out.precision(0);
     out << std::fixed << first.typeName() << " (" << first.title() << ") vraagt ongeveer "

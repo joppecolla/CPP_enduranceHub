@@ -17,6 +17,10 @@ public:
     // Namen van de kant-en-klare workouts, in dezelfde volgorde als createPreset().
     static std::vector<std::string> presetNames();
 
+    // Vereiste 40: 2 useful and correct smart pointers
+    // createPreset() en fromSession() geven een unique_ptr<Workout> terug: zo kan één lijst zowel
+    // IntervalWorkout als LsdWorkout bevatten, en wordt het object automatisch verwijderd (geen lek).
+
     // Bouwt kant-en-klare workout nummer 'index' op uit zijn stappen.
     static std::unique_ptr<Workout> createPreset(int index);
 

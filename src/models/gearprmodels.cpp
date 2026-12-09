@@ -171,6 +171,9 @@ QString GearPrStorage::projectDataFilePath() {
     return root.filePath("data/gear_pr_data.txt");
 }
 
+// Vereiste 47: useful usage of (modern) file-I/O
+// Schoenen en PR's worden met std::ofstream weggeschreven naar data/gear_pr_data.txt (en met
+// std::ifstream terug ingelezen), zodat je kilometers en records na een herstart bewaard blijven.
 void GearPrStorage::saveToFile(const QString& filePath,
                                const Repository<RunningShoe>& shoes,
                                const Repository<PersonalRecord>& prs) {
@@ -201,6 +204,9 @@ void GearPrStorage::saveToFile(const QString& filePath,
     }
 }
 
+// Vereiste 43: 2 useful (modern) call-by-references
+// shoes en prs worden by reference doorgegeven: de functie vult beide lijsten in één keer
+// rechtstreeks in de tab, zonder kopie en zonder twee aparte return-waarden.
 void GearPrStorage::loadFromFile(const QString& filePath,
                                  Repository<RunningShoe>& shoes,
                                  Repository<PersonalRecord>& prs) {

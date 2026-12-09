@@ -106,6 +106,9 @@ std::vector<WorkoutPlan> WorkoutStorage::load() const {
     return workouts;
 }
 
+// Vereiste 38: at least 4 useful const references for variables
+// Hieronder: const WorkoutPlan& plan, const PlanBlock& block en const PlanStep& step in de lussen,
+// en const QString& type in load(). We lezen enkel, dus geen kopie van elke workout/stap nodig.
 void WorkoutStorage::save(const std::vector<WorkoutPlan>& workouts) const {
     QDir().mkpath(QFileInfo(filePath_).absolutePath());
 

@@ -456,6 +456,10 @@ void HardwareSyncTab::onSyncIntervals() {
     cancelBtn_->setEnabled(true);
     setProgressState(15, "Activiteiten ophalen van Intervals.icu...");
 
+    // Vereiste 50: useful usage of threads
+    // Het ophalen bij Intervals.icu kan seconden duren. Dat gebeurt op een aparte std::thread, zodat het
+    // venster blijft reageren en je kan annuleren (via std::atomic cancelRequested_). Het resultaat gaat
+    // met QMetaObject::invokeMethod terug naar de UI-thread, want alleen die mag widgets aanpassen.
     workerThread_ = std::thread(&HardwareSyncTab::runIntervalsWorker, this, cfg);
 }
 
