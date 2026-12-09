@@ -24,9 +24,9 @@ namespace endurancehub {
 // en hersteltijd hangen altijd af van het type (interval of lange duurloop).
 //
 // Vereiste 2: useful and correct abstraction (explain why)
-// De ReadinessEngine werkt enkel met de interface calculateLoad()/recoveryHours() van Workout.
-// Ze hoeft niet te weten hoe een interval of LSD dat berekent. Een nieuw trainingstype toevoegen
-// (bv. TempoWorkout) vraagt dus geen aanpassing in de engine.
+// De ReadinessEngine kent enkel de interface van Workout: evaluateDoubleSession(const Workout&, const Workout&, ...)
+// vraagt recoveryHours() op zonder te weten of het een IntervalWorkout of LsdWorkout is.
+// Een nieuw type (bv. TempoWorkout) toevoegen vraagt dus geen enkele aanpassing in de engine.
 class Workout {
 public:
     Workout();
@@ -44,17 +44,19 @@ public:
     bool isHard() const { return hardMinutes() >= 10.0; }
 
     // Vereiste 9: useful and correct virtual function
-    // Deze functies zijn virtual (en hier zelfs pure virtual) omdat elk trainingstype een eigen formule
-    // heeft. Via een Workout-referentie of -pointer wordt tijdens runtime de juiste override gekozen.
+    // Deze functies zijn virtual (en hier zelfs pure virtual) omdat elk trainingstype een eigen formule heeft:
+    // IntervalWorkout rekent baseLoad() * 1.15, LsdWorkout laat de belasting stijgen na 90 minuten.
+    // In ReadinessEngine::totalLoad() en evaluateDoubleSession() wordt via een Workout-pointer of
+    // -referentie tijdens runtime de juiste override gekozen.
     virtual double calculateLoad() const = 0;
     virtual double recoveryHours() const = 0;
     virtual std::string typeName() const = 0;
 
 private:
     // Vereiste 3: useful and correct encapsulation (explain why)
-    // title_ en steps_ zijn private. Van buitenaf kan je enkel stappen toevoegen via addStep() en lezen
-    // via een const referentie. Zo kan geen andere code stappen verwijderen of aanpassen terwijl de
-    // engine de lijst doorloopt, en blijven totalen altijd consistent met de stappen.
+    // title_ en steps_ zijn private. Stappen kunnen enkel toegevoegd worden via addStep() en steps()
+    // geeft een const referentie terug, dus andere code kan de lijst lezen maar niet wijzigen of leegmaken.
+    // Daardoor kloppen totalMinutes(), hardMinutes() en baseLoad() altijd: ze rekenen telkens op die lijst.
     std::string title_;
 
     // Vereiste 6: useful and correct object composition (explain why)
