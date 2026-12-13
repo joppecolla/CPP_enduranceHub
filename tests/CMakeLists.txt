@@ -1,0 +1,10 @@
+# Unit tests: elke test is een klein programma dat 0 teruggeeft als alles slaagt.
+# Bouwen en draaien: cmake --build build, daarna ctest --test-dir build
+
+add_executable(test_zones test_zones.cpp)
+target_link_libraries(test_zones PRIVATE endurancehub_core)
+add_test(NAME zones COMMAND test_zones)
+
+add_executable(test_readiness test_readiness.cpp)
+target_link_libraries(test_readiness PRIVATE endurancehub_core)
+add_test(NAME readiness COMMAND test_readiness)
