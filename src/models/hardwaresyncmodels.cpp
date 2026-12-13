@@ -1,4 +1,4 @@
-#include "models/HardwareSyncModels.h"
+#include "models/hardwaresyncmodels.h"
 
 #include <QCoreApplication>
 #include <QDir>

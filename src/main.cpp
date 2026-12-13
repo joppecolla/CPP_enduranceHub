@@ -1,7 +1,7 @@
 #include <QApplication>
 #include <QStyleHints>
 #include "ui/MainWindow.h"
-#include "ui/GarminUiHelper.h"
+#include "ui/garminUiHelper.h"
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);

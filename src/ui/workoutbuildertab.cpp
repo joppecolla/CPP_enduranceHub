@@ -1,4 +1,4 @@
-#include "ui/WorkoutBuilderTab.h"
+#include "ui/workoutbuildertab.h"
 
 #include <QComboBox>
 #include <QDateEdit>
@@ -24,7 +24,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "ui/GarminUiHelper.h"
+#include "ui/garminUiHelper.h"
 #include "ui/workoutprofilewidget.h"
 
 namespace endurancehub {

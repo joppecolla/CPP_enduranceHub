@@ -1,4 +1,4 @@
-#include "ui/HardwareSyncTab.h"
+#include "ui/hardwaresynctab.h"
 
 #include <QCheckBox>
 #include <QDate>
@@ -30,7 +30,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "ui/GarminUiHelper.h"
+#include "ui/garminUiHelper.h"
 
 namespace endurancehub {
 

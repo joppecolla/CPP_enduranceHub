@@ -1,4 +1,4 @@
-#include "ui/GearPrTab.h"
+#include "ui/gearprtab.h"
 
 #include <QComboBox>
 #include <QDate>
@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "ui/GarminUiHelper.h"
+#include "ui/garminUiHelper.h"
 
 namespace endurancehub {
 

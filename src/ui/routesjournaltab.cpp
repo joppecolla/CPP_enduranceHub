@@ -1,4 +1,4 @@
-#include "ui/RoutesJournalTab.h"
+#include "ui/routesjournaltab.h"
 
 #include <QComboBox>
 #include <QDate>
@@ -22,8 +22,8 @@
 #include <algorithm>
 #include <cmath>
 
-#include "ui/GarminUiHelper.h"
-#include "ui/RouteMapWidget.h"
+#include "ui/garminUiHelper.h"
+#include "ui/routemapwidget.h"
 
 namespace endurancehub {
 

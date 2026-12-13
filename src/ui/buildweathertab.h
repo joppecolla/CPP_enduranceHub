@@ -1,6 +1,6 @@
 #pragma once
 
-#include "models/BuildWeatherModels.h"
+#include "models/buildweathermodels.h"
 #include <QWidget>
 #include <vector>
 

@@ -10,14 +10,14 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-#include "ui/BuildWeatherTab.h"
-#include "ui/GarminUiHelper.h"
-#include "ui/GearPrTab.h"
-#include "ui/HardwareSyncTab.h"
-#include "ui/RaceSimulatorTab.h"
-#include "ui/RoutesJournalTab.h"
+#include "ui/buildweathertab.h"
+#include "ui/garminUiHelper.h"
+#include "ui/gearprtab.h"
+#include "ui/hardwaresynctab.h"
+#include "ui/racesimulatortab.h"
+#include "ui/routesjournaltab.h"
 #include "ui/TodayTab.h"
-#include "ui/WorkoutBuilderTab.h"
+#include "ui/workoutbuildertab.h"
 #include "ui/ZonesTab.h"
 
 namespace endurancehub {

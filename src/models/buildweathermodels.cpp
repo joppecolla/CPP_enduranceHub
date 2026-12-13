@@ -1,4 +1,4 @@
-#include "models/BuildWeatherModels.h"
+#include "models/buildweathermodels.h"
 
 #include <QCoreApplication>
 #include <QDir>

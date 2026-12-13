@@ -26,10 +26,10 @@ target_link_libraries(endurancehub_core PUBLIC Qt6::Widgets Qt6::Network)
 
 # Centrale UI-helper & gedeelde UI-widgets
 set(UI_SHARED_SOURCES
-    src/ui/garminuihelper.h
-    src/ui/garminuihelper.cpp
-    src/ui/ReadinessGauge.h
-    src/ui/ReadinessGauge.cpp
+    src/ui/garminUiHelper.h
+    src/ui/garminUiHelper.cpp
+    src/ui/readinessgauge.h
+    src/ui/readinessgauge.cpp
     src/ui/garmincards.h
     src/ui/garmincards.cpp
     src/ui/sleepdialog.h
@@ -44,22 +44,22 @@ set(UI_TAB_SOURCES
     src/ui/MainWindow.cpp
     src/ui/TodayTab.h
     src/ui/TodayTab.cpp
-    src/ui/WorkoutBuilderTab.h
-    src/ui/WorkoutBuilderTab.cpp
+    src/ui/workoutbuildertab.h
+    src/ui/workoutbuildertab.cpp
     src/ui/ZonesTab.h
     src/ui/ZonesTab.cpp
-    src/ui/RaceSimulatorTab.h
-    src/ui/RaceSimulatorTab.cpp
-    src/ui/GearPrTab.h
-    src/ui/GearPrTab.cpp
-    src/ui/BuildWeatherTab.h
-    src/ui/BuildWeatherTab.cpp
-    src/ui/RoutesJournalTab.h
-    src/ui/RoutesJournalTab.cpp
-    src/ui/HardwareSyncTab.h
-    src/ui/HardwareSyncTab.cpp
-    src/ui/RouteMapWidget.h
-    src/ui/RouteMapWidget.cpp
+    src/ui/racesimulatortab.h
+    src/ui/racesimulatortab.cpp
+    src/ui/gearprtab.h
+    src/ui/gearprtab.cpp
+    src/ui/buildweathertab.h
+    src/ui/buildweathertab.cpp
+    src/ui/routesjournaltab.h
+    src/ui/routesjournaltab.cpp
+    src/ui/hardwaresynctab.h
+    src/ui/hardwaresynctab.cpp
+    src/ui/routemapwidget.h
+    src/ui/routemapwidget.cpp
 )
 
 qt_add_executable(EnduranceHub

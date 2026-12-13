@@ -1,6 +1,6 @@
 #pragma once
 
-#include "models/GearPrModels.h"
+#include "models/gearprmodels.h"
 #include <QWidget>
 
 class QComboBox;

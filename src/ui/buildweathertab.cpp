@@ -1,4 +1,4 @@
-#include "ui/BuildWeatherTab.h"
+#include "ui/buildweathertab.h"
 
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -17,7 +17,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "ui/GarminUiHelper.h"
+#include "ui/garminUiHelper.h"
 
 namespace endurancehub {
 

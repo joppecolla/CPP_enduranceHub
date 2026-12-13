@@ -5,7 +5,7 @@
 #include <QWidget>
 
 #include "engines/ReadinessEngine.h"
-#include "models/SleepStorage.h"
+#include "models/sleepStorage.h"
 
 class QComboBox;
 class QLabel;

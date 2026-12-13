@@ -1,4 +1,4 @@
-#include "ui/ReadinessGauge.h"
+#include "ui/readinessgauge.h"
 
 #include <QColor>
 #include <QFont>

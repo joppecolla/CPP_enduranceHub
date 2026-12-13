@@ -1,6 +1,6 @@
 #pragma once
 
-#include "models/HardwareSyncModels.h"
+#include "models/hardwaresyncmodels.h"
 #include <QStringList>
 #include <QWidget>
 #include <atomic>

@@ -1,4 +1,4 @@
-#include "ui/RaceSimulatorTab.h"
+#include "ui/racesimulatortab.h"
 
 #include <QButtonGroup>
 #include <QComboBox>
@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "ui/GarminUiHelper.h"
+#include "ui/garminUiHelper.h"
 
 namespace endurancehub {
 

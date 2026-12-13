@@ -10,7 +10,7 @@
 #include <QVBoxLayout>
 #include <stdexcept>
 
-#include "ui/GarminUiHelper.h"
+#include "ui/garminUiHelper.h"
 
 namespace endurancehub {
 

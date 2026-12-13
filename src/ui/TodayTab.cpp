@@ -18,10 +18,10 @@
 #include <stdexcept>
 #include <vector>
 
-#include "models/HardwareSyncModels.h"
+#include "models/hardwaresyncmodels.h"
 #include "models/WorkoutLibrary.h"
-#include "ui/GarminUiHelper.h"
-#include "ui/ReadinessGauge.h"
+#include "ui/garminUiHelper.h"
+#include "ui/readinessgauge.h"
 #include "ui/garmincards.h"
 #include "ui/sleepdialog.h"
 

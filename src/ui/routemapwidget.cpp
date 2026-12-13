@@ -1,4 +1,4 @@
-#include "ui/RouteMapWidget.h"
+#include "ui/routemapwidget.h"
 
 #include <QFile>
 #include <QPainter>

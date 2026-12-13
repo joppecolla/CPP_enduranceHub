@@ -4,7 +4,7 @@
 #include <QWidget>
 #include <vector>
 
-#include "models/HardwareSyncModels.h"
+#include "models/hardwaresyncmodels.h"
 
 class QComboBox;
 class QDoubleSpinBox;

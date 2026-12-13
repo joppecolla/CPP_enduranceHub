@@ -1,4 +1,4 @@
-#include "ui/GarminUiHelper.h"
+#include "ui/garminUiHelper.h"
 
 #include <QAbstractSpinBox>
 #include <QCalendarWidget>

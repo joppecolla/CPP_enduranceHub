@@ -1,4 +1,4 @@
-#include "models/GearPrModels.h"
+#include "models/gearprmodels.h"
 
 #include <QCoreApplication>
 #include <QDir>
