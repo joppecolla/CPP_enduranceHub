@@ -60,6 +60,12 @@ QString mapRouteType(const QString& sportType) {
     return QStringLiteral("Weg / Duur");
 }
 
+// Vereiste 60: a nice extra that you think that should deserve grading (stuff you put time in and is not rewarded by an item above)
+// Echte koppeling met het Intervals.icu-account van de gebruiker: een HTTP-GET naar de REST-API met Basic
+// authenticatie (API-sleutel uit data/intervals_config.txt) haalt activiteiten (/activities) en slaap/HRV-
+// gegevens (/wellness) op; de routes worden uit de activiteiten afgeleid. De aanvraag loopt met een eigen
+// QEventLoop in de werkthread, zodat de UI vlot blijft, en bij een gezette annuleer-vlag wordt ze
+// afgebroken. Zo bevat de app echte trainingsgegevens in plaats van enkel handmatige invoer.
 QByteArray fetchIntervalsJsonSync(const QUrl& url, const QString& apiKey, std::atomic<bool>& cancelFlag) {
     QNetworkAccessManager nam;
     QNetworkRequest req(url);

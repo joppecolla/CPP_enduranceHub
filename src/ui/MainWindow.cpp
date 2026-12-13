@@ -65,6 +65,12 @@ MainWindow::MainWindow(QWidget* parent)
     auto* workoutBuilderTab = new WorkoutBuilderTab;
     auto* zonesTab = new ZonesTab;
 
+    // Vereiste 52: useful usage of signals/slots
+    // ZonesTab zendt het signal thresholdPaceChanged(double) uit in refresh(), telkens de gebruiker het
+    // drempeltempo wijzigt. WorkoutBuilderTab::setThresholdPace(double) is de slot die daarop reageert: ze
+    // past zones_ aan en tekent de workoutlijst en stapkaarten opnieuw, zodat "1 km in zone 4" meteen de
+    // juiste tijd toont. De twee tabs kennen elkaar niet; enkel MainWindow koppelt ze, dus ze blijven
+    // los van elkaar en ZonesTab kan zonder WorkoutBuilderTab gebruikt worden.
     // Afstand -> tijd in de workout-bouwer volgt het drempeltempo uit de Zones-tab
     connect(zonesTab, &ZonesTab::thresholdPaceChanged, workoutBuilderTab, &WorkoutBuilderTab::setThresholdPace);
 
@@ -74,6 +80,13 @@ MainWindow::MainWindow(QWidget* parent)
         QWidget* widget;
     };
 
+    // Vereiste 56: meaningful usage of a GUI (not just a screen that shows some text and a textfield)
+    // De zijbalk met 8 knoppen schakelt via een QStackedWidget tussen 8 schermen die elk een eigen taak
+    // uitvoeren: de gereedheidsmeter met back-to-back-advies (Start), de workout-bouwer met stapkaarten en
+    // zoneprofiel (Workouts), de zonetabel (Training & Zones), de wedstrijdsimulator die op afstand, tempo,
+    // temperatuur en wind herberekent, het slijtagebeheer van schoenen en PR's, de weekopbouw, de
+    // routekaart met dagboek en de synchronisatie met Intervals.icu. De gebruiker voert gegevens in, de
+    // engines rekenen en de resultaten worden grafisch getoond (meter, profielbalk, kaart, slijtagebalk).
     std::vector<TabEntry> tabs = {
         {"Start", "In focus", todayTab},
         {"Workouts", "Workout-bouwer", workoutBuilderTab},
