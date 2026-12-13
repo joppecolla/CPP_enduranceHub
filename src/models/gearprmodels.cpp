@@ -54,12 +54,21 @@ QDir resolveProjectRootDir() {
 
 } // namespace
 
+// Vereiste 25: member initialization in constructors (the stuff behind a colon)
+// name_ en dateStr_ worden in de initialisatielijst gebouwd met de meegegeven waarden (std::move, dus zonder
+// de tekst te kopiëren). RunningShoe en PersonalRecord geven hun naam en datum op dezelfde manier door aan
+// deze basisconstructor, in plaats van ze in hun eigen body toe te wijzen.
 TrackableItem::TrackableItem(QString name, QString dateStr)
     : name_(std::move(name)), dateStr_(std::move(dateStr)) {}
 
 TrackableItem::TrackableItem(const TrackableItem& other)
     : name_(other.name_), dateStr_(other.dateStr_) {}
 
+// Vereiste 28: useful usage of "this" (if the code does not work without it)
+// "this != &other" vergelijkt het adres van het huidige object met dat van het object waaruit gekopieerd
+// wordt, zodat "item = item" niets doet. "return *this" geeft het huidige object terug en kan enkel via
+// this geschreven worden: daardoor werkt het aaneenschakelen a = b = c. RunningShoe::operator= en
+// PersonalRecord::operator= roepen deze functie op voor het basisdeel.
 TrackableItem& TrackableItem::operator=(const TrackableItem& other) {
     if (this != &other) {
         name_ = other.name_;
@@ -70,6 +79,10 @@ TrackableItem& TrackableItem::operator=(const TrackableItem& other) {
 
 TrackableItem::~TrackableItem() = default;
 
+// Vereiste 22: at least 2 parameterized constructors
+// RunningShoe krijgt model, gelopen km, maximum km en aankoopdatum mee. De constructor begrenst de waarden
+// (currentKm niet onder 0, maxKm minstens 1, zodat wearPercentage() nooit door 0 deelt) en gooit een
+// GearPrException bij een lege naam. GearPrTab maakt er zo elke nieuwe schoen mee aan.
 RunningShoe::RunningShoe(QString modelName, double currentKm, double maxKm, QString dateStr)
     : TrackableItem(std::move(modelName), std::move(dateStr)),
     currentKm_(std::max(0.0, currentKm)),
@@ -79,6 +92,10 @@ RunningShoe::RunningShoe(QString modelName, double currentKm, double maxKm, QStr
     }
 }
 
+// Vereiste 23: at least 2 copy constructors
+// Repository<RunningShoe>::add() bewaart een kopie in de std::vector en de vector kopieert de schoenen
+// opnieuw wanneer ze groeit. Deze copy constructor kopieert currentKm_ en maxKm_ en geeft het basisdeel
+// (naam en datum) door via TrackableItem(other), zodat een kopie een volledige, onafhankelijke schoen is.
 RunningShoe::RunningShoe(const RunningShoe& other)
     : TrackableItem(other), currentKm_(other.currentKm_), maxKm_(other.maxKm_) {}
 
@@ -93,6 +110,10 @@ RunningShoe& RunningShoe::operator=(const RunningShoe& other) {
 
 RunningShoe::~RunningShoe() = default;
 
+// Vereiste 29: useful member function
+// wearPercentage() rekent de slijtage van één schoen uit zijn eigen gegevens: gelopen km gedeeld door
+// maximum km, begrensd tussen 0 en 150 %. GearPrTab gebruikt het resultaat voor de slijtagebalk, die
+// oranje wordt vanaf 85 %. De formule staat zo in de klasse zelf en niet verspreid in de UI-code.
 double RunningShoe::wearPercentage() const {
     if (maxKm_ <= 0.0) {
         return 100.0;
@@ -123,6 +144,9 @@ PersonalRecord::PersonalRecord(QString distanceLabel, int totalSeconds, QString 
     }
 }
 
+// Vereiste 23: at least 2 copy constructors
+// Repository<PersonalRecord>::add() kopieert elk record in de vector (zoals bij RunningShoe). Deze copy
+// constructor neemt totalSeconds_ over en laat TrackableItem(other) de afstandsnaam en datum kopiëren.
 PersonalRecord::PersonalRecord(const PersonalRecord& other)
     : TrackableItem(other), totalSeconds_(other.totalSeconds_) {}
 

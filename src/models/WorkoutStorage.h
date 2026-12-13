@@ -26,6 +26,10 @@ public:
 //   END
 class WorkoutStorage {
 public:
+    // Vereiste 30: default values in function definition
+    // Zonder argument gebruikt WorkoutStorage de standaardplaats data/workouts.txt in de projectmap
+    // (defaultFilePath()). WorkoutBuilderTab maakt zijn lid "WorkoutStorage storage_;" daardoor zonder
+    // pad aan; een test kan een eigen tijdelijk pad meegeven en raakt de echte workouts niet aan.
     explicit WorkoutStorage(QString filePath = defaultFilePath());
 
     const QString& filePath() const { return filePath_; }

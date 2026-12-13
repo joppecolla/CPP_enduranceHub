@@ -400,6 +400,10 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
     GarminUiHelper::setStatus(statusLbl_, "Klaar. Gegevens staan in " + HardwareSyncStorage::projectDataDir());
 }
 
+// Vereiste 24: at least 2 destructors
+// De synchronisatie draait in een eigen thread (workerThread_). De destructor vraagt die te stoppen
+// (cancelRequested_) en wacht met join() tot ze klaar is. Zonder join() zou std::terminate() de app
+// laten crashen, omdat een std::thread die nog loopt niet vernietigd mag worden.
 HardwareSyncTab::~HardwareSyncTab() {
     cancelRequested_.store(true);
     if (workerThread_.joinable()) {

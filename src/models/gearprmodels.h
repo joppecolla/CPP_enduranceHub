@@ -15,6 +15,11 @@ public:
         : std::runtime_error(message) {}
 };
 
+// Vereiste 34: useful template function or class
+// Repository<T> is één klasse die een lijst met items beheert (add, removeAt, at, size, clear) voor elk
+// type T. GearPrTab gebruikt ze twee keer: Repository<RunningShoe> shoes_ en Repository<PersonalRecord>
+// prs_. Zonder template zou de code, inclusief de bereikcontrole in at() die een GearPrException gooit,
+// voor beide klassen apart geschreven moeten worden.
 template <typename T>
 class Repository {
 public:

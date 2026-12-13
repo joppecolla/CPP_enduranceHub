@@ -22,6 +22,14 @@ constexpr ZoneDefinition kDefinitions[5] = {
 };
 }
 
+// Vereiste 21: at least 2 default constructors
+// ZoneCalculator() maakt een rekenmachine zonder argumenten met drempeltempo 5:00 per km (300 s). ZonesTab
+// heeft ze nodig voor haar lid calculator_: dat wordt zonder argumenten aangemaakt en krijgt pas een echt
+// drempeltempo via setThresholdPace() wanneer de gebruiker er een invult.
+//
+// Vereiste 26: constructor forwarding
+// De default constructor roept de constructor met een drempeltempo op (ZoneCalculator(300.0)). Het bereik
+// van 2:00-10:00 per km wordt zo maar op één plaats gecontroleerd, in setThresholdPace().
 ZoneCalculator::ZoneCalculator() : ZoneCalculator(300.0) {}
 
 ZoneCalculator::ZoneCalculator(double thresholdPaceSecPerKm) : thresholdPaceSecPerKm_(300.0) {

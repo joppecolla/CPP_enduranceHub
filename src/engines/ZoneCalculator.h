@@ -30,6 +30,11 @@ public:
     static std::string formatPace(double secPerKm);
 
 private:
+    // Vereiste 31: useful member variable
+    // Het drempeltempo is de enige toestand van ZoneCalculator: zones() rekent alle vijf zones bij elke
+    // oproep uit dit ene getal (factor x drempeltempo). Er staat dus niets dubbel opgeslagen en de zones
+    // kunnen nooit afwijken van het drempeltempo. Het is private, zodat enkel setThresholdPace() het kan
+    // wijzigen en daar het bereik 2:00-10:00 per km controleert.
     double thresholdPaceSecPerKm_;
 };
 

@@ -34,6 +34,10 @@ class Workout {
 public:
     Workout();
     explicit Workout(std::string title);
+    // Vereiste 24: at least 2 destructors
+    // De destructor is virtual omdat trainingen als std::unique_ptr<Workout> bewaard worden (zie
+    // ReadinessEngine::totalLoad). Verwijdert die pointer een IntervalWorkout of LsdWorkout, dan moet ook
+    // de destructor van de afgeleide klasse lopen; zonder virtual zou enkel ~Workout() uitgevoerd worden.
     virtual ~Workout() = default;
 
     void addStep(const WorkoutStep& step);
@@ -44,7 +48,7 @@ public:
     double totalMinutes() const;
     double hardMinutes() const;
     double baseLoad() const;
-    bool isHard() const { return hardMinutes() >= 10.0; }
+    bool isHard() const;
 
     // Vereiste 9: useful and correct virtual function
     // Deze functies zijn virtual (en hier zelfs pure virtual) omdat elk trainingstype een eigen formule heeft:
@@ -68,6 +72,13 @@ private:
     // compositie en geen losse verwijzing.
     std::vector<WorkoutStep> steps_;
 };
+
+// Vereiste 33: correct usage of inline function
+// isHard() is een test van één regel die ReadinessEngine::evaluateDoubleSession() bij elke berekening
+// oproept. Met 'inline' mag de compiler de oproep vervangen door de vergelijking zelf, zonder
+// functie-oproep. Omdat de definitie in een header staat die door meerdere .cpp-bestanden ingesloten
+// wordt, is het sleutelwoord hier ook nodig: zonder 'inline' geeft de linker "multiple definition".
+inline bool Workout::isHard() const { return hardMinutes() >= 10.0; }
 
 } // namespace endurancehub
 

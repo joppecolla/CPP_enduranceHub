@@ -18,6 +18,12 @@ double ReadinessEngine::readinessScore(const RecoverySnapshot& s) const {
 // tijdens runtime wordt automatisch de formule van het juiste type gebruikt, zonder
 // if/else op het type. Daarom werkt een nieuw trainingstype zonder deze lus te wijzigen.
 // Gebruikt in TodayTab::onEvaluateBackToBack(): de sessie van vandaag + de geplande workout samen.
+//
+// Vereiste 27: useful proven (dynamic) polymorphism
+// Bewezen doordat de uitkomst per type verschilt bij exact dezelfde oproep w->calculateLoad(): een
+// IntervalWorkout geeft baseLoad() * 1.15, een LsdWorkout laat de belasting stijgen na 90 minuten. Welke
+// versie loopt, wordt pas tijdens het uitvoeren bepaald via de virtuele tabel van het object waar de
+// pointer naar wijst (dynamic binding), niet door het type Workout waarmee de lus werkt.
 double ReadinessEngine::totalLoad(const std::vector<std::unique_ptr<Workout>>& workouts) const {
     double sum = 0.0;
     for (const std::unique_ptr<Workout>& w : workouts) {

@@ -4,6 +4,10 @@ namespace endurancehub {
 
 Workout::Workout() : title_("Untitled workout") {}
 
+// Vereiste 22: at least 2 parameterized constructors
+// Deze constructor krijgt de titel mee. WorkoutLibrary en WorkoutPlan::toWorkout() geven zo bij het
+// aanmaken meteen een naam mee: std::make_unique<LsdWorkout>(naam) roept via LsdWorkout(std::string) deze
+// constructor op, zodat elke training meteen een herkenbare titel heeft en nooit "Untitled workout" blijft.
 Workout::Workout(std::string title) : title_(std::move(title)) {}
 
 void Workout::addStep(const WorkoutStep& step) { steps_.push_back(step); }

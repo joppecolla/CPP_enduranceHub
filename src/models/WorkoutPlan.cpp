@@ -24,10 +24,38 @@ StepType toStepType(const PlanStep& step) {
         default: return WorkoutPlan::effectiveZone(step) >= 4 ? StepType::Work : StepType::Steady;
     }
 }
+
+bool sameStep(const PlanStep& a, const PlanStep& b) {
+    return a.kind == b.kind && a.durationKind == b.durationKind && a.durationValue == b.durationValue &&
+           a.targetKind == b.targetKind && a.targetZone == b.targetZone && a.notes == b.notes;
+}
+
+bool sameBlock(const PlanBlock& a, const PlanBlock& b) {
+    return a.isRepeat == b.isRepeat && a.repeatCount == b.repeatCount &&
+           std::equal(a.steps.begin(), a.steps.end(), b.steps.begin(), b.steps.end(), sameStep);
+}
 } // namespace
 
+bool operator==(const WorkoutPlan& a, const WorkoutPlan& b) {
+    return a.name_ == b.name_ && a.date_ == b.date_ && a.notes_ == b.notes_ &&
+           std::equal(a.blocks_.begin(), a.blocks_.end(), b.blocks_.begin(), b.blocks_.end(), sameBlock);
+}
+
+// Vereiste 21: at least 2 default constructors
+// WorkoutPlan() maakt een lege workout zonder argumenten (geen naam, datum van vandaag). WorkoutStorage::load()
+// declareert "WorkoutPlan current;" zonder argumenten en overschrijft die per WORKOUT-regel met de ingelezen
+// waarden. Ook WorkoutBuilderTab heeft ze nodig voor haar lid draft_, dat leeg start tot de gebruiker bewerkt.
+//
+// Vereiste 26: constructor forwarding
+// De default constructor schrijft de initialisatie niet nog eens uit, maar roept de constructor met
+// (naam, datum) op: WorkoutPlan(QString(), QDate::currentDate()). Zo staat de opbouw van een WorkoutPlan op één
+// plaats en kunnen de twee constructors nooit uit elkaar lopen.
 WorkoutPlan::WorkoutPlan() : WorkoutPlan(QString(), QDate::currentDate()) {}
 
+// Vereiste 25: member initialization in constructors (the stuff behind a colon)
+// name_ en date_ krijgen hun waarde in de initialisatielijst achter de dubbele punt, dus ze worden meteen
+// met de juiste waarde gebouwd. In de constructor-body zouden ze eerst leeg aangemaakt en daarna toegewezen
+// worden. De QString gaat met std::move naar name_, zodat de tekst niet gekopieerd wordt.
 WorkoutPlan::WorkoutPlan(QString name, QDate date) : name_(std::move(name)), date_(date) {}
 
 QString WorkoutPlan::displayName() const {

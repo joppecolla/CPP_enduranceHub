@@ -42,6 +42,11 @@ public:
     WorkoutPlan();
     WorkoutPlan(QString name, QDate date);
 
+    // Vereiste 32: useful getters and setters for member variables
+    // name_, date_ en notes_ zijn private. De getters geven een const referentie terug (geen kopie, geen
+    // wijziging van buitenaf). Wijzigen kan enkel via de setters, en setName() verwijdert daarbij spaties
+    // vooraan en achteraan, zodat " Tempo " en "Tempo" niet als twee verschillende namen in de lijst en in
+    // data/workouts.txt terechtkomen. Met een publiek veld zou die opschoning omzeild kunnen worden.
     const QString& name() const { return name_; }
     void setName(const QString& name) { name_ = name.trimmed(); }
     const QDate& date() const { return date_; }
@@ -72,6 +77,13 @@ public:
     static double stepMinutes(const PlanStep& step, const ZoneCalculator& zones);
     static PlanBlock makeStep(StepKind kind);
     static PlanBlock makeRepeat();
+
+    // Vereiste 35: useful friend function or class
+    // operator== is geen lid van WorkoutPlan maar een friend: ze mag de private velden name_, date_,
+    // notes_ en blocks_ rechtstreeks vergelijken, zonder dat daar extra getters voor nodig zijn.
+    // WorkoutBuilderTab::saveWorkout() gebruikt ze om te zien of een bewerkte workout echt verschilt van
+    // de opgeslagen versie; zo wordt data/workouts.txt niet herschreven als er niets veranderd is.
+    friend bool operator==(const WorkoutPlan& a, const WorkoutPlan& b);
 
 private:
     QString name_;

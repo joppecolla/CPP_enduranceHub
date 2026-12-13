@@ -460,6 +460,12 @@ void WorkoutBuilderTab::saveWorkout() {
     draft_.setNotes(notesEdit_->toPlainText());
 
     if (editingWorkoutIndex_ >= 0 && editingWorkoutIndex_ < static_cast<int>(workouts_.size())) {
+        // Niets gewijzigd: terug naar de lijst zonder het bestand opnieuw te schrijven.
+        if (workouts_[static_cast<std::size_t>(editingWorkoutIndex_)] == draft_) {
+            showWorkoutList();
+            showStatus(listStatusLabel_, QString("Workout \"%1\" is niet gewijzigd.").arg(draft_.displayName()));
+            return;
+        }
         workouts_[static_cast<std::size_t>(editingWorkoutIndex_)] = draft_;
     } else {
         workouts_.push_back(draft_);
