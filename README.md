@@ -4,25 +4,26 @@ Desktop app (C++17 / Qt 6) for runners: training zones, readiness and a check wh
 workouts (e.g. intervals + long run) can follow each other, based on workout content and recovery data.
 
 ## Build manual
+Vereiste 20: working build manual as readme on GitHub (project must be possible to build from scratch on a clean PC)
 
-Requirements (Windows or Linux):
-- Qt 6.x with a matching compiler kit (e.g. "MinGW 64-bit"), installed via the Qt Online Installer
-- CMake 3.16 or newer (included in the Qt installer under *Tools*)
+Requirements (Windows, tested with Qt 6.11.2 and MinGW 13.1):
+- Qt 6.x with the "MinGW 64-bit" kit, installed via the Qt Online Installer. Also tick *Qt Creator*, *CMake* and *Ninja* under *Tools*
 - Git
 
-### With Qt Creator
-1. `git clone <URL of this repository>`
+### With Qt Creator (recommended)
+1. `git clone https://github.com/joppecolla/CPP_enduranceHub.git`
 2. Qt Creator: *File > Open File or Project...* and select `CMakeLists.txt`
 3. Select a Qt 6 kit and click *Configure Project*
 4. `Ctrl+B` to build, `Ctrl+R` to run
 
 ### Command line
+Make sure `cmake`, `ninja` and the MinGW compiler are on your `PATH` (with the Qt installer they are in `C:\Qt\Tools\CMake_64\bin`, `C:\Qt\Tools\Ninja` and `C:\Qt\Tools\mingw1310_64\bin`).
 ```
-cmake -S . -B build -DCMAKE_PREFIX_PATH=<path to your Qt, e.g. C:/Qt/6.11.2/mingw_64>
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=<path to your Qt, e.g. C:/Qt/6.11.2/mingw_64>
 cmake --build build
-ctest --test-dir build        # unit tests
+ctest --test-dir build --output-on-failure    # runs the unit tests
 ```
-To build only the core library and the tests (no Qt needed): add `-DBUILD_GUI=OFF`.
+To start the program from a terminal, add the Qt `bin` folder (e.g. `C:\Qt\6.11.2\mingw_64\bin`) to your `PATH` first, then run `build\EnduranceHub.exe`. Keep the `build` folder inside the project folder: the app looks for the `data/` folder of the project by walking up from the program's location.
 
 ### Intervals.icu sync (optional)
 Your API key is never stored in git. To use the sync in *Hardware & Sync*, either enter your
@@ -30,6 +31,7 @@ athlete ID and API key in that tab and click save, or copy `data/intervals_confi
 to `data/intervals_config.txt` and fill in your own values. The app works without it.
 
 ## Solved bug tickets
+Vereiste 54: solve bug ticket (with pull request or commit message issue link and issue branch)
 
 | Issue | Problem | Fix |
 |---|---|---|
