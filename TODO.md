@@ -25,12 +25,12 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 | **36-50** C++ | Klaar | - |
 | **51** Qt-klasse | Klaar | Eventueel een tweede, bv. `PsocLink` |
 | **52** signals/slots | Klaar | Mooi extra voorbeeld: `workoutsChanged()` en een signal van `PsocLink` |
-| **53** TDD | **Open, belangrijkste punt** | Zie fase 1 en 2 en de sectie "Berekeningen onderbouwen" |
+| **53** TDD | **Grotendeels klaar** (tests voor zones, readiness, workoutstorage, workoutplan; echte TDD-ronde met bug #6) | Nog één echte TDD-ronde bij de formules (zie "Berekeningen onderbouwen") |
 | **54** bug-ticket (groen, README) | Klaar | Optioneel een derde ticket |
 | **55** bug melden bij ander project (groen, README) | **Open** | Issue aanmaken bij een ander open-sourceproject, link met `Vereiste 55: ...` in de README |
 | **56** GUI | Klaar | - |
-| **57** OpenGL / 3D | Open, optioneel | Waarschijnlijk niet doen |
-| **58** externe bibliotheek (niet Qt) | Open, optioneel | Alleen als er tijd over is |
+| **57** OpenGL / 3D | Open, optioneel | Alleen als er tijd over is, bv. een 3D-hoogteprofiel van een route (`QOpenGLWidget`). Eerst de exacte tekst in de docx nalezen |
+| **58** externe bibliotheek (niet Qt) | **Open, wel doen** | Een bibliotheek kiezen met echt nut in de app, in `CMakeLists.txt` opnemen en in de README uitleggen |
 | **59** hardware (UART, BT, ...) | **Open, haalbaar** | PSoC (of PYNQ) via UART, zie hieronder. De firmware moet ook op GitHub |
 | **60** nice extra | Klaar | Intervals.icu-synchronisatie |
 
@@ -45,10 +45,14 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
   - [ ] Een open-sourceproject kiezen dat je gebruikt, de bug nalezen en reproduceren, en een duidelijk issue aanmaken
   - [ ] Link in de README zetten met `Vereiste 55: report a bug ticket on another project`
 - [ ] **Vereiste 59: hardware (2,25 p)** *(fase 2 en 3)*: zie hieronder
-- [ ] **Vereiste 58: externe bibliotheek, niet Qt (2,25 p)** *(optioneel, fase 3)*
-  - [ ] Een nuttige toepassing bedenken (bv. JSON of een rekenbibliotheek) en in `CMakeLists.txt` opnemen
-  - [ ] Bouwinstructies in de README aanpassen
-- [ ] **Vereiste 57: OpenGL / 3D (2,25 p)** *(optioneel, waarschijnlijk niet doen)*
+- [ ] **Vereiste 58: externe bibliotheek, niet Qt (2,25 p)** *(fase 3)*
+  - [ ] Een bibliotheek kiezen die echt iets doet in de app (niet enkel opgenomen om op te nemen). Ideeën: een rekenbibliotheek (bv. Eigen of een kleine statistiekbibliotheek) voor de formules/regressie, een bibliotheek voor GPX/geodata bij de routes, of een testframework (doctest/Catch2) voor `tests/`. Eerst in de docx nalezen of een testframework telt.
+  - [ ] Opnemen in `CMakeLists.txt`: liefst als header-only bestand in de repo (bv. `third_party/`) of via `FetchContent`; de bouw moet nog steeds van nul werken op een schone pc
+  - [ ] `// Vereiste 58: ...` met de exacte tekst uit de docx bij het gebruik, plus uitleg waarvoor ze dient
+  - [ ] Bouwinstructies in de README aanpassen en de licentie van de bibliotheek vermelden
+- [ ] **Vereiste 57: OpenGL / 3D (2,25 p)** *(optioneel, enkel als alles anders af is)*
+  - [ ] Eerst de exacte tekst in de docx nalezen
+  - [ ] Idee: 3D-hoogteprofiel van een route (GPX-hoogtegegevens) in een `QOpenGLWidget` bij `RoutesJournalTab`
 - [ ] **AI-vermelding in de README** *(fase 1, zelf schrijven)*
 - [ ] **Demo-modus & dummy data voor de docent** *(fase 2)*: zie hieronder
 - [ ] **Vereiste 1: UML bijwerken** zodra er klassen bijkomen (bv. `PsocLink`) *(telkens)*
