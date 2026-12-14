@@ -99,6 +99,26 @@ De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stu
   - `data/synced_*.txt` worden nu door git gevolgd en bevatten jouw echte trainingen en slaapdata. Pas *nadat* de demo-modus werkt: `git rm --cached data/synced_*.txt` en `data/synced_*.txt` aan `.gitignore` toevoegen. Zo verschijnen ze niet meer als "gewijzigd" bij elke sync en staat jouw data niet op GitHub.
 - [ ] **README bijwerken** (vereiste 20): hoe de demo-modus werkt en hoe de docent eventueel zijn eigen sleutel invult.
 
+### Extra: weer & wedstrijdvoorspelling (Open-Meteo, geen API-sleutel nodig)
+Doel: een tweede API die de docent zonder sleutel kan gebruiken, en die het weer koppelt aan de plekken waar de app al rekent. Vereiste 60 (nice extra), en een tweede echte TDD-ronde voor vereiste 53.
+- [ ] **`WeatherClient` (engine, `QNetworkAccessManager`)**
+  - Haalt weer op via `api.open-meteo.com/v1/forecast` (temperatuur, luchtvochtigheid, wind, neerslag). Plaats typen via `geocoding-api.open-meteo.com/v1/search`.
+  - Voorspelling reikt ongeveer 16 dagen vooruit. Verder weg: gemiddeld weer van dezelfde dag in vorige jaren via `archive-api.open-meteo.com`, en dat duidelijk tonen ("gemiddeld weer, geen voorspelling").
+  - Zonder internet of bij een fout: geen weer tonen, de app blijft gewoon werken. Voorwaarden van Open-Meteo nalezen voor je het in de README zet.
+- [ ] **Test-eerst (vereiste 53):** een parser `WeatherInfo parseWeather(const QByteArray& json)` en een rekenfunctie, getest zonder netwerk met een vaste JSON-tekst. Eerst de falende test (commit 1), dan de code (commit 2).
+- [ ] **Wedstrijdvoorspelling**
+  - Invoer: wedstrijddatum, plaats, afstand en een recente referentietijd (of het drempeltempo uit `ZonesTab`).
+  - Basistempo met de formule van Riegel (`T2 = T1 × (D2 / D1)^1,06`), daarna een weercorrectie voor warmte, wind en regen. Uitkomst: eindtijd, tempo per km en het gebruikte weer.
+  - De percentages van de weercorrectie uit een bron overnemen (bv. Ely e.a. 2007 over hitte en marathontijden) en die bron in de comment zetten. Lukt dat niet, dan eerlijk zeggen dat het een eigen schatting is, zoals bij de andere formules.
+- [ ] **Op de Start-tab (`TodayTab`)**
+  - Kaart "Weer & wedstrijd": huidig weer met een korte tip (bv. warm: rustiger lopen) en de voorspelde tijd voor de eerstvolgende wedstrijd.
+- [ ] **Koppelen aan de andere plekken waar de app rekent**
+  - `RaceSimulatorTab` / `RaceSimulatorEngine`: weer als extra invoer voor de simulatie.
+  - `ReadinessEngine`: eventueel een kleine correctie voor de belasting bij hitte (duidelijk als schatting aanduiden, en niet in de gereedheidsscore zelf verwerken zonder test).
+  - Workout-bouwer (`WorkoutBuilderTab`): geschatte duur per stap kan met het weer verschuiven; optioneel.
+  - Eén gedeelde weerklasse gebruiken, zodat het weer maar één keer opgehaald wordt.
+- [ ] **README:** de tweede API (Open-Meteo, zonder sleutel) vermelden bij de demo-modus-uitleg.
+
 ### Afgerond
 - [x] **Automatische slaapkoppeling met `TodayTab`**
   - Slaapdata uit `data/synced_wellness.txt` wordt ingelezen in `TodayTab` en `MainWindow` slaat de ochtend-pop-up over als er al slaapdata van vandaag is.
