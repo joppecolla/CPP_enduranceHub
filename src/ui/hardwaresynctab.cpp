@@ -1,5 +1,8 @@
 #include "ui/hardwaresynctab.h"
 
+#include "engines/PsocLink.h"
+#include "ui/psocpanel.h"
+
 #include <QCheckBox>
 #include <QDate>
 #include <QDateTime>
@@ -268,7 +271,8 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
     activityList_(GarminUiHelper::makeListWidget(165)),
     routeList_(GarminUiHelper::makeListWidget(165)),
     wellnessList_(GarminUiHelper::makeListWidget(150)),
-    statusLbl_(new QLabel) {
+    statusLbl_(new QLabel),
+    psocPanel_(new PsocPanel) {
     apiKeyEdit_->setEchoMode(QLineEdit::Password);
     autoRoutesCheck_->setChecked(true);
     sleepWellnessCheck_->setChecked(true);
@@ -370,6 +374,7 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
     auto* mainLayout = new QVBoxLayout;
     mainLayout->setContentsMargins(20, 20, 20, 24);
     mainLayout->setSpacing(18);
+    mainLayout->addWidget(psocPanel_);
     mainLayout->addWidget(syncCard);
     mainLayout->addLayout(listsRow);
     mainLayout->addWidget(wellCard);
@@ -405,6 +410,8 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
     refreshLists();
     GarminUiHelper::setStatus(statusLbl_, "Klaar. Gegevens staan in " + HardwareSyncStorage::projectDataDir());
 }
+
+PsocLink* HardwareSyncTab::psocLink() const { return psocPanel_->link(); }
 
 // Vereiste 24: at least 2 destructors
 // De synchronisatie draait in een eigen thread (workerThread_). De destructor vraagt die te stoppen

@@ -49,9 +49,10 @@
  *
  * Stap 1 (deze versie): RGB-LED en knop, nog geen scherm.
  *   app -> bord:  READY:<score>   de RGB-LED toont de gereedheid, het bord antwoordt ACK:<score>
- *                                   score onder 45        : rood    (niet klaar)
- *                                   score 45 tot en met 69: oranje  (deels klaar: rood volledig, groen zwak via PWM)
- *                                   score 70 of hoger     : groen   (klaar)
+ *                                   score onder 55        : rood    (herstel nodig)
+ *                                   score 55 tot en met 77: oranje  (matig klaar: rood volledig, groen zwak via PWM)
+ *                                   score 78 of hoger     : groen   (hoog klaar)
+ *                                 Dezelfde grenzen als het label bij de gereedheidsmeter in de app (Start-tab).
  *   bord -> app:  ACK:<score>     bevestiging van READY
  *                 BTN             de gebruikersknop (SW2) is ingedrukt
  *                 LOG:<tekst>     melding van de firmware (de app negeert die)
@@ -76,8 +77,8 @@
 * Macros
 *******************************************************************************/
 #define LINE_MAX_LENGTH       64u
-#define SCORE_ORANGE_FROM     45      /* vanaf deze score oranje (deels klaar) */
-#define SCORE_GREEN_FROM      70      /* vanaf deze score groen (klaar); zelfde grenzen als de meter in de app */
+#define SCORE_ORANGE_FROM     55      /* vanaf deze score oranje (matig klaar) */
+#define SCORE_GREEN_FROM      78      /* vanaf deze score groen (hoog klaar) */
 #define DEBOUNCE_TICKS        40      /* ongeveer 40 ms; elke lus duurt ongeveer 1 ms (wachttijd van getc) */
 
 /* Oranje = rood volledig aan + groen zwak. De groene LED is veel feller dan de rode, dus rood + groen allebei

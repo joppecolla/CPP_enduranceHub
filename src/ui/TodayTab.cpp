@@ -341,6 +341,8 @@ TodayTab::TodayTab(QWidget* parent)
         readinessSubLbl->setText(QString("Slaap %1/100 • BB %2 • HRV %3 ms (basis %4 ms) • %5")
                                      .arg(sleepScore_).arg(bb).arg(hrv).arg(baseline).arg(sleepSource_));
         gauge_->setScore(m.readiness);
+        readiness_ = m.readiness;
+        emit readinessChanged(m.readiness);
         sleepCard_->updateData(sleepScore_, sleepDuration_, sleepHistory_);
 
         hrvValLbl->setText(QString("%1 ms").arg(hrv));

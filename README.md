@@ -9,6 +9,7 @@ Vereiste 20: working build manual as readme on GitHub (project must be possible 
 Requirements (Windows, tested with Qt 6.11.2 and MinGW 13.1):
 - Qt 6.x with the "MinGW 64-bit" kit, installed via the Qt Online Installer. Also tick *Qt Creator*, *CMake* and *Ninja* under *Tools*
 - Git
+- Optional: the Qt module *Qt Serial Port*, only needed for the PSoC board (see [PSoC board](#psoc-board-optional)). Without it the app builds and runs normally, just without the board connection
 
 ### With Qt Creator (recommended)
 1. `git clone https://github.com/joppecolla/CPP_enduranceHub.git`
@@ -29,6 +30,37 @@ To start the program from a terminal, add the Qt `bin` folder (e.g. `C:\Qt\6.11.
 Your API key is never stored in git. To use the sync in *Hardware & Sync*, either enter your
 athlete ID and API key in that tab and click save, or copy `data/intervals_config.example.txt`
 to `data/intervals_config.txt` and fill in your own values. The app works without it.
+
+### PSoC board (optional)
+The app can talk to a **PSoC 6 WiFi-BT Pioneer Kit (CY8CKIT-062-WiFi-BT)** over UART (through the USB cable). The board shows
+the readiness score of the *Start* tab on its RGB LED: red below 55, orange from 55 to 77, green from 78 (the same
+thresholds as the label of the readiness gauge). The board also reports a press of its button (SW2) back to the app.
+The messages are plain text lines (`READY:<score>`, answered with `ACK:<score>`, and `BTN`); the full protocol is in
+`firmware/psoc/EnduranceHub_PSoC/README.md`.
+
+**What you need to build the app with the board connection:** the Qt module *Qt Serial Port*. Without it CMake prints
+"Qt Serial Port niet gevonden" and the app is built without the board connection; the card on the *Hardware & Sync* tab
+then says so. To install it:
+1. Close Qt Creator and start `C:\Qt\MaintenanceTool.exe` (sign in with your Qt account)
+2. *Add or remove components*, then type `serial` in the search box (set *Show* to include all releases if nothing appears)
+3. Tick *Qt Serial Port* under your Qt version (e.g. Qt 6.11.2), click *Next* and *Update*
+4. In Qt Creator run *Build > Run CMake* again. The output should now contain "Qt Serial Port gevonden"
+
+No terminal program is needed: the app has its own card for the board. A terminal program (e.g. Tera Term or PuTTY, 115200 baud)
+is only useful to test the firmware without the app.
+
+**Firmware:** the ModusToolbox project is in `firmware/psoc/EnduranceHub_PSoC/` (build and flash instructions in the README there).
+
+**Try it:**
+1. Connect the board with the USB cable. In Windows Device Manager it shows up as *KitProg3 USB-UART* with a COM port (e.g. COM5)
+2. Close every other program that uses that COM port (a terminal program or the ModusToolbox serial monitor), because only one program can use it at a time
+3. Start the app, open *Hardware & Sync*, pick the COM port in the card *PSoC-bord* and click *Verbinden*
+4. Click *Stuur testscore* with 30, 60 and 90: the LED turns red, orange and green and the card shows "Bord bevestigde score ..."
+5. Press SW2 on the board: the card shows "Knop op het bord ingedrukt"
+6. Change something on the *Start* tab: the new readiness score is sent to the board automatically
+
+The protocol and the handling of incoming data are covered by unit tests that run without a board
+(`tests/test_psocprotocol.cpp` and `tests/test_psoclink.cpp`, part of `ctest`). The connection with the real board is tested by hand as described above.
 
 ## Solved bug tickets
 Vereiste 54: solve bug ticket (with pull request or commit message issue link and issue branch)

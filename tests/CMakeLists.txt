@@ -21,6 +21,10 @@ add_executable(test_psocprotocol test_psocprotocol.cpp)
 target_link_libraries(test_psocprotocol PRIVATE endurancehub_core)
 add_test(NAME psocprotocol COMMAND test_psocprotocol)
 
+add_executable(test_psoclink test_psoclink.cpp)
+target_link_libraries(test_psoclink PRIVATE endurancehub_core)
+add_test(NAME psoclink COMMAND test_psoclink)
+
 add_executable(test_wellness test_wellness.cpp)
 target_link_libraries(test_wellness PRIVATE endurancehub_core)
 add_test(NAME wellness COMMAND test_wellness)

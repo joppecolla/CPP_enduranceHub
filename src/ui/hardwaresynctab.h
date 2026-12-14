@@ -18,12 +18,17 @@ class QSpinBox;
 
 namespace endurancehub {
 
+class PsocLink;
+class PsocPanel;
+
 class HardwareSyncTab : public QWidget {
     Q_OBJECT
 
 public:
     explicit HardwareSyncTab(QWidget* parent = nullptr);
     ~HardwareSyncTab() override;
+
+    PsocLink* psocLink() const;   // verbinding met het PSoC-bord (voor MainWindow)
 
 private slots:
     void onSaveIntervalsConfig();
@@ -70,6 +75,7 @@ private:
     QListWidget* routeList_;
     QListWidget* wellnessList_;
     QLabel* statusLbl_;
+    PsocPanel* psocPanel_;
 };
 
 } // namespace endurancehub
