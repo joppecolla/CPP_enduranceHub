@@ -1,0 +1,7 @@
+# ModusToolbox: gedownloade bibliotheken en bouwresultaten horen niet in git
+mtb_shared/
+**/build/
+**/mtb_shared/
+/.metadata/
+project-creator.log
+.ninja_log
