@@ -87,6 +87,8 @@ De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stu
 - [ ] **Dummy data in een bestand op GitHub**
   - Map `data/demo/` met verzonnen maar realistische bestanden in hetzelfde formaat als de echte: `synced_activities.txt`, `synced_routes.txt`, `synced_wellness.txt` (slaap, HRV), plus een paar voorbeeldworkouts in `data/workouts.txt`.
   - Geen persoonlijke gegevens (geen echte plaatsnamen zoals "Hasselt" in activiteitsnamen, geen echte datums van jouw trainingen).
+- [ ] **Docent heeft geen API-sleutel nodig**
+  - De Intervals.icu-call bestaat al (`fetchIntervalsJsonSync`); jouw sleutel blijft in `data/intervals_config.txt` (staat in `.gitignore`) en wordt aan niemand gegeven. De docent gebruikt de demo-modus; wie een eigen sleutel heeft, kan die invullen.
 - [ ] **Duidelijk tonen wanneer demo-data gebruikt wordt**
   - Waar demo-data getoond wordt, moet dat zichtbaar zijn: een label of kleur "DEMO-DATA" in de weekgrafiek (`WeeklySleepChart`), op de Start-tab en in Hardware & Sync, zodat je (en de docent) nooit denkt dat het echte data is.
   - Demo-data en echte data niet mengen in één grafiek: kies per dag de echte waarde, en markeer enkel de dagen die uit de demo-bestanden komen.
@@ -117,13 +119,17 @@ De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stu
 ### Data & Synchronisatie
 - [ ] **Slaapscores van vorige dagen behouden/inladen na sync**
   - Zorgen dat na synchronisatie niet alleen vandaag, maar ook de slaapscores van voorgaande dagen netjes meegenomen en zichtbaar zijn.
-  - Weekgrafiek (`WeeklySleepChart`) haalt de 7 dagen uit `data/synced_wellness.txt` (daar staan al 14 dagen in), aangevuld met de handmatige `sleep_history.csv`, in plaats van enkel de csv. Dat werkt zonder netwerk. Liefst met een functie die de week samenstelt en een test (zie vereiste 53).
+  - **Alle slaapdata uit de sync in `sleep_history.csv` zetten** (`%APPDATA%\EnduranceHub\sleep_history.csv`), één regel per datum, zodat de weekgrafiek (`WeeklySleepChart`, via `SleepStorage::last7Days()`) geen gaten meer toont. Nu staan er 29 regels voor maar 8 dagen (met dubbele), terwijl `data/synced_wellness.txt` al 14 dagen bevat.
+  - **Upsert per datum:** `SleepStorage::saveTodayEntry` voegt nu altijd een regel toe; het moet een bestaande regel van die datum vervangen. Zo lezen `hasTodayEntry` (eerste regel) en `last7Days` (laatste regel) hetzelfde.
+  - **Bij elke sync alle dagen met slaapdata overnemen**, niet enkel vandaag (bv. `SleepStorage::importFromWellness(...)`). Controleren gebeurt op datum.
+  - **Vierde kolom `bron`** (`sync`, `handmatig`, `demo`) zodat demo-data in de grafiek herkenbaar is en niet met echte data vermengd wordt. Oude regels zonder vierde kolom tellen als `handmatig`.
+  - **Test-eerst (vereiste 53):** eerst een falende test (tweede opslag voor dezelfde datum vervangt de regel; 14 dagen wellness geven 14 regels), dan de code, in twee aparte commits.
 - [ ] **Automatisch synchroniseren bij het opstarten** *(na bug-ticket #6)*
   - Op de achtergrond (eigen thread, zoals bij `HardwareSyncTab`) wellness en activiteiten ophalen als er een API-sleutel is en de laatste sync ouder is dan een dag, zodat de hele week gevuld is zonder dat je elke dag handmatig synchroniseert.
   - Het opstarten mag er niet trager door worden; bij een fout (offline, geen sleutel) niets doen of een korte melding tonen.
   - Los te zien van bug-ticket #6: ook mét auto-sync kan er (nog) geen slaap van vandaag zijn (Garmin heeft nog niet gesynchroniseerd), dus de datumcontrole blijft nodig.
-- [ ] **Kleine opruiming slaapgeschiedenis (`SleepStorage`)**
-  - `saveTodayEntry` voegt bij elke start of sync een regel toe, ook als die er al is (in `%APPDATA%\EnduranceHub\sleep_history.csv` staan dubbele regels), en `hasTodayEntry` leest de eerste regel voor vandaag. Beter: een bestaande regel van vandaag vervangen.
+- [ ] **Foute regel uit de slaapgeschiedenis halen**
+  - Door bug #6 kan er in `%APPDATA%\EnduranceHub\sleep_history.csv` nog een foute regel van vandaag staan (gisteren's score onder vandaag's datum, bv. `2026-12-14;92;8u 24m`). Handmatig verwijderen of via de upsert hierboven laten vervangen.
 - [ ] **Weekopbouw nakijken en koppelen waar zinvol**
   - Controleren hoe de weekopbouw werkt en bepalen welke onderdelen baat hebben bij koppeling met gesynchroniseerde data.
 - [ ] **Overige tabs nakijken op hardware-sync-koppeling**
