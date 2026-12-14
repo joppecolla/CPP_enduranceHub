@@ -31,7 +31,7 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 | **56** GUI | Klaar | - |
 | **57** OpenGL / 3D | Open, optioneel | Alleen als er tijd over is, bv. een 3D-hoogteprofiel van een route (`QOpenGLWidget`). Eerst de exacte tekst in de docx nalezen |
 | **58** externe bibliotheek (niet Qt) | **Open, wel doen** | Een bibliotheek kiezen met echt nut in de app, in `CMakeLists.txt` opnemen en in de README uitleggen |
-| **59** hardware (UART, BT, ...) | **Open, haalbaar** | PSoC (of PYNQ) via UART, zie hieronder. De firmware moet ook op GitHub |
+| **59** hardware (UART, BT, ...) | **Klaar** (PSoC 6 via UART: protocol, `PsocLink`, firmware met RGB-LED en knop, kaart in de app, README) | Optioneel: TFT-scherm met scherm 1 tot 3 (`WORKOUT`/`RECOVERY`), UML bijwerken met `PsocLink` en `PsocPanel` |
 | **60** nice extra | Klaar | Intervals.icu-synchronisatie |
 
 ### Open vereisten (afvinklijst)
@@ -44,7 +44,8 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 - [ ] **Vereiste 55: bug melden bij een ander project (2,25 p, README)** *(fase 2)*
   - [ ] Een open-sourceproject kiezen dat je gebruikt, de bug nalezen en reproduceren, en een duidelijk issue aanmaken
   - [ ] Link in de README zetten met `Vereiste 55: report a bug ticket on another project`
-- [ ] **Vereiste 59: hardware (2,25 p)** *(fase 2 en 3)*: zie hieronder
+- [x] **Vereiste 59: hardware (2,25 p)**: klaar (zie hieronder). Nog optioneel: het TFT-scherm
+- [ ] **Vereiste 1: UML bijwerken met `PsocProtocol`, `PsocLink` en `PsocPanel`**
 - [ ] **Vereiste 58: externe bibliotheek, niet Qt (2,25 p)** *(fase 3)*
   - [ ] Een bibliotheek kiezen die echt iets doet in de app (niet enkel opgenomen om op te nemen). Ideeën: een rekenbibliotheek (bv. Eigen of een kleine statistiekbibliotheek) voor de formules/regressie, een bibliotheek voor GPX/geodata bij de routes, of een testframework (doctest/Catch2) voor `tests/`. Eerst in de docx nalezen of een testframework telt.
   - [ ] Opnemen in `CMakeLists.txt`: liefst als header-only bestand in de repo (bv. `third_party/`) of via `FetchContent`; de bouw moet nog steeds van nul werken op een schone pc
