@@ -1,6 +1,6 @@
 ## Hierin staan de to-do's van dit project
 
-## Planning tot de eindinzending (deadline: *datum invullen*, na de kerstvakantie)
+## Planning tot de eindinzending 
 Voorstel, van zeker naar optioneel. Alles wat niet af is, valt in de laatste fase af.
 
 | Wanneer | Wat | Vereisten |
