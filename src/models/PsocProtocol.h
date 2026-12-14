@@ -6,7 +6,7 @@
 namespace endurancehub {
 
 // Het tekstprotocol tussen de app en het PSoC 6-bord (UART via USB). Elke boodschap is één regel,
-// afgesloten met '\n'. Deze klasse kent geen seriële poort: ze maakt en leest enkel de regels,
+// afgesloten met '\n' (het bord stuurt "\r\n"; de '\r' wordt bij het lezen weggehaald). Deze klasse kent geen seriële poort: ze maakt en leest enkel de regels,
 // zodat ze zonder bord getest kan worden.
 //
 //   app -> bord:  READY:<score>\n
