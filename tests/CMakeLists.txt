@@ -12,3 +12,7 @@ add_test(NAME readiness COMMAND test_readiness)
 add_executable(test_workoutstorage test_workoutstorage.cpp)
 target_link_libraries(test_workoutstorage PRIVATE endurancehub_core)
 add_test(NAME workoutstorage COMMAND test_workoutstorage)
+
+add_executable(test_wellness test_wellness.cpp)
+target_link_libraries(test_wellness PRIVATE endurancehub_core)
+add_test(NAME wellness COMMAND test_wellness)
