@@ -87,6 +87,9 @@ De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stu
 - [ ] **Dummy data in een bestand op GitHub**
   - Map `data/demo/` met verzonnen maar realistische bestanden in hetzelfde formaat als de echte: `synced_activities.txt`, `synced_routes.txt`, `synced_wellness.txt` (slaap, HRV), plus een paar voorbeeldworkouts in `data/workouts.txt`.
   - Geen persoonlijke gegevens (geen echte plaatsnamen zoals "Hasselt" in activiteitsnamen, geen echte datums van jouw trainingen).
+- [ ] **Duidelijk tonen wanneer demo-data gebruikt wordt**
+  - Waar demo-data getoond wordt, moet dat zichtbaar zijn: een label of kleur "DEMO-DATA" in de weekgrafiek (`WeeklySleepChart`), op de Start-tab en in Hardware & Sync, zodat je (en de docent) nooit denkt dat het echte data is.
+  - Demo-data en echte data niet mengen in één grafiek: kies per dag de echte waarde, en markeer enkel de dagen die uit de demo-bestanden komen.
 - [ ] **Demo-modus in de app**
   - Zonder API-sleutel of zonder gesynchroniseerde data laadt de app automatisch de demo-bestanden (of een knop "Demo-data laden" in Hardware & Sync), met een duidelijke melding dat het demo-data is.
   - De echte Intervals.icu-sync blijft werken voor wie een eigen sleutel invult; `data/intervals_config.example.txt` blijft het voorbeeld (de sleutel zelf staat al in `.gitignore`).
@@ -114,6 +117,13 @@ De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stu
 ### Data & Synchronisatie
 - [ ] **Slaapscores van vorige dagen behouden/inladen na sync**
   - Zorgen dat na synchronisatie niet alleen vandaag, maar ook de slaapscores van voorgaande dagen netjes meegenomen en zichtbaar zijn.
+  - Weekgrafiek (`WeeklySleepChart`) haalt de 7 dagen uit `data/synced_wellness.txt` (daar staan al 14 dagen in), aangevuld met de handmatige `sleep_history.csv`, in plaats van enkel de csv. Dat werkt zonder netwerk. Liefst met een functie die de week samenstelt en een test (zie vereiste 53).
+- [ ] **Automatisch synchroniseren bij het opstarten** *(na bug-ticket #6)*
+  - Op de achtergrond (eigen thread, zoals bij `HardwareSyncTab`) wellness en activiteiten ophalen als er een API-sleutel is en de laatste sync ouder is dan een dag, zodat de hele week gevuld is zonder dat je elke dag handmatig synchroniseert.
+  - Het opstarten mag er niet trager door worden; bij een fout (offline, geen sleutel) niets doen of een korte melding tonen.
+  - Los te zien van bug-ticket #6: ook mét auto-sync kan er (nog) geen slaap van vandaag zijn (Garmin heeft nog niet gesynchroniseerd), dus de datumcontrole blijft nodig.
+- [ ] **Kleine opruiming slaapgeschiedenis (`SleepStorage`)**
+  - `saveTodayEntry` voegt bij elke start of sync een regel toe, ook als die er al is (in `%APPDATA%\EnduranceHub\sleep_history.csv` staan dubbele regels), en `hasTodayEntry` leest de eerste regel voor vandaag. Beter: een bestaande regel van vandaag vervangen.
 - [ ] **Weekopbouw nakijken en koppelen waar zinvol**
   - Controleren hoe de weekopbouw werkt en bepalen welke onderdelen baat hebben bij koppeling met gesynchroniseerde data.
 - [ ] **Overige tabs nakijken op hardware-sync-koppeling**

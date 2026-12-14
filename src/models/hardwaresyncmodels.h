@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDate>
 #include <QString>
 #include <vector>
 
@@ -78,6 +79,10 @@ public:
 
     static std::vector<SyncedWellness> loadWellness(const QString& filePath);
     static void saveWellness(const QString& filePath, const std::vector<SyncedWellness>& items);
+
+    // De slaapgegevens van de gegeven dag, of nullptr als die dag geen slaapdata heeft.
+    // Slaapdata betekent: een slaapscore of slaapduur groter dan 0.
+    static const SyncedWellness* findSleepForDay(const std::vector<SyncedWellness>& wellness, const QDate& day);
 };
 
 } // namespace endurancehub
