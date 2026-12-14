@@ -93,6 +93,13 @@ De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stu
   - Geen persoonlijke gegevens (geen echte plaatsnamen zoals "Hasselt" in activiteitsnamen, geen echte datums van jouw trainingen).
 - [ ] **Docent heeft geen API-sleutel nodig**
   - De Intervals.icu-call bestaat al (`fetchIntervalsJsonSync`); jouw sleutel blijft in `data/intervals_config.txt` (staat in `.gitignore`) en wordt aan niemand gegeven. De docent gebruikt de demo-modus; wie een eigen sleutel heeft, kan die invullen.
+- [ ] **Bewijs voor vereiste 60 zonder jouw sleutel**
+  - **Test met een voorbeeldantwoord:** een vaste, verzonnen JSON-tekst in het formaat van Intervals.icu (bv. 3 dagen wellness en 2 activiteiten, geen persoonlijke gegevens) door de parser/`HardwareSyncStorage` halen, zonder netwerk, in `tests/` (test-eerst, zie vereiste 53). De demo-data uit `data/demo/` kan hiervoor hergebruikt worden.
+  - **README-sectie bij vereiste 60:** wat de sync doet (Intervals.icu REST API met Basic auth: activiteiten, routes, slaap, HRV), hoeveel werk het was, dat de echte sync een eigen sleutel nodig heeft en dat de demo-modus de app zonder sleutel laat draaien. Eventueel screenshots van een echte sync, met persoonlijke gegevens (plaatsnamen, namen) onleesbaar gemaakt.
+- [ ] **Optioneel: testaccount voor de docent** *(alleen als er tijd over is; de demo-modus dekt dit al)*
+  - Apart Intervals.icu-account met een nieuw e-mailadres, zonder jouw naam en niet gekoppeld aan jouw Garmin of Strava. Dummy trainingen en slaap/HRV-data invoeren. Eerst de servicevoorwaarden nalezen.
+  - **De sleutel nooit in de README of in git zetten** (die geeft volledige toegang en blijft in de geschiedenis staan). Enkel privé aan de docent geven, via mail of het schoolplatform.
+  - Na de beoordeling de sleutel intrekken. In de README enkel uitleggen waar een eigen sleutel komt (`data/intervals_config.txt`, voorbeeld in `data/intervals_config.example.txt`).
 - [ ] **Duidelijk tonen wanneer demo-data gebruikt wordt**
   - Waar demo-data getoond wordt, moet dat zichtbaar zijn: een label of kleur "DEMO-DATA" in de weekgrafiek (`WeeklySleepChart`), op de Start-tab en in Hardware & Sync, zodat je (en de docent) nooit denkt dat het echte data is.
   - Demo-data en echte data niet mengen in één grafiek: kies per dag de echte waarde, en markeer enkel de dagen die uit de demo-bestanden komen.
