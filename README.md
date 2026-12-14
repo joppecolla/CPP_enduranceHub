@@ -37,6 +37,7 @@ Vereiste 54: solve bug ticket (with pull request or commit message issue link an
 |---|---|---|
 | #2 | *Sla workout op bewaart niets: na herstart is de workout weg.* Workouts only lived in memory (`std::vector<WorkoutPlan>` in `WorkoutBuilderTab`). | New class `WorkoutStorage` saves all workouts to `data/workouts.txt` after saving, duplicating or deleting, and loads them when the app starts. Branch `fix/issue-2-workouts-opslaan`, merged via a pull request. |
 | #4 | *Gereedheidsmeter op Start blijft altijd op 70 staan.* `TodayTab` used `setProperty("value", ...)`, but `ReadinessGauge` has no such property, so the gauge kept its default score. | Call `setScore()` directly, which also updates the status label. |
+| #6 | *Slaapscore van gisteren wordt als slaapscore van vandaag getoond en opgeslagen.* Without a sync today, `TodayTab` took the newest synced entry with sleep data (yesterday's) without checking its date, showed it as today's sleep and saved it as today's entry in `sleep_history.csv`. The morning check-in then no longer appeared. | New function `HardwareSyncStorage::findSleepForDay()` only accepts an entry dated today, and `TodayTab` uses it, so yesterday's sleep is no longer shown or saved as today's and the morning check-in appears when there is no sleep data yet. Fixed test-first: `tests/test_wellness.cpp` was committed failing first, the fix in the next commit (`Fixes #6`). Branch `fix/issue-6-slaapscore-van-gisteren`, merged via a pull request. |
 
 ## UML diagram
 Vereiste 1: UML diagram of the entire planned project
