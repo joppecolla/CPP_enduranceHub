@@ -6,8 +6,8 @@ Voorstel, van zeker naar optioneel. Alles wat niet af is, valt in de laatste fas
 | Wanneer | Wat | Vereisten |
 |---|---|---|
 | **Fase 1: nu, deze week** | Tests uitbreiden en `Vereiste 53` in de tests zetten (testen voor `WorkoutPlan` + `WorkoutStorage`). AI-vermelding in de README. Voorbeelddata in `data/workouts.txt`. | 53, README |
-| **Fase 2: kerstvakantie** | Eén echte TDD-ronde bij de formules (test eerst, aparte commit). Start-tab met eigen workouts en `workoutsChanged()`. Bug melden bij een ander project. Eerst testen of Bluetooth (BLE) werkt met de hartslagband. | 53, 55, 52, 59 |
-| **Fase 3: eerste week januari** | Hartslagband of Garmin koppelen als `HeartRateLink` (alleen als de BLE-test lukte). Eventueel een externe bibliotheek. Stylesheet-opruiming en datumveld. Zorgen voor commits verspreid over de dagen. | 59, 58, 18 |
+| **Fase 2: kerstvakantie** | Eén echte TDD-ronde bij de formules (test eerst, aparte commit). Start-tab met eigen workouts en `workoutsChanged()`. Bug melden bij een ander project. **Demo-modus met dummy data** (zodat de docent de app zonder API-sleutel kan gebruiken). Bord en protocol vastleggen en de UART-verbinding met de PSoC testen (*Qt Serial Port* installeren). | 53, 55, 52, 59, 19, 20 |
+| **Fase 3: eerste week januari** | PSoC afwerken: firmware in `firmware/psoc/` op GitHub, klasse `PsocLink` in de app (LED/LCD volgt de gereedheidsscore). Eventueel een externe bibliotheek. Stylesheet-opruiming en datumveld. Zorgen voor commits verspreid over de dagen. | 59, 58, 18 |
 | **Fase 4: laatste 2-3 dagen** | **Geen nieuwe functies meer.** Verse `git clone`, bouwen volgens de README, elke tab openen, `ctest`, Ctrl+F op elke `Vereiste X:`, controleren dat `main` op GitHub de laatste commit heeft en dat er geen sleutels of `build/` in git staan. | 11-20 |
 
 ## Overzicht van alle vereisten
@@ -15,23 +15,23 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 
 | Vereisten | Stand | Nog te doen |
 |---|---|---|
-| **1** UML (groen, README) | Klaar | Bijwerken als er klassen bijkomen (bv. `HeartRateLink`) |
+| **1** UML (groen, README) | Klaar | Bijwerken als er klassen bijkomen (bv. `PsocLink`) |
 | **2-9** OOP-basis | Klaar | - |
 | **10** (rood) | - | - |
 | **11, 12, 14-19** (rood) | - | Fase 4 controleren: main schoon, geen globals, nette code, aparte headers, compileert, werkt, commits (18: ongeveer wekelijks), juiste bestanden op git (19) |
 | **13** header guards | Klaar | - |
-| **20** bouwinstructies (groen, README) | Klaar | Opnieuw testen op een schone pc in fase 4. Aanpassen zodra er een nieuwe Qt-module bij komt (Bluetooth) |
+| **20** bouwinstructies (groen, README) | Klaar | Opnieuw testen op een schone pc in fase 4. Aanpassen zodra er een nieuwe Qt-module bij komt (*Serial Port*), en de demo-modus en de PSoC-firmware erin uitleggen |
 | **21-35** OOP | **Alles klaar, geen OOP meer te doen** | - |
 | **36-50** C++ | Klaar | - |
-| **51** Qt-klasse | Klaar | Eventueel een tweede, bv. `HeartRateLink` |
-| **52** signals/slots | Klaar | Mooi extra voorbeeld: `workoutsChanged()` en `heartRateChanged(int)` |
+| **51** Qt-klasse | Klaar | Eventueel een tweede, bv. `PsocLink` |
+| **52** signals/slots | Klaar | Mooi extra voorbeeld: `workoutsChanged()` en een signal van `PsocLink` |
 | **53** TDD | **Open, belangrijkste punt** | Zie fase 1 en 2 en de sectie "Berekeningen onderbouwen" |
 | **54** bug-ticket (groen, README) | Klaar | Optioneel een derde ticket |
 | **55** bug melden bij ander project (groen, README) | **Open** | Issue aanmaken bij een ander open-sourceproject, link met `Vereiste 55: ...` in de README |
 | **56** GUI | Klaar | - |
 | **57** OpenGL / 3D | Open, optioneel | Waarschijnlijk niet doen |
 | **58** externe bibliotheek (niet Qt) | Open, optioneel | Alleen als er tijd over is |
-| **59** hardware (UART, BT, ...) | **Open, haalbaar** | Zie hieronder |
+| **59** hardware (UART, BT, ...) | **Open, haalbaar** | PSoC (of PYNQ) via UART, zie hieronder. De firmware moet ook op GitHub |
 | **60** nice extra | Klaar | Intervals.icu-synchronisatie |
 
 ### Open vereisten (afvinklijst)
@@ -50,19 +50,49 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
   - [ ] Bouwinstructies in de README aanpassen
 - [ ] **Vereiste 57: OpenGL / 3D (2,25 p)** *(optioneel, waarschijnlijk niet doen)*
 - [ ] **AI-vermelding in de README** *(fase 1, zelf schrijven)*
-- [ ] **Vereiste 1: UML bijwerken** zodra er klassen bijkomen (bv. `HeartRateLink`) *(telkens)*
+- [ ] **Demo-modus & dummy data voor de docent** *(fase 2)*: zie hieronder
+- [ ] **Vereiste 1: UML bijwerken** zodra er klassen bijkomen (bv. `PsocLink`) *(telkens)*
 - [ ] **Vereiste 18: commits verspreid over de dagen** *(doorlopend)*; geen drie commits in dezelfde minuut
 
-### Vereiste 59: hartslagband / Garmin via Bluetooth (BLE)
-- [ ] **Eerst testen of BLE werkt vóór je tijd investeert**
-  - Qt-module *Qt Bluetooth* installeren via de Qt Maintenance Tool (staat nu niet op deze pc). Op Windows met MinGW is niet zeker dat BLE werkt: eerst een proefprogramma dat apparaten in de buurt toont.
-  - Lukt dat niet, dan terugvallen op een ESP32/Arduino via UART met *Qt Serial Port*.
-- [ ] **Klasse `HeartRateLink` met `QLowEnergyController`**
-  - Standaard BLE-service Heart Rate (0x180D), kenmerk 0x2A37. Garmin: *Hartslag uitzenden* aanzetten in de horloge-instellingen.
-  - Signal `heartRateChanged(int)`; de Start-tab toont de live hartslag. Zonder apparaat moet de app gewoon werken, met een duidelijke melding.
+### Vereiste 59: PSoC (of PYNQ) koppelen via UART
+De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stuurt de gereedheidsscore; het bord toont ze met een LED en/of het LCD.
+- [ ] **Bord en mogelijkheden vastleggen**
+  - Bord: **PSoC 6 WiFi-BT** (gekozen), tool waarschijnlijk ModusToolbox. Het bord heeft een LCD. Nog uitzoeken: welk scherm precies (staat er een uitbreidingsbordje op, bv. een TFT- of e-paper-shield?) en welke tekst-/grafische bibliotheek daarvoor nodig is. Een klein tekstscherm is simpel, een kleurenscherm vraagt meer werk.
+  - Bij dit soort borden staat de seriële poort via de USB-kabel (KitProg) als COM-poort in Windows (zie Apparaatbeheer).
+- [ ] **Werkvolgorde: eerst de LED, daarna het scherm** (zo heb je altijd iets werkends)
+  - **Mijlpaal 1: LED.** `READY:<score>` sturen, LED aan bij score >= 70. Bewijst dat de seriële verbinding werkt.
+  - **Mijlpaal 2: scherm 1** (gereedheid), dan scherm 2 en 3. De LED blijft als snelle statusindicator.
+- [ ] **Protocol vastleggen (één regel per bericht, 115200 baud, 8N1)**
+  - App naar bord: `READY:<0-100>\n` (de score van `ReadinessEngine`), `WORKOUT:<naam>|<minuten>|<ok of niet>\n` en `RECOVERY:<slaap>|<hrv>|<bodybattery>\n`.
+  - Bord naar app: `ACK:<score>\n`, zodat de app ziet dat het bord het echt ontving (bewijs van twee-weg-communicatie), en `BTN\n` wanneer de knop op het bord ingedrukt wordt.
+  - Hou het klein: hoe minder je verzint, hoe makkelijker je het kunt uitleggen en documenteren.
+- [ ] **Wat het scherm toont** (de knop op het bord wisselt tussen de schermen)
+  - **Scherm 1: gereedheid.** De score groot (bv. "82"), de status eronder ("OPTIMAL / READY", "MODERATE" of "RECOVER") en een kleur of balk: groen vanaf 70, oranje bij 45-69, rood eronder. Zelfde logica als de meter op de Start-tab (`ReadinessGauge`).
+  - **Scherm 2: vandaag.** De naam van de geplande workout (bv. "11/12 Tempoduurloop"), de geschatte duur in minuten, en het resultaat van de back-to-back-check ("OK" of "TE ZWAAR"). Komt uit de Start-tab (`TodayTab::onEvaluateBackToBack`) en de workout-bouwer.
+  - **Scherm 3: herstel (optioneel).** Drie korte regels: slaapscore, HRV en Body Battery, uit de gesynchroniseerde of demo-data.
+  - **Knop op het bord:** wisselt van scherm en stuurt `BTN` terug naar de app. De app kan daar iets mee doen (bv. de statusbalk melden "knop ingedrukt"), zodat de communicatie echt twee kanten op gaat.
+- [ ] **Firmware schrijven en op GitHub zetten**
+  - Map `firmware/psoc/` met de zelfgeschreven broncode (`main.c`, UART-lezen, LED/LCD) en een `README` met hoe je ze bouwt en op het bord zet. Geen gegenereerde bestanden en geen buildmap mee committen (`.gitignore` aanvullen).
+  - De docent moet de code kunnen lezen en bouwen, ook zonder het bord.
+- [ ] **Klasse `PsocLink` in de app met *Qt Serial Port* (`QSerialPort`)**
+  - Qt-module *Serial Port* installeren via de Qt Maintenance Tool (staat nu niet op deze pc); in `CMakeLists.txt` `find_package(Qt6 ... SerialPort)` en `Qt6::SerialPort`.
+  - Poortkeuze (lijst met COM-poorten) in de tab Hardware & Sync, knop verbinden/loskoppelen, `READY:<score>` sturen wanneer de gereedheid verandert, `ACK` terug lezen en tonen.
+  - Zonder bord moet de app gewoon werken, met een duidelijke melding "geen bord verbonden".
 - [ ] **Aanduiden en documenteren**
-  - `// Vereiste 59: project that communicates (e.g. UART, BT) with hardware` met uitleg (apparaat, service, kenmerk) bij de plek waar de verbinding gemaakt wordt.
-  - `CMakeLists.txt`: `find_package(Qt6 ... Bluetooth)` en `Qt6::Bluetooth`; README-bouwinstructies bijwerken; klasse toevoegen aan het UML-diagram.
+  - `// Vereiste 59: project that communicates (e.g. UART, BT) with hardware` met uitleg (welk bord, UART, baudrate, welk bericht) bij de plek in `PsocLink` waar de poort geopend en gelezen wordt.
+  - README: bord, protocol, bedrading/USB, en dat de app zonder bord werkt; klasse toevoegen aan het UML-diagram.
+- [ ] **Niet vergeten:** de communicatie testen zonder bord is lastig, dus liever vroeg proberen op school of thuis met het echte bord.
+
+### Demo-modus & dummy data (zodat de docent de app kan gebruiken zonder jouw API-sleutel)
+- [ ] **Dummy data in een bestand op GitHub**
+  - Map `data/demo/` met verzonnen maar realistische bestanden in hetzelfde formaat als de echte: `synced_activities.txt`, `synced_routes.txt`, `synced_wellness.txt` (slaap, HRV), plus een paar voorbeeldworkouts in `data/workouts.txt`.
+  - Geen persoonlijke gegevens (geen echte plaatsnamen zoals "Hasselt" in activiteitsnamen, geen echte datums van jouw trainingen).
+- [ ] **Demo-modus in de app**
+  - Zonder API-sleutel of zonder gesynchroniseerde data laadt de app automatisch de demo-bestanden (of een knop "Demo-data laden" in Hardware & Sync), met een duidelijke melding dat het demo-data is.
+  - De echte Intervals.icu-sync blijft werken voor wie een eigen sleutel invult; `data/intervals_config.example.txt` blijft het voorbeeld (de sleutel zelf staat al in `.gitignore`).
+- [ ] **Jouw echte data uit git halen**
+  - `data/synced_*.txt` worden nu door git gevolgd en bevatten jouw echte trainingen en slaapdata. Pas *nadat* de demo-modus werkt: `git rm --cached data/synced_*.txt` en `data/synced_*.txt` aan `.gitignore` toevoegen. Zo verschijnen ze niet meer als "gewijzigd" bij elke sync en staat jouw data niet op GitHub.
+- [ ] **README bijwerken** (vereiste 20): hoe de demo-modus werkt en hoe de docent eventueel zijn eigen sleutel invult.
 
 ### Afgerond
 - [x] **Automatische slaapkoppeling met `TodayTab`**
