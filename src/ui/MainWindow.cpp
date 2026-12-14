@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include "engines/PsocLink.h"
 #include "ui/buildweathertab.h"
 #include "ui/garminUiHelper.h"
 #include "ui/gearprtab.h"
@@ -64,6 +65,7 @@ MainWindow::MainWindow(QWidget* parent)
     auto* todayTab = new TodayTab(this);
     auto* workoutBuilderTab = new WorkoutBuilderTab;
     auto* zonesTab = new ZonesTab;
+    auto* hardwareTab = new HardwareSyncTab;
 
     // Vereiste 52: useful usage of signals/slots
     // ZonesTab zendt het signal thresholdPaceChanged(double) uit in refresh(), telkens de gebruiker het
@@ -73,6 +75,11 @@ MainWindow::MainWindow(QWidget* parent)
     // los van elkaar en ZonesTab kan zonder WorkoutBuilderTab gebruikt worden.
     // Afstand -> tijd in de workout-bouwer volgt het drempeltempo uit de Zones-tab
     connect(zonesTab, &ZonesTab::thresholdPaceChanged, workoutBuilderTab, &WorkoutBuilderTab::setThresholdPace);
+
+    // De gereedheidsscore van de Start-tab gaat naar het PSoC-bord (RGB-LED, later het scherm). De tabs kennen
+    // elkaar niet; enkel MainWindow koppelt ze, en zonder verbonden bord gebeurt er niets.
+    connect(todayTab, &TodayTab::readinessChanged, hardwareTab->psocLink(), &PsocLink::sendReadiness);
+    hardwareTab->psocLink()->sendReadiness(todayTab->readiness());   // beginscore, berekend voor de koppeling
 
     struct TabEntry {
         QString label;
@@ -95,7 +102,7 @@ MainWindow::MainWindow(QWidget* parent)
         {"Uitrusting & PR's", "Uitrusting & PR's", new GearPrTab},
         {"Opbouw & Weer", "Opbouw & Weer", new BuildWeatherTab},
         {"Routes & Dagboek", "Routes & Dagboek", new RoutesJournalTab},
-        {"Hardware & Sync", "Hardware & Sync", new HardwareSyncTab}
+        {"Hardware & Sync", "Hardware & Sync", hardwareTab}
     };
 
     for (size_t i = 0; i < tabs.size(); ++i) {

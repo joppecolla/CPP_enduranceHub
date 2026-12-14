@@ -10,6 +10,8 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+# Optioneel: zonder Qt Serial Port bouwt de app gewoon, maar zonder koppeling met het PSoC-bord.
+find_package(Qt6 OPTIONAL_COMPONENTS SerialPort)
 
 # Kernbibliotheek: modellen, engines en herbruikbare logica
 file(GLOB_RECURSE CORE_SOURCES
@@ -23,6 +25,13 @@ file(GLOB_RECURSE CORE_SOURCES
 add_library(endurancehub_core STATIC ${CORE_SOURCES})
 target_include_directories(endurancehub_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(endurancehub_core PUBLIC Qt6::Widgets Qt6::Network)
+if(TARGET Qt6::SerialPort)
+    target_link_libraries(endurancehub_core PUBLIC Qt6::SerialPort)
+    target_compile_definitions(endurancehub_core PUBLIC ENDURANCEHUB_HAS_SERIALPORT)
+    message(STATUS "Qt Serial Port gevonden: bordkoppeling (PsocLink) ingeschakeld")
+else()
+    message(STATUS "Qt Serial Port niet gevonden: de app bouwt zonder bordkoppeling")
+endif()
 
 # Centrale UI-helper & gedeelde UI-widgets
 set(UI_SHARED_SOURCES
@@ -34,6 +43,8 @@ set(UI_SHARED_SOURCES
     src/ui/garmincards.cpp
     src/ui/sleepdialog.h
     src/ui/sleepdialog.cpp
+    src/ui/psocpanel.h
+    src/ui/psocpanel.cpp
     src/ui/workoutprofilewidget.h
     src/ui/workoutprofilewidget.cpp
 )

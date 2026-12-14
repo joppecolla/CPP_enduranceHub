@@ -26,6 +26,11 @@ public:
 
     void checkAndPromptDailySleep();
     bool hasTodaySleepData() const;
+    int readiness() const { return readiness_; }   // laatst berekende gereedheidsscore (0-100)
+
+signals:
+    // Wordt uitgezonden telkens de gereedheidsscore opnieuw berekend is (bv. voor het PSoC-bord).
+    void readinessChanged(int score);
 
 private slots:
     void onRecalculate();
@@ -39,6 +44,7 @@ private:
     bool tryApplySyncedWellness(bool overwriteTodayStorage, bool* sleepApplied = nullptr);
 
     ReadinessEngine engine_;
+    int readiness_{0};
 
     int sleepScore_{78};
     QString sleepDuration_{"7u 35m"};
