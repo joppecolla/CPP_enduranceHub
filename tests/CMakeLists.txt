@@ -8,3 +8,7 @@ add_test(NAME zones COMMAND test_zones)
 add_executable(test_readiness test_readiness.cpp)
 target_link_libraries(test_readiness PRIVATE endurancehub_core)
 add_test(NAME readiness COMMAND test_readiness)
+
+add_executable(test_workoutstorage test_workoutstorage.cpp)
+target_link_libraries(test_workoutstorage PRIVATE endurancehub_core)
+add_test(NAME workoutstorage COMMAND test_workoutstorage)
