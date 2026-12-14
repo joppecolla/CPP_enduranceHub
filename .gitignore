@@ -34,3 +34,4 @@ Thumbs.db
 
 # Persoonlijke API-configuratie (bevat je Intervals.icu API-key)
 data/intervals_config.txt
+/.metadata/
