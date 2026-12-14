@@ -36,7 +36,7 @@ private slots:
 private:
     void refreshDashboard();
     void applySleepScore(int score, const QString& sourceNote);
-    bool tryApplySyncedWellness(bool overwriteTodayStorage);
+    bool tryApplySyncedWellness(bool overwriteTodayStorage, bool* sleepApplied = nullptr);
 
     ReadinessEngine engine_;
 

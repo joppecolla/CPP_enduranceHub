@@ -99,7 +99,10 @@ TodayTab::TodayTab(QWidget* parent)
         loadedSleep = true;
     }
 
-    if (tryApplySyncedWellness(!loadedSleep)) {
+    // Alleen slaap van vandaag uit de sync telt als "geladen"; HRV of Body Battery alleen is niet genoeg.
+    bool syncedSleep = false;
+    tryApplySyncedWellness(!loadedSleep, &syncedSleep);
+    if (syncedSleep) {
         loadedSleep = true;
     }
 
@@ -415,37 +418,39 @@ TodayTab::TodayTab(QWidget* parent)
     syncDashboard();
 }
 
-bool TodayTab::tryApplySyncedWellness(bool overwriteTodayStorage) {
+bool TodayTab::tryApplySyncedWellness(bool overwriteTodayStorage, bool* sleepApplied) {
+    if (sleepApplied) *sleepApplied = false;
+
     const auto wellness = HardwareSyncStorage::loadWellness(HardwareSyncStorage::wellnessFilePath());
     if (wellness.empty()) {
         return false;
     }
 
+    // Bug-ticket #6: enkel de slaap van VANDAAG telt als slaap van vandaag. Zonder sync van vandaag
+    // wordt de slaap van gisteren dus niet meer als die van vandaag getoond of bewaard.
     bool appliedSleep = false;
-    for (auto it = wellness.rbegin(); it != wellness.rend(); ++it) {
-        if (it->sleepHours > 0.05 || it->sleepScore > 0) {
-            const QString formattedDur = formatHoursToDuration(it->sleepHours);
-            if (!formattedDur.isEmpty()) {
-                sleepDuration_ = formattedDur;
-            }
-
-            const int resolvedScore = (it->sleepScore > 0)
-                                          ? std::clamp(it->sleepScore, 0, 100)
-                                          : estimateSleepScoreFromHours(it->sleepHours);
-            sleepScore_ = resolvedScore;
-            sleepSource_ = QString("Intervals.icu (%1)").arg(it->dateStr);
-            if (sleepSpin_) {
-                sleepSpin_->setValue(sleepScore_);
-            }
-
-            if (overwriteTodayStorage) {
-                SleepStorage::saveTodayEntry(sleepScore_, sleepDuration_);
-                sleepHistory_ = SleepStorage::last7Days();
-            }
-            appliedSleep = true;
-            break;
+    if (const SyncedWellness* sleep = HardwareSyncStorage::findSleepForDay(wellness, QDate::currentDate())) {
+        const QString formattedDur = formatHoursToDuration(sleep->sleepHours);
+        if (!formattedDur.isEmpty()) {
+            sleepDuration_ = formattedDur;
         }
+
+        const int resolvedScore = (sleep->sleepScore > 0)
+                                      ? std::clamp(sleep->sleepScore, 0, 100)
+                                      : estimateSleepScoreFromHours(sleep->sleepHours);
+        sleepScore_ = resolvedScore;
+        sleepSource_ = QString("Intervals.icu (%1)").arg(sleep->dateStr);
+        if (sleepSpin_) {
+            sleepSpin_->setValue(sleepScore_);
+        }
+
+        if (overwriteTodayStorage) {
+            SleepStorage::saveTodayEntry(sleepScore_, sleepDuration_);
+            sleepHistory_ = SleepStorage::last7Days();
+        }
+        appliedSleep = true;
     }
+    if (sleepApplied) *sleepApplied = appliedSleep;
 
     int latestHrv = 0;
     int hrvSum = 0;
@@ -479,26 +484,29 @@ bool TodayTab::hasTodaySleepData() const {
         return true;
     }
 
-    const QString todayStr = QDate::currentDate().toString("yyyy-MM-dd");
     const auto wellness = HardwareSyncStorage::loadWellness(HardwareSyncStorage::wellnessFilePath());
-    for (const auto& w : wellness) {
-        if (w.dateStr == todayStr && (w.sleepHours > 0.05 || w.sleepScore > 0)) {
-            return true;
-        }
-    }
-    return false;
+    return HardwareSyncStorage::findSleepForDay(wellness, QDate::currentDate()) != nullptr;
 }
 
 void TodayTab::onSyncWellnessFromIntervals() {
-    if (tryApplySyncedWellness(true)) {
+    bool sleepApplied = false;
+    if (tryApplySyncedWellness(true, &sleepApplied)) {
         refreshDashboard();
-        GarminUiHelper::setStatus(
-            statusLabel_,
-            QString("Wellness overgenomen uit sync: slaap %1/100 (%2) • HRV %3 ms (basis %4 ms).")
-                .arg(sleepScore_)
-                .arg(sleepDuration_)
-                .arg(hrvSpin_->value())
-                .arg(hrvBaselineSpin_->value()));
+        if (sleepApplied) {
+            GarminUiHelper::setStatus(
+                statusLabel_,
+                QString("Wellness overgenomen uit sync: slaap %1/100 (%2) • HRV %3 ms (basis %4 ms).")
+                    .arg(sleepScore_)
+                    .arg(sleepDuration_)
+                    .arg(hrvSpin_->value())
+                    .arg(hrvBaselineSpin_->value()));
+        } else {
+            GarminUiHelper::setStatus(
+                statusLabel_,
+                QString("Nog geen slaapdata van vandaag in de sync. HRV %1 ms (basis %2 ms) is wel overgenomen.")
+                    .arg(hrvSpin_->value())
+                    .arg(hrvBaselineSpin_->value()));
+        }
     } else {
         GarminUiHelper::setStatus(
             statusLabel_,
@@ -508,10 +516,12 @@ void TodayTab::onSyncWellnessFromIntervals() {
 }
 
 void TodayTab::checkAndPromptDailySleep() {
-    if (tryApplySyncedWellness(true)) {
+    bool sleepApplied = false;
+    if (tryApplySyncedWellness(true, &sleepApplied)) {
         refreshDashboard();
-        return;
     }
+    // Zonder slaap van vandaag in de sync gaan we door naar de ochtend-check-in hieronder.
+    if (sleepApplied) return;
 
     SleepEntry todayEntry{};
     if (SleepStorage::hasTodayEntry(todayEntry)) {

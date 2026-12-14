@@ -356,13 +356,13 @@ void HardwareSyncStorage::saveWellness(const QString& filePath, const std::vecto
     }
 }
 
-// Dit is het gedrag dat TodayTab tot nu toe had: het nieuwste item met slaapdata, zonder de datum te
-// vergelijken met 'day'. Bug-ticket #6: daardoor kwam de slaap van gisteren als slaap van vandaag terecht.
+// Bug-ticket #6: TodayTab nam het nieuwste item met slaapdata, ook als dat van gisteren was, en bewaarde
+// het als slaap van vandaag. Nu moet de datum van het item gelijk zijn aan 'day'.
 const SyncedWellness* HardwareSyncStorage::findSleepForDay(const std::vector<SyncedWellness>& wellness,
                                                           const QDate& day) {
-    Q_UNUSED(day);
+    const QString dayStr = day.toString("yyyy-MM-dd");
     for (auto it = wellness.rbegin(); it != wellness.rend(); ++it) {
-        if (it->sleepHours > 0.05 || it->sleepScore > 0) return &*it;
+        if (it->dateStr == dayStr && (it->sleepHours > 0.05 || it->sleepScore > 0)) return &*it;
     }
     return nullptr;
 }
