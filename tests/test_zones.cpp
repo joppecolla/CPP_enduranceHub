@@ -1,3 +1,13 @@
+// Vereiste 53: test-driven development (= written test plan or unit tests)
+// Testplan en unit tests voor ZoneCalculator. Deze tests zijn geschreven nadat de klasse bestond; ze leggen
+// vast wat de klasse moet blijven doen, zodat een latere wijziging van de zonepercentages meteen opvalt.
+// Wat getest wordt, met het verwachte resultaat:
+//  - bij drempeltempo 4:00/km (240 s) zijn er 5 zones, en zone 4 ("Threshold") bevat het drempeltempo zelf;
+//  - elke zone loopt van snel naar traag (fastest < slowest) en de zones zijn geordend van traag (1) naar snel (5);
+//  - formatPace(270) = "4:30", formatPace(245.4) = "4:05" en formatPace(59.6) = "1:00" (afronden en nul voor secondes);
+//  - een ongeldig drempeltempo (30 s/km) gooit std::invalid_argument en laat de oude waarde ongewijzigd.
+// Draaien: ctest --test-dir build --output-on-failure (de test geeft 0 terug als alles klopt).
+
 // Unit tests for the zone calculator
 #include <cstdlib>
 #include <iostream>

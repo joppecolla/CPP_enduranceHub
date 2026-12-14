@@ -1,3 +1,14 @@
+// Vereiste 53: test-driven development (= written test plan or unit tests)
+// Testplan en unit tests voor ReadinessEngine en de trainingsklassen. Geschreven nadat de klassen bestonden;
+// ze leggen het gedrag vast zodat een aanpassing van de formules (zie TODO.md) meteen zichtbaar wordt.
+// Wat getest wordt, met het verwachte resultaat:
+//  - IntervalWorkout is "hard" en heeft 24 harde minuten, LsdWorkout niet; de hersteltijd van de interval ligt tussen 30 en 40 uur;
+//  - evaluateDoubleSession: interval + korte duurloop na 24 u met een fris lichaam = Good, interval + 2 u duurloop = Caution,
+//    hetzelfde met een moe lichaam = NotAdvised, twee harde sessies 12 u na elkaar = NotAdvised;
+//  - totalLoad over een gemengde lijst (IntervalWorkout, LsdWorkout en een nullptr) = som van de eigen formule van elk type;
+//  - een negatieve tussentijd en een ongeldige zone gooien std::invalid_argument.
+// Draaien: ctest --test-dir build --output-on-failure (de test geeft 0 terug als alles klopt).
+
 // Unit tests for the readiness engine (plain C++, no framework needed)
 #include <cstdlib>
 #include <iostream>
