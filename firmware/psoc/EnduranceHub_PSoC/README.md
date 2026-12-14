@@ -1,7 +1,7 @@
 # EnduranceHub PSoC firmware
 
 Firmware for the **PSoC 6 WiFi-BT Pioneer Kit (CY8CKIT-062-WiFi-BT)** that goes with the EnduranceHub Qt application.
-The board shows today's readiness score on its RGB LED and talks to the application over UART (through the USB cable).
+The board shows today's readiness score on its RGB LED (same thresholds as the label of the readiness gauge in the app) and talks to the application over UART (through the USB cable).
 The code is based on Infineon's *HAL: Hello World* example (same initialisation of the debug UART with retarget-io);
 the protocol and LED logic are our own. The Infineon licence is in `LICENSE`.
 
@@ -9,9 +9,9 @@ the protocol and LED logic are our own. The Infineon licence is in `LICENSE`.
 
 | Readiness score | RGB LED |
 |---|---|
-| below 45 | red |
-| 45 to 69 | orange (red fully on, green dimmed with PWM) |
-| 70 or higher | green |
+| below 55 | red (recovery needed) |
+| 55 to 77 | orange (moderately ready; red fully on, green dimmed with PWM) |
+| 78 or higher | green (highly ready) |
 | nothing received yet | off |
 
 The user button (SW2) sends a message to the application.
