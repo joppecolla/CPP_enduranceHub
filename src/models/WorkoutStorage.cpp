@@ -1,5 +1,6 @@
 #include "models/WorkoutStorage.h"
 
+#include "models/DataLocation.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -40,22 +41,12 @@ Enum readEnum(const QString& field, int maxValue, Enum fallback) {
     return static_cast<Enum>(value);
 }
 
-QDir resolveProjectRootDir() {
-    // Zoek omhoog vanaf de applicatiemap (bv. build/Desktop_Qt_..._Debug) naar de projectmap.
-    QDir dir(QCoreApplication::applicationDirPath());
-    for (int i = 0; i < 6; ++i) {
-        if (dir.exists("CMakeLists.txt") && dir.exists("src")) return dir;
-        if (!dir.cdUp()) break;
-    }
-    return QDir::current();
-}
-
 } // namespace
 
 WorkoutStorage::WorkoutStorage(QString filePath) : filePath_(std::move(filePath)) {}
 
 QString WorkoutStorage::defaultFilePath() {
-    return resolveProjectRootDir().filePath("data/workouts.txt");
+    return QDir(DataLocation::current().dir).filePath("workouts.txt");
 }
 
 std::vector<WorkoutPlan> WorkoutStorage::load() const {

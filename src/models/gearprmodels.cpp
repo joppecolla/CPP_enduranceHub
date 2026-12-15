@@ -1,5 +1,6 @@
 #include "models/gearprmodels.h"
 
+#include "models/DataLocation.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -24,32 +25,6 @@ QString unescapeField(const QString& text) {
     out.replace("%7C", "|");
     out.replace("%25", "%");
     return out;
-}
-
-QDir resolveProjectRootDir() {
-    // Zoek omhoog vanaf de applicatiemap (handig vanuit build/Desktop_Qt_..._Debug)
-    QDir dir(QCoreApplication::applicationDirPath());
-    for (int i = 0; i < 6; ++i) {
-        if (dir.exists("CMakeLists.txt") && dir.exists("src")) {
-            return dir;
-        }
-        if (!dir.cdUp()) {
-            break;
-        }
-    }
-
-    // Fallback: huidige werkmap controleren
-    QDir current = QDir::current();
-    for (int i = 0; i < 4; ++i) {
-        if (current.exists("CMakeLists.txt") && current.exists("src")) {
-            return current;
-        }
-        if (!current.cdUp()) {
-            break;
-        }
-    }
-
-    return QDir::current();
 }
 
 } // namespace
@@ -188,11 +163,9 @@ QString PersonalRecord::summaryLine() const {
 }
 
 QString GearPrStorage::projectDataFilePath() {
-    QDir root = resolveProjectRootDir();
-    if (!root.exists("data")) {
-        root.mkpath("data");
-    }
-    return root.filePath("data/gear_pr_data.txt");
+    QDir dir(DataLocation::current().dir);
+    dir.mkpath(".");
+    return dir.filePath("gear_pr_data.txt");
 }
 
 // Vereiste 47: useful usage of (modern) file-I/O

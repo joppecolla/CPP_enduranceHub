@@ -31,6 +31,10 @@ public:
     // ENDURANCEHUB_DATA_DIR (map) en ENDURANCEHUB_DEMO ("1" = demo afdwingen).
     static DataLocationInfo current();
 
+    // De map voor persoonlijke gegevens die nooit in de demo-map horen (bv. de API-sleutel in intervals_config.txt):
+    // de overrideDir als die ingesteld is, anders <projectmap>/data.
+    static QString realDataDir();
+
     // De projectmap (de map met CMakeLists.txt en src/), of de huidige werkmap als die niet gevonden wordt.
     static QDir projectRoot();
 };
