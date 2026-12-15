@@ -83,6 +83,9 @@ RaceSimulationResult RaceSimulatorEngine::simulate(const RaceSimulationInput& in
     return res;
 }
 
+// Nog niet geïmplementeerd: de test in tests/test_racesimulator.cpp faalt bewust (TDD, stap rood).
+double RaceSimulatorEngine::predictTimeRiegel(double, double, double) { return 0.0; }
+
 QString RaceSimulatorEngine::formatPaceMinSec(double secPerKm) {
     const int totalSec = std::max(0, static_cast<int>(std::lround(secPerKm)));
     const int mins = totalSec / 60;
