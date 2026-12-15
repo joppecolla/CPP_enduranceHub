@@ -36,6 +36,12 @@ struct RaceSimulationResult {
 class RaceSimulatorEngine {
 public:
     static RaceSimulationResult simulate(const RaceSimulationInput& input);
+
+    // Voorspelt je tijd op een andere afstand uit een eerdere prestatie, met de formule van Riegel (1981):
+    // T2 = T1 * (D2 / D1)^1,06. Afstanden in km, tijden in seconden. Gooit std::invalid_argument bij een
+    // afstand of tijd van 0 of minder.
+    static double predictTimeRiegel(double knownDistanceKm, double knownTimeSec, double targetDistanceKm);
+
     static QString formatPaceMinSec(double secPerKm);
     static QString formatDurationHms(double totalSeconds);
     static QString formatSignedSeconds(double deltaSeconds);

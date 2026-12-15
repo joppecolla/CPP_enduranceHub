@@ -25,6 +25,10 @@ add_executable(test_psoclink test_psoclink.cpp)
 target_link_libraries(test_psoclink PRIVATE endurancehub_core)
 add_test(NAME psoclink COMMAND test_psoclink)
 
+add_executable(test_racesimulator test_racesimulator.cpp)
+target_link_libraries(test_racesimulator PRIVATE endurancehub_core)
+add_test(NAME racesimulator COMMAND test_racesimulator)
+
 add_executable(test_wellness test_wellness.cpp)
 target_link_libraries(test_wellness PRIVATE endurancehub_core)
 add_test(NAME wellness COMMAND test_wellness)
