@@ -35,12 +35,12 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 | **60** nice extra | Klaar | Intervals.icu-synchronisatie |
 
 ### Open vereisten (afvinklijst)
-- [ ] **Vereiste 53: TDD (2,25 p)** *(fase 1 en 2)*
-  - [ ] `// Vereiste 53: test-driven development (= written test plan or unit tests)` met uitleg bovenaan `tests/test_zones.cpp` en `tests/test_readiness.cpp`
-  - [ ] Tests voor `WorkoutPlan`: `toWorkout()` geeft `IntervalWorkout` bij een stap in zone 4-5 en anders `LsdWorkout`; `operator==` herkent een wijziging; `displayName()`. Eerlijk vermelden dat ze achteraf geschreven zijn
-  - [ ] Tests voor `WorkoutStorage`: opslaan, inladen en vergelijken met een tijdelijk pad; een ontbrekend bestand geeft een lege lijst; een kapotte regel wordt overgeslagen
-  - [ ] Echte TDD-ronde bij de formules: **commit 1** met de falende test, **commit 2** met de code (zie "Berekeningen onderbouwen")
-  - [ ] Elke nieuwe test toevoegen aan `tests/CMakeLists.txt` en draaien met `ctest --test-dir build --output-on-failure`
+- [ ] **Vereiste 53: TDD (2,25 p)** *(grotendeels klaar; nog één ronde bij de formules)*
+  - [x] `// Vereiste 53: test-driven development (= written test plan or unit tests)` met uitleg bovenaan `tests/test_zones.cpp` en `tests/test_readiness.cpp`
+  - [x] Tests voor `WorkoutPlan` (`tests/test_workoutplan.cpp`): `toWorkout()` geeft `IntervalWorkout` bij een stap in zone 4-5 en anders `LsdWorkout`; `operator==` herkent een wijziging; `displayName()`. Eerlijk vermelden dat ze achteraf geschreven zijn
+  - [x] Tests voor `WorkoutStorage` (`tests/test_workoutstorage.cpp`): opslaan, inladen en vergelijken met een tijdelijk pad; een ontbrekend bestand geeft een lege lijst; een kapotte regel wordt overgeslagen
+  - [ ] Echte TDD-ronde bij de formules: **commit 1** met de falende test, **commit 2** met de code (zie "Berekeningen onderbouwen"). Er zijn al twee echte rood-groen-rondes: bug #6 (`test_wellness.cpp`) en het PSoC-protocol (`test_psocprotocol.cpp`); deze derde is voor de formules zelf
+  - [x] Elke nieuwe test toevoegen aan `tests/CMakeLists.txt` (doorlopend: 7 tests, alle slagen) en draaien met `ctest --test-dir build --output-on-failure`
 - [ ] **Vereiste 55: bug melden bij een ander project (2,25 p, README)** *(fase 2)*
   - [ ] Een open-sourceproject kiezen dat je gebruikt, de bug nalezen en reproduceren, en een duidelijk issue aanmaken
   - [ ] Link in de README zetten met `Vereiste 55: report a bug ticket on another project`
