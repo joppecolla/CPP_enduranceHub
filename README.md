@@ -62,6 +62,24 @@ is only useful to test the firmware without the app.
 The protocol and the handling of incoming data are covered by unit tests that run without a board
 (`tests/test_psocprotocol.cpp` and `tests/test_psoclink.cpp`, part of `ctest`). The connection with the real board is tested by hand as described above.
 
+### External library: Eigen
+
+The app uses [Eigen](https://eigen.tuxfamily.org) 3.4.0, a C++ linear algebra library. It is header-only and a copy
+is included in the repository (`third_party/eigen/`, only the `Eigen/` headers and the licence files, unchanged), so
+nothing has to be installed and the build works from scratch. CMake adds the folder as an include directory.
+Eigen is mostly licensed under MPL 2.0 (see `third_party/eigen/COPYING.MPL2` and `COPYING.README`).
+
+What it does in the app: `PerformanceModel` (`src/engines/PerformanceModel.cpp`) fits the Critical Speed model
+`distance = critical speed * time + D'` through your personal records with a weighted least-squares fit. Eigen's
+`ColPivHouseholderQR` solves it for any number of records, is more numerically stable than the normal equations,
+and its rank check detects records that do not define a line (for example the same time twice). The residuals
+give the R² that the app shows. The result is used in the *Race simulator* tab, in the card *Voorspel uit je records*:
+with two or more records of at most one hour it uses Critical Speed, otherwise it falls back on the Riegel formula.
+It is a model, not a guarantee: it is most reliable for efforts of roughly 3 to 30 minutes and recent records.
+
+The fit and the choice of model are covered by `tests/test_performancemodel.cpp` (part of `ctest`), with expected
+values calculated by hand before the code existed.
+
 ## Solved bug tickets
 Vereiste 54: solve bug ticket (with pull request or commit message issue link and issue branch)
 
