@@ -2,6 +2,7 @@
 
 #include "engines/PsocLink.h"
 #include "models/DataLocation.h"
+#include "models/IntervalsParser.h"
 #include "ui/psocpanel.h"
 
 #include <QCheckBox>
@@ -54,14 +55,6 @@ double haversineMeters(double lat1, double lon1, double lat2, double lon2) {
                          std::sin(dLon / 2.0) * std::sin(dLon / 2.0);
     const double c = 2.0 * std::atan2(std::sqrt(a), std::sqrt(std::max(0.0, 1.0 - a)));
     return kEarthRadiusMeters * c;
-}
-
-QString mapRouteType(const QString& sportType) {
-    const QString lower = sportType.toLower();
-    if (lower.contains("trail")) return QStringLiteral("Trail");
-    if (lower.contains("ride") || lower.contains("bike") || lower.contains("cycling")) return QStringLiteral("Fiets");
-    if (lower.contains("walk") || lower.contains("hike")) return QStringLiteral("Wandeling");
-    return QStringLiteral("Weg / Duur");
 }
 
 // Vereiste 60: a nice extra that you think that should deserve grading (stuff you put time in and is not rewarded by an item above)
@@ -566,8 +559,8 @@ void HardwareSyncTab::runIntervalsWorker(IntervalsConfig cfg) {
         return;
     }
 
-    const QJsonDocument actDoc = QJsonDocument::fromJson(actResp);
-    if (!actDoc.isArray()) {
+    // De verwerking van het JSON-antwoord zit in IntervalsParser (apart getest, zonder sleutel).
+    if (!IntervalsParser::parseActivities(actResp, cfg.autoSyncRoutes, result.activities, result.routes)) {
         result.success = false;
         result.statusMessage = "Onverwacht antwoord van Intervals.icu bij activiteiten.";
         QMetaObject::invokeMethod(this, [this, result]() { finishWorkOnUi(result); }, Qt::QueuedConnection);
@@ -575,35 +568,6 @@ void HardwareSyncTab::runIntervalsWorker(IntervalsConfig cfg) {
     }
 
     setProgressState(55, "Activiteiten en routes verwerken...");
-
-    for (const QJsonValue& val : actDoc.array()) {
-        if (cancelRequested_.load()) {
-            break;
-        }
-        const QJsonObject obj = val.toObject();
-
-        SyncedActivity act;
-        act.id = obj.value("id").toVariant().toString();
-        act.title = obj.value("name").toString("Activiteit");
-        act.dateStr = obj.value("start_date_local").toString().left(10);
-        act.sportType = obj.value("type").toString("Run");
-        act.distanceKm = obj.value("distance").toDouble() / 1000.0;
-        act.movingTimeSec = obj.value("moving_time").toInt();
-        act.elevationGainM = obj.value("total_elevation_gain").toDouble();
-        act.avgHrBpm = static_cast<int>(std::lround(obj.value("average_heartrate").toDouble()));
-
-        result.activities.push_back(act);
-
-        if (cfg.autoSyncRoutes && act.distanceKm >= 0.5) {
-            SyncedRoute route;
-            route.name = act.title;
-            route.distanceKm = act.distanceKm;
-            route.elevationGainM = act.elevationGainM;
-            route.routeType = mapRouteType(act.sportType);
-            route.source = QStringLiteral("Intervals.icu");
-            result.routes.push_back(route);
-        }
-    }
 
     if (cfg.syncSleepWellness && !cancelRequested_.load()) {
         setProgressState(78, "Slaap-, HRV- en rusthartslagdata ophalen...");
@@ -616,36 +580,7 @@ void HardwareSyncTab::runIntervalsWorker(IntervalsConfig cfg) {
         wellUrl.setQuery(wellQuery);
 
         const QByteArray wellResp = fetchIntervalsJsonSync(wellUrl, cfg.apiKey, cancelRequested_);
-        if (!wellResp.startsWith("ERROR:")) {
-            const QJsonDocument wellDoc = QJsonDocument::fromJson(wellResp);
-            if (wellDoc.isArray()) {
-                for (const QJsonValue& wVal : wellDoc.array()) {
-                    const QJsonObject wObj = wVal.toObject();
-                    SyncedWellness w;
-                    w.dateStr = wObj.value("id").toString();
-                    w.sleepScore = wObj.value("sleepScore").toInt();
-                    w.sleepHours = wObj.value("sleepSecs").toDouble() / 3600.0;
-                    w.restingHrBpm = wObj.value("restingHR").toInt();
-
-                    double hrvVal = wObj.value("hrv").toDouble();
-                    if (hrvVal <= 0.0) {
-                        hrvVal = wObj.value("hrvSDNN").toDouble();
-                    }
-                    w.hrvMs = static_cast<int>(std::lround(hrvVal));
-
-                    int bbVal = wObj.value("bodyBattery").toInt();
-                    if (bbVal <= 0) {
-                        bbVal = wObj.value("BodyBattery").toInt();
-                    }
-                    w.bodyBattery = bbVal;
-
-                    if (w.sleepScore > 0 || w.sleepHours > 0.05 ||
-                        w.restingHrBpm > 0 || w.hrvMs > 0 || w.bodyBattery > 0) {
-                        result.wellness.push_back(w);
-                    }
-                }
-            }
-        }
+        result.wellness = IntervalsParser::parseWellness(wellResp);
     }
 
     setProgressState(94, "Gegevens wegschrijven naar data/...");

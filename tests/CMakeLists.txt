@@ -41,6 +41,10 @@ add_executable(test_datalocation test_datalocation.cpp)
 target_link_libraries(test_datalocation PRIVATE endurancehub_core)
 add_test(NAME datalocation COMMAND test_datalocation)
 
+add_executable(test_intervalsparser test_intervalsparser.cpp)
+target_link_libraries(test_intervalsparser PRIVATE endurancehub_core)
+add_test(NAME intervalsparser COMMAND test_intervalsparser)
+
 add_executable(test_wellness test_wellness.cpp)
 target_link_libraries(test_wellness PRIVATE endurancehub_core)
 add_test(NAME wellness COMMAND test_wellness)
