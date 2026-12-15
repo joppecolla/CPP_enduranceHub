@@ -26,6 +26,13 @@ cmake-build-*/
 data/strava_config.txt
 # Demo-modus: wordt bij elke start opnieuw aangemaakt
 data/demo/
+
+# Persoonlijke gegevens: je eigen trainingen, slaap en records (de app valt zonder deze bestanden terug op de demo-modus)
+data/synced_activities.txt
+data/synced_routes.txt
+data/synced_wellness.txt
+data/gear_pr_data.txt
+data/sleep_history.csv
 *.gpx
 *.fit
 *.tcx
