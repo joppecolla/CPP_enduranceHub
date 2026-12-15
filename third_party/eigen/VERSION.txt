@@ -1,0 +1,3 @@
+Eigen 3.4.0 (https://eigen.tuxfamily.org, broncode: https://gitlab.com/libeigen/eigen, tag 3.4.0)
+Alleen de map Eigen/ (headers) en de licentiebestanden zijn overgenomen; er is niets aan gewijzigd.
+Licentie: grotendeels Mozilla Public License 2.0, zie COPYING.MPL2 en COPYING.README.
