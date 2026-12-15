@@ -45,7 +45,7 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
   - [ ] Een open-sourceproject kiezen dat je gebruikt, de bug nalezen en reproduceren, en een duidelijk issue aanmaken
   - [ ] Link in de README zetten met `Vereiste 55: report a bug ticket on another project`
 - [x] **Vereiste 59: hardware (2,25 p)**: klaar (zie hieronder). Nog optioneel: het TFT-scherm
-- [ ] **Vereiste 1: UML bijwerken met `PsocProtocol`, `PsocLink` en `PsocPanel`**
+- [x] **Vereiste 1: UML bijwerken met `PsocProtocol`, `PsocLink`, `PsocPanel` en `PerformanceModel`**
 - [x] **Vereiste 58: externe bibliotheek, niet Qt (2,25 p)**: klaar met Eigen (`third_party/eigen`, `PerformanceModel`, README-sectie)
   - [ ] Een bibliotheek kiezen die echt iets doet in de app (niet enkel opgenomen om op te nemen). Ideeën: een rekenbibliotheek (bv. Eigen of een kleine statistiekbibliotheek) voor de formules/regressie, een bibliotheek voor GPX/geodata bij de routes, of een testframework (doctest/Catch2) voor `tests/`. Eerst in de docx nalezen of een testframework telt.
   - [ ] Opnemen in `CMakeLists.txt`: liefst als header-only bestand in de repo (bv. `third_party/`) of via `FetchContent`; de bouw moet nog steeds van nul werken op een schone pc
