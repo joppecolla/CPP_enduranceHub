@@ -33,6 +33,14 @@ add_executable(test_performancemodel test_performancemodel.cpp)
 target_link_libraries(test_performancemodel PRIVATE endurancehub_core)
 add_test(NAME performancemodel COMMAND test_performancemodel)
 
+add_executable(test_demodata test_demodata.cpp)
+target_link_libraries(test_demodata PRIVATE endurancehub_core)
+add_test(NAME demodata COMMAND test_demodata)
+
+add_executable(test_datalocation test_datalocation.cpp)
+target_link_libraries(test_datalocation PRIVATE endurancehub_core)
+add_test(NAME datalocation COMMAND test_datalocation)
+
 add_executable(test_wellness test_wellness.cpp)
 target_link_libraries(test_wellness PRIVATE endurancehub_core)
 add_test(NAME wellness COMMAND test_wellness)

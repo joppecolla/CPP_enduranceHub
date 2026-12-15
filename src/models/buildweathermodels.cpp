@@ -1,5 +1,6 @@
 #include "models/buildweathermodels.h"
 
+#include "models/DataLocation.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -25,30 +26,6 @@ QString unescapeField(const QString& text) {
     out.replace("%7C", "|");
     out.replace("%25", "%");
     return out;
-}
-
-QDir resolveProjectRootDir() {
-    QDir dir(QCoreApplication::applicationDirPath());
-    for (int i = 0; i < 6; ++i) {
-        if (dir.exists("CMakeLists.txt") && dir.exists("src")) {
-            return dir;
-        }
-        if (!dir.cdUp()) {
-            break;
-        }
-    }
-
-    QDir current = QDir::current();
-    for (int i = 0; i < 4; ++i) {
-        if (current.exists("CMakeLists.txt") && current.exists("src")) {
-            return current;
-        }
-        if (!current.cdUp()) {
-            break;
-        }
-    }
-
-    return QDir::current();
 }
 
 } // namespace
@@ -199,11 +176,9 @@ std::vector<TrainingWeekPlan> BuildWeatherEngine::defaultSeedWeeks() {
 }
 
 QString BuildWeatherStorage::projectDataFilePath() {
-    QDir root = resolveProjectRootDir();
-    if (!root.exists("data")) {
-        root.mkpath("data");
-    }
-    return root.filePath("data/build_weather_data.txt");
+    QDir dir(DataLocation::current().dir);
+    dir.mkpath(".");
+    return dir.filePath("build_weather_data.txt");
 }
 
 void BuildWeatherStorage::saveToFile(const QString& filePath, const std::vector<TrainingWeekPlan>& weeks) {

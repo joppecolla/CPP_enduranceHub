@@ -13,6 +13,12 @@
 //  5. voorspelling                                 -> marathon (42,195 km): (42195 - 200) / 4 = 10498,75 s
 //  6. ongeldige invoer -> std::invalid_argument: één record, afstand of tijd of gewicht van 0, dezelfde tijd twee
 //     keer (geen lijn), en een voorspelling op een afstand die niet groter is dan D'
+//  7. (achteraf geschreven, nadat predictFromRecords al bestond) records -> voorspelling:
+//     - 5 km in 1200 s en 10 km in 2450 s, doel 8 km  -> Critical Speed: (8000 - 200) / 4 = 1950 s
+//     - dezelfde records, doel marathon (te lang voor het model) -> Riegel vanaf 10 km: 2450 * 4,2195^1,06 = 11270,49 s
+//     - één record 10 km in 2450 s, doel 5 km          -> Riegel: 2450 * 0,5^1,06 = 1175,10 s
+//     - een record van meer dan een uur telt niet mee in de fit, maar is wel de basis voor een marathon
+//     - afstandslabels: "5 km", "Halve marathon", "Marathon", "12,5 km"; onbekend label -> 0
 // Draaien: ctest --test-dir build --output-on-failure (de test geeft 0 terug als alles klopt).
 
 #include <cmath>
@@ -85,6 +91,47 @@ int main() {
     {
         const CriticalSpeedFit fit{4.0, 200.0, 1.0, 3};
         CHECK(throwsInvalidArgument([&] { PerformanceModel::predictTimeSec(fit, 0.1); }));   // 100 m < D' = 200 m
+    }
+
+    // 7. Voorspelling uit records
+    {
+        const std::vector<PerformanceRecord> two = {{5.0, 1200.0}, {10.0, 2450.0}};
+        const RacePrediction cs = PerformanceModel::predictFromRecords(two, 8.0);
+        CHECK(cs.model == PredictionModel::CriticalSpeed);
+        CHECK(cs.recordsUsed == 2);
+        CHECK_NEAR(cs.timeSec, 1950.0, 0.01);
+
+        const RacePrediction marathon = PerformanceModel::predictFromRecords(two, 42.195);
+        CHECK(marathon.model == PredictionModel::Riegel);
+        CHECK_NEAR(marathon.timeSec, 11270.49, 0.05);
+        CHECK_NEAR(marathon.basisDistanceKm, 10.0, 1e-9);
+
+        const RacePrediction one = PerformanceModel::predictFromRecords({{10.0, 2450.0}}, 5.0);
+        CHECK(one.model == PredictionModel::Riegel);
+        CHECK(one.recordsUsed == 1);
+        CHECK_NEAR(one.timeSec, 1175.10, 0.01);
+
+        // Een lang record (marathon in 14022 s) valt buiten het model; de twee korte bepalen de lijn
+        const std::vector<PerformanceRecord> withLong = {{5.0, 1200.0}, {10.0, 2450.0}, {42.195, 14022.0}};
+        const RacePrediction mixed = PerformanceModel::predictFromRecords(withLong, 8.0);
+        CHECK(mixed.model == PredictionModel::CriticalSpeed);
+        CHECK(mixed.recordsUsed == 2);
+        CHECK_NEAR(mixed.timeSec, 1950.0, 0.01);
+        const RacePrediction half = PerformanceModel::predictFromRecords(withLong, 21.0975);
+        CHECK(half.model == PredictionModel::Riegel);
+        CHECK_NEAR(half.basisDistanceKm, 42.195, 1e-9);   // 21,0975 is precies de helft van 42,195: dichter dan 10 km (factor 2,11)
+        CHECK_NEAR(half.timeSec, 6725.40, 0.01);          // 14022 * 0,5^1,06
+        const RacePrediction sameAsRecord = PerformanceModel::predictFromRecords(withLong, 42.195);
+        CHECK_NEAR(sameAsRecord.timeSec, 14022.0, 0.01);
+
+        CHECK(throwsInvalidArgument([] { PerformanceModel::predictFromRecords({}, 10.0); }));
+        CHECK(throwsInvalidArgument([] { PerformanceModel::predictFromRecords({{10.0, 2450.0}}, 0.0); }));
+
+        CHECK_NEAR(PerformanceModel::distanceKmFromLabel("5 km"), 5.0, 1e-9);
+        CHECK_NEAR(PerformanceModel::distanceKmFromLabel("Halve marathon"), 21.0975, 1e-9);
+        CHECK_NEAR(PerformanceModel::distanceKmFromLabel("Marathon"), 42.195, 1e-9);
+        CHECK_NEAR(PerformanceModel::distanceKmFromLabel("12,5 km"), 12.5, 1e-9);
+        CHECK_NEAR(PerformanceModel::distanceKmFromLabel("onzin"), 0.0, 1e-9);
     }
 
     if (failures == 0) std::cout << "All performance model tests passed\n";

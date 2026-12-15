@@ -62,6 +62,24 @@ is only useful to test the firmware without the app.
 The protocol and the handling of incoming data are covered by unit tests that run without a board
 (`tests/test_psocprotocol.cpp` and `tests/test_psoclink.cpp`, part of `ctest`). The connection with the real board is tested by hand as described above.
 
+### External library: Eigen
+
+The app uses [Eigen](https://eigen.tuxfamily.org) 3.4.0, a C++ linear algebra library. It is header-only and a copy
+is included in the repository (`third_party/eigen/`, only the `Eigen/` headers and the licence files, unchanged), so
+nothing has to be installed and the build works from scratch. CMake adds the folder as an include directory.
+Eigen is mostly licensed under MPL 2.0 (see `third_party/eigen/COPYING.MPL2` and `COPYING.README`).
+
+What it does in the app: `PerformanceModel` (`src/engines/PerformanceModel.cpp`) fits the Critical Speed model
+`distance = critical speed * time + D'` through your personal records with a weighted least-squares fit. Eigen's
+`ColPivHouseholderQR` solves it for any number of records, is more numerically stable than the normal equations,
+and its rank check detects records that do not define a line (for example the same time twice). The residuals
+give the R² that the app shows. The result is used in the *Race simulator* tab, in the card *Voorspel uit je records*:
+with two or more records of at most one hour it uses Critical Speed, otherwise it falls back on the Riegel formula.
+It is a model, not a guarantee: it is most reliable for efforts of roughly 3 to 30 minutes and recent records.
+
+The fit and the choice of model are covered by `tests/test_performancemodel.cpp` (part of `ctest`), with expected
+values calculated by hand before the code existed.
+
 ## Solved bug tickets
 Vereiste 54: solve bug ticket (with pull request or commit message issue link and issue branch)
 
@@ -75,7 +93,6 @@ Vereiste 54: solve bug ticket (with pull request or commit message issue link an
 Vereiste 1: UML diagram of the entire planned project
 
 Full class structure of the project (all classes live in namespace `endurancehub`).
-Classes marked *planned* (grey) are part of the planned project but not built yet.
 
 ### Models & engines (logic, independent of the UI)
 
@@ -160,6 +177,56 @@ classDiagram
         +simulate(input)$ RaceSimulationResult
         +formatPaceMinSec(double)$ QString
         +formatDurationHms(double)$ QString
+        +predictTimeRiegel(distance, time, target)$ double
+    }
+    class PerformanceRecord {
+        +double distanceKm
+        +double timeSec
+        +double weight
+    }
+    class CriticalSpeedFit {
+        +double criticalSpeedMs
+        +double anaerobicDistanceM
+        +double rSquared
+    }
+    class RacePrediction {
+        +double timeSec
+        +PredictionModel model
+        +CriticalSpeedFit fit
+    }
+    class PredictionModel {
+        <<enumeration>>
+        CriticalSpeed
+        Riegel
+    }
+    class PerformanceModel {
+        +fitCriticalSpeed(records)$ CriticalSpeedFit
+        +predictTimeSec(fit, distanceKm)$ double
+        +predictFromRecords(records, distanceKm)$ RacePrediction
+        +distanceKmFromLabel(QString)$ double
+    }
+    class Eigen:::external {
+        <<external>>
+        ColPivHouseholderQR
+    }
+    class PsocProtocol {
+        +formatReady(int)$ QByteArray
+        +formatWorkout(name, minutes, ok)$ QByteArray
+        +formatRecovery(sleep, hrv, bodyBattery)$ QByteArray
+        +parseLine(QByteArray)$ Message
+    }
+    class PsocLink {
+        -QSerialPort* port_
+        +isSupported()$ bool
+        +availablePorts()$ QStringList
+        +open(portName) bool
+        +close()
+        +sendReadiness(int) slot
+        +sendWorkout(name, minutes, ok) slot
+        +sendRecovery(sleep, hrv, bodyBattery) slot
+        +acknowledged(int) signal
+        +buttonPressed() signal
+        +logReceived(QString) signal
     }
     class RaceSimulationInput
     class RaceSimulationResult
@@ -292,7 +359,17 @@ classDiagram
     WorkoutStorage ..> WorkoutPlan : data/workouts.txt
     WorkoutStorage ..> WorkoutStorageException : throws
 
-    classDef planned fill:#f5f5f5,stroke:#999,color:#666
+    PerformanceModel ..> PerformanceRecord : input
+    PerformanceModel ..> CriticalSpeedFit : fit
+    PerformanceModel ..> RacePrediction : result
+    RacePrediction *-- CriticalSpeedFit
+    RacePrediction --> PredictionModel
+    PerformanceModel ..> Eigen : least-squares fit (QR)
+    PerformanceModel ..> RaceSimulatorEngine : Riegel fallback
+    PerformanceModel ..> PersonalRecord : records come from here (via the UI)
+    PsocLink ..> PsocProtocol : formats and parses lines
+
+    classDef external fill:#eef4ff,stroke:#5b7bd5,color:#1f3a8a
 ```
 
 ### UI (Qt widgets)
@@ -315,6 +392,8 @@ classDiagram
         -ReadinessEngine engine_
         -onEvaluateBackToBack()
         -onSyncWellnessFromIntervals()
+        +readiness() int
+        +readinessChanged(int) signal
     }
     class WorkoutBuilderTab {
         -WorkoutStorage storage_
@@ -334,7 +413,9 @@ classDiagram
         -ZoneCalculator calculator_
         +thresholdPaceChanged(double) signal
     }
-    class RaceSimulatorTab
+    class RaceSimulatorTab {
+        -predictFromRecords()
+    }
     class GearPrTab {
         -Repository~RunningShoe~ shoes_
         -Repository~PersonalRecord~ prs_
@@ -357,6 +438,13 @@ classDiagram
         -mutex stateMutex_
         -runIntervalsWorker(IntervalsConfig)
         -runGpxImportWorker(QStringList, bool)
+        +psocLink() PsocLink*
+    }
+    class PsocPanel {
+        -PsocLink* link_
+        -refreshPorts()
+        -onConnectClicked()
+        -onSendTest()
     }
     class ReadinessGauge {
         -int score_
@@ -380,14 +468,8 @@ classDiagram
         +makeCard(title, layout)$ QFrame*
     }
 
-    class IHardwareLink:::planned {
-        <<interface>>
-        +connect()*
-        +readMeasurement()*
-    }
-    class SerialHardwareLink:::planned
-    class SimulatedHardwareLink:::planned
-
+    class PsocLink
+    class QObject
     QMainWindow <|-- MainWindow
     QWidget <|-- TodayTab
     QWidget <|-- WorkoutBuilderTab
@@ -426,15 +508,16 @@ classDiagram
     RoutesJournalTab *-- RouteMapWidget
     RoutesJournalTab *-- JournalEntry
 
-    IHardwareLink <|.. SerialHardwareLink
-    IHardwareLink <|.. SimulatedHardwareLink
-    HardwareSyncTab ..> IHardwareLink : planned (ESP32)
-
-    classDef planned fill:#f5f5f5,stroke:#999,color:#666
+    QObject <|-- PsocLink
+    QWidget <|-- PsocPanel
+    HardwareSyncTab *-- PsocPanel
+    PsocPanel ..> PsocLink : connect, test score, events
+    MainWindow ..> PsocLink : TodayTab::readinessChanged to sendReadiness
+    RaceSimulatorTab ..> PerformanceModel : predict from records
 ```
 
 **How the UI uses the models:** `TodayTab` uses `ReadinessEngine` and `WorkoutLibrary`; `ZonesTab` owns a
-`ZoneCalculator`; `RaceSimulatorTab` uses `RaceSimulatorEngine`; `GearPrTab` owns `Repository<RunningShoe>` and
+`ZoneCalculator`; `RaceSimulatorTab` uses `RaceSimulatorEngine` and `PerformanceModel` (records from `GearPrStorage`); `GearPrTab` owns `Repository<RunningShoe>` and
 `Repository<PersonalRecord>`; `BuildWeatherTab` uses `BuildWeatherEngine` and `BuildWeatherStorage`;
 `WorkoutBuilderTab` keeps `WorkoutPlan` objects and saves them with `WorkoutStorage`;
-`HardwareSyncTab` and `RoutesJournalTab` use `HardwareSyncStorage`; `TodayTab` and `SlaapscoreCard` use `SleepStorage`.
+`HardwareSyncTab` and `RoutesJournalTab` use `HardwareSyncStorage`; `HardwareSyncTab` shows the `PsocPanel`, which controls the `PsocLink` that `MainWindow` connects to `TodayTab`; `TodayTab` and `SlaapscoreCard` use `SleepStorage`.

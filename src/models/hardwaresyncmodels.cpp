@@ -1,5 +1,6 @@
 #include "models/hardwaresyncmodels.h"
 
+#include "models/DataLocation.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -107,21 +108,14 @@ QString SyncedWellness::summaryLine() const {
     return parts.join(" • ");
 }
 
+// De map met de gegevens die de app nu gebruikt: de echte data/ of, zonder echte data, de demo-map (zie DataLocation).
 QString HardwareSyncStorage::projectDataDir() {
-    QDir dir(QCoreApplication::applicationDirPath());
-    for (int i = 0; i < 5; ++i) {
-        if (dir.exists("CMakeLists.txt") || dir.exists("src")) {
-            return dir.filePath("data");
-        }
-        if (!dir.cdUp()) {
-            break;
-        }
-    }
-    return QDir(QCoreApplication::applicationDirPath()).filePath("data");
+    return DataLocation::current().dir;
 }
 
 QString HardwareSyncStorage::intervalsConfigFilePath() {
-    return QDir(projectDataDir()).filePath("intervals_config.txt");
+    // De API-sleutel staat altijd in de echte map, nooit in de demo-map.
+    return QDir(DataLocation::realDataDir()).filePath("intervals_config.txt");
 }
 
 QString HardwareSyncStorage::activitiesFilePath() {
@@ -134,6 +128,22 @@ QString HardwareSyncStorage::routesFilePath() {
 
 QString HardwareSyncStorage::wellnessFilePath() {
     return QDir(projectDataDir()).filePath("synced_wellness.txt");
+}
+
+QString HardwareSyncStorage::realActivitiesFilePath() {
+    return QDir(DataLocation::realDataDir()).filePath("synced_activities.txt");
+}
+
+QString HardwareSyncStorage::realRoutesFilePath() {
+    return QDir(DataLocation::realDataDir()).filePath("synced_routes.txt");
+}
+
+QString HardwareSyncStorage::realWellnessFilePath() {
+    return QDir(DataLocation::realDataDir()).filePath("synced_wellness.txt");
+}
+
+bool HardwareSyncStorage::usingDemoData() {
+    return DataLocation::current().isDemo;
 }
 
 IntervalsConfig HardwareSyncStorage::loadIntervalsConfig(const QString& filePath) {

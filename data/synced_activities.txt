@@ -1,5 +1,0 @@
-# id|title|dateStr|sportType|distanceKm|movingTimeSec|elevationGainM|avgHrBpm|gpxPath
-i219073927|Hasselt - 06/12 Intervaltraining|2026-12-06|Run|12.402|4046|49.1|151|
-i218244069|Hasselt - 04/12 Fitheidstest|2026-12-04|Run|7.589|2722|31.2|144|
-i218194288|Hasselt - 02/12 Lange duurloop|2026-12-02|Run|11.506|3966|45.7|152|
-i218194306|Hasselt - 27/11 Duurloop + strides|2026-11-27|Run|10.797|4011|43.3|142|
