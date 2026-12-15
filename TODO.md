@@ -54,7 +54,7 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 - [ ] **Vereiste 57: OpenGL / 3D (2,25 p)** *(optioneel, enkel als alles anders af is)*
   - [ ] Eerst de exacte tekst in de docx nalezen
   - [ ] Idee: 3D-hoogteprofiel van een route (GPX-hoogtegegevens) in een `QOpenGLWidget` bij `RoutesJournalTab`
-- [ ] **Demo-modus & dummy data voor de docent** *(fase 2)*: zie hieronder
+- [ ] **Demo-modus & dummy data voor de docent** *(fase 2)*: plan staat hieronder (8 stappen, begint met een rode test)
 - [ ] **Vereiste 1: UML bijwerken** zodra er klassen bijkomen (bv. `PsocLink`) *(telkens)*
 - [ ] **Vereiste 18: commits verspreid over de dagen** *(doorlopend)*; geen drie commits in dezelfde minuut
 
@@ -88,27 +88,31 @@ De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stu
 - [ ] **Niet vergeten:** de communicatie testen zonder bord is lastig, dus liever vroeg proberen op school of thuis met het echte bord.
 
 ### Demo-modus & dummy data (zodat de docent de app kan gebruiken zonder jouw API-sleutel)
-- [ ] **Dummy data in een bestand op GitHub**
-  - Map `data/demo/` met verzonnen maar realistische bestanden in hetzelfde formaat als de echte: `synced_activities.txt`, `synced_routes.txt`, `synced_wellness.txt` (slaap, HRV), plus een paar voorbeeldworkouts in `data/workouts.txt`.
-  - Geen persoonlijke gegevens (geen echte plaatsnamen zoals "Hasselt" in activiteitsnamen, geen echte datums van jouw trainingen).
-- [ ] **Docent heeft geen API-sleutel nodig**
-  - De Intervals.icu-call bestaat al (`fetchIntervalsJsonSync`); jouw sleutel blijft in `data/intervals_config.txt` (staat in `.gitignore`) en wordt aan niemand gegeven. De docent gebruikt de demo-modus; wie een eigen sleutel heeft, kan die invullen.
-- [ ] **Bewijs voor vereiste 60 zonder jouw sleutel**
-  - **Test met een voorbeeldantwoord:** een vaste, verzonnen JSON-tekst in het formaat van Intervals.icu (bv. 3 dagen wellness en 2 activiteiten, geen persoonlijke gegevens) door de parser/`HardwareSyncStorage` halen, zonder netwerk, in `tests/` (test-eerst, zie vereiste 53). De demo-data uit `data/demo/` kan hiervoor hergebruikt worden.
-  - **README-sectie bij vereiste 60:** wat de sync doet (Intervals.icu REST API met Basic auth: activiteiten, routes, slaap, HRV), hoeveel werk het was, dat de echte sync een eigen sleutel nodig heeft en dat de demo-modus de app zonder sleutel laat draaien. Eventueel screenshots van een echte sync, met persoonlijke gegevens (plaatsnamen, namen) onleesbaar gemaakt.
-- [ ] **Optioneel: testaccount voor de docent** *(alleen als er tijd over is; de demo-modus dekt dit al)*
-  - Apart Intervals.icu-account met een nieuw e-mailadres, zonder jouw naam en niet gekoppeld aan jouw Garmin of Strava. Dummy trainingen en slaap/HRV-data invoeren. Eerst de servicevoorwaarden nalezen.
-  - **De sleutel nooit in de README of in git zetten** (die geeft volledige toegang en blijft in de geschiedenis staan). Enkel privé aan de docent geven, via mail of het schoolplatform.
-  - Na de beoordeling de sleutel intrekken. In de README enkel uitleggen waar een eigen sleutel komt (`data/intervals_config.txt`, voorbeeld in `data/intervals_config.example.txt`).
-- [ ] **Duidelijk tonen wanneer demo-data gebruikt wordt**
-  - Waar demo-data getoond wordt, moet dat zichtbaar zijn: een label of kleur "DEMO-DATA" in de weekgrafiek (`WeeklySleepChart`), op de Start-tab en in Hardware & Sync, zodat je (en de docent) nooit denkt dat het echte data is.
-  - Demo-data en echte data niet mengen in één grafiek: kies per dag de echte waarde, en markeer enkel de dagen die uit de demo-bestanden komen.
-- [ ] **Demo-modus in de app**
-  - Zonder API-sleutel of zonder gesynchroniseerde data laadt de app automatisch de demo-bestanden (of een knop "Demo-data laden" in Hardware & Sync), met een duidelijke melding dat het demo-data is.
-  - De echte Intervals.icu-sync blijft werken voor wie een eigen sleutel invult; `data/intervals_config.example.txt` blijft het voorbeeld (de sleutel zelf staat al in `.gitignore`).
-- [ ] **Jouw echte data uit git halen**
-  - `data/synced_*.txt` worden nu door git gevolgd en bevatten jouw echte trainingen en slaapdata. Pas *nadat* de demo-modus werkt: `git rm --cached data/synced_*.txt` en `data/synced_*.txt` aan `.gitignore` toevoegen. Zo verschijnen ze niet meer als "gewijzigd" bij elke sync en staat jouw data niet op GitHub.
-- [ ] **README bijwerken** (vereiste 20): hoe de demo-modus werkt en hoe de docent eventueel zijn eigen sleutel invult.
+
+**Wat ik vastgesteld heb in de code (bepaalt het plan):**
+- De app leest vier soorten gegevens uit `data/`: `synced_*.txt` (activiteiten, routes, wellness), `gear_pr_data.txt` (records), `workouts.txt` en `build_weather_data.txt`. Alle vijf de opslagklassen bepalen die map zelf (`resolveProjectRootDir()` staat drie keer gekopieerd). `sleep_history.csv` staat in AppData (niet in `data/`); het bestand `data/sleep_history.csv` in git wordt dus niet gebruikt en bevat wel jouw gegevens.
+- **Vaste demo-bestanden met vaste datums werken niet:** `findSleepForDay` en `last7Days` zoeken op *vandaag*. Een docent die de app in januari opent, zou bij vaste datums van december een lege weekgrafiek en "geen slaapdata van vandaag" zien. De demo-data moet dus door code gemaakt worden, met datums ten opzichte van vandaag.
+- Jouw echte data staat nu in git (`synced_*.txt`, `gear_pr_data.txt` met je records, activiteitsnamen met "Hasselt").
+
+**Ontwerp (geen globale variabele, opslagklassen blijven statisch):**
+- Nieuwe klasse `DataLocation` (in `src/models/`): `dataDir()` geeft `data/` als daar echte data staat (`synced_wellness.txt` bestaat), anders `data/demo/`. Een omgevingsvariabele `ENDURANCEHUB_DATA_DIR` of het startargument `--demo` (in `main.cpp`, via `qputenv`) dwingt demo af. `isDemo()` zegt of demo-data gebruikt wordt. De vijf opslagklassen vragen hun map aan `DataLocation` in plaats van elk een eigen kopie van `resolveProjectRootDir()` te hebben (dat is meteen een opruiming voor vereiste 15/17).
+- Nieuwe klasse `DemoDataGenerator` (in `src/models/`): `generate(const QDate& today)` maakt verzonnen maar realistische gegevens: 14 dagen wellness (slaap 60-92, HRV 40-65, Body Battery), 8 activiteiten met neutrale titels ("Duurloop 12 km", geen plaatsnamen), 4 routes, 4 records (5 km, 10 km, halve marathon, marathon) voor het voorspelvak, 2 voorbeeldworkouts, 4 weken bouwplan. Zelfde `today` geeft altijd dezelfde data (vast patroon, geen willekeur), zodat het testbaar is. `writeTo(dir)` schrijft ze in het gewone formaat van de echte bestanden.
+- Automatisch bij het opstarten: staat er geen echte data, dan maakt de app `data/demo/` aan (genegeerd in git) en gebruikt die. Zo werkt een verse `git clone` meteen, zonder knop of sleutel.
+- Duidelijk tonen: een gekleurde balk "DEMO-DATA: verzonnen gegevens, geen echte trainingen" bovenaan `MainWindow` als `DataLocation::isDemo()`, plus de herkenbare kolom `demo` bij slaapdata. Demo en echt worden nooit gemengd, omdat er één map tegelijk gebruikt wordt.
+- De Intervals.icu-sync blijft werken voor wie een eigen sleutel invult. Een sync schrijft nooit naar `data/demo/`: na een geslaagde sync met een eigen sleutel staat er echte data in `data/` en gebruikt de app die. Dat moet in de README staan.
+
+**Stappen (elk in een eigen commit, test-eerst waar het kan, vereiste 53):**
+- [ ] **1. Rode test voor `DemoDataGenerator`** (`tests/test_demodata.cpp`): met vaste datum 2026-01-20 verwacht ik 14 wellnessregels van 2026-01-07 t/m 2026-01-20, een slaapscore tussen 0 en 100 per regel, vandaag heeft slaapdata (`findSleepForDay` vindt hem), 4 records met stijgende tijden bij stijgende afstand, dezelfde invoer geeft dezelfde uitvoer, en geen enkele titel bevat "Hasselt". Stub, test faalt, commit.
+- [ ] **2. `DemoDataGenerator` implementeren** (groen, aparte commit). Daarna een test dat de gegenereerde records door `PerformanceModel::predictFromRecords` een geldige voorspelling geven (dus het voorspelvak werkt ook met demo-data).
+- [ ] **3. `DataLocation` + opslagklassen ombouwen**, met test: env-variabele wint, ontbrekende `synced_wellness.txt` geeft `data/demo/`, bestaande geeft `data/`. De drie gekopieerde `resolveProjectRootDir()`-functies verdwijnen.
+- [ ] **4. Opstartlogica en melding:** `main.cpp` (`--demo`), demo-map aanmaken, balk "DEMO-DATA" in `MainWindow`, melding in Hardware & Sync.
+- [ ] **5. Echte data uit git halen** (pas nu): `git rm --cached` voor `data/synced_*.txt`, `data/gear_pr_data.txt`, `data/sleep_history.csv`, en die plus `data/demo/` in `.gitignore`. `data/workouts.txt` en `data/build_weather_data.txt` blijven als voorbeelddata. Let op: oude commits bevatten je echte data nog; dat is voor dit schoolproject acceptabel, maar zeg het eerlijk. Controleer dat een verse `git clone` meteen in demo-modus start.
+- [ ] **6. Bewijs voor vereiste 60 zonder jouw sleutel:** test met een vast, verzonnen Intervals.icu-JSON-antwoord (3 dagen wellness, 2 activiteiten) door de parser, zonder netwerk. README-sectie bij vereiste 60: wat de sync doet (REST API met Basic auth: activiteiten, routes, slaap, HRV), hoeveel werk het was, dat de echte sync een eigen sleutel nodig heeft en dat de demo-modus zonder sleutel werkt. Eventueel screenshots met onleesbaar gemaakte persoonlijke gegevens.
+- [ ] **7. README bijwerken** (vereiste 20): demo-modus (automatisch, `--demo`, waar de data staat), hoe je een eigen sleutel invult (`data/intervals_config.example.txt`), en dat `data/demo/` bij elke start opnieuw mag aangemaakt worden.
+- [ ] **8. UML bijwerken:** `DataLocation` en `DemoDataGenerator` (vereiste 1).
+- [ ] **Optioneel: testaccount voor de docent** (enkel als er tijd over is; de demo-modus dekt dit al). Apart Intervals.icu-account zonder jouw naam, eerst de servicevoorwaarden lezen. De sleutel nooit in de README of git; enkel privé aan de docent, en daarna intrekken.
+
+**Open keuze voor jou:** moet de PSoC-test ook demo-waarden krijgen? Niet nodig: de testscore-knop werkt al zonder data.
 
 ### Extra: weer & wedstrijdvoorspelling (Open-Meteo, geen API-sleutel nodig)
 Doel: een tweede API die de docent zonder sleutel kan gebruiken, en die het weer koppelt aan de plekken waar de app al rekent. Vereiste 60 (nice extra), en een tweede echte TDD-ronde voor vereiste 53.
