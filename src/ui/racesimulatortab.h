@@ -25,6 +25,7 @@ private slots:
     void onDistanceChanged(double newKm);
     void onTargetTimeEdited();
     void recalculate();
+    void predictFromRecords();
 
 private:
     void syncTimeWidgetsFromPace(double distanceKm, double paceSecPerKm);
@@ -65,6 +66,9 @@ private:
     QLabel* factorBadge_;
     QLabel* breakdownLbl_;
     QLabel* adviceLbl_;
+
+    QPushButton* predictBtn_;
+    QLabel* predictInfoLbl_;
 };
 
 } // namespace endurancehub

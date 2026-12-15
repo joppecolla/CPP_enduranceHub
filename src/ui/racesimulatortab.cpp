@@ -16,6 +16,12 @@
 #include <algorithm>
 #include <cmath>
 
+#include <QFileInfo>
+#include <exception>
+#include <vector>
+
+#include "engines/PerformanceModel.h"
+#include "models/gearprmodels.h"
 #include "ui/garminUiHelper.h"
 
 namespace endurancehub {
@@ -48,7 +54,9 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     deltaTimeLbl_(new QLabel),
     factorBadge_(GarminUiHelper::makeBadge("Meeste invloed", GarminUiHelper::BadgeTone::Neutral)),
     breakdownLbl_(new QLabel),
-    adviceLbl_(new QLabel) {
+    adviceLbl_(new QLabel),
+    predictBtn_(GarminUiHelper::makeSecondaryButton("Bereken doeltempo uit mijn records")),
+    predictInfoLbl_(new QLabel) {
     for (QPushButton* b : {btn5k_, btn10k_, btnHalf_, btnMarathon_}) {
         b->setCheckable(true);
     }
@@ -183,6 +191,17 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     QFrame* resultCard = GarminUiHelper::makeCard("Simulatie-uitkomst", resultLayout);
     resultCard->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 
+    predictInfoLbl_->setWordWrap(true);
+    predictInfoLbl_->setProperty("mutedText", true);
+    predictInfoLbl_->setText("Gebruikt je persoonlijke records (tab Uitrusting & PR's) voor de gekozen afstand: "
+                             "met één record Riegel, met twee of meer korte records het Critical Speed-model.");
+    auto* predictLayout = new QVBoxLayout;
+    predictLayout->setSpacing(8);
+    predictLayout->addWidget(predictBtn_, 0, Qt::AlignLeft);
+    predictLayout->addWidget(predictInfoLbl_);
+    QFrame* predictCard = GarminUiHelper::makeCard("Voorspel uit je records", predictLayout);
+    predictCard->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+
     auto* mainLayout = new QVBoxLayout;
     mainLayout->setContentsMargins(20, 18, 20, 20);
     mainLayout->setSpacing(14);
@@ -193,10 +212,13 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     topRow->addWidget(condCard, 1, Qt::AlignTop);
 
     mainLayout->addLayout(topRow);
+    mainLayout->addWidget(predictCard);
     mainLayout->addWidget(resultCard);
     mainLayout->addStretch();
 
     GarminUiHelper::setupScrollableTab(this, mainLayout);
+
+    connect(predictBtn_, &QPushButton::clicked, this, &RaceSimulatorTab::predictFromRecords);
 
     connect(btn5k_, &QPushButton::clicked, this, [this]() { applyPresetDistance(5.0, "5 km"); });
     connect(btn10k_, &QPushButton::clicked, this, [this]() { applyPresetDistance(10.0, "10 km"); });
@@ -248,6 +270,57 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     updatePresetButtonStyles(btn10k_);
     onModeChanged();
     recalculate();
+}
+
+// Leest de persoonlijke records, laat PerformanceModel (Eigen, Riegel) de tijd op de gekozen afstand voorspellen en
+// vult daarmee het doeltempo in. Het bestand wordt bij elke klik opnieuw gelezen, zodat nieuwe records meteen tellen.
+void RaceSimulatorTab::predictFromRecords() {
+    const QString path = GearPrStorage::projectDataFilePath();
+    if (!QFileInfo::exists(path)) {
+        predictInfoLbl_->setText("Nog geen persoonlijke records gevonden. Voeg er een toe in de tab Uitrusting & PR's.");
+        return;
+    }
+
+    try {
+        Repository<RunningShoe> shoes;
+        Repository<PersonalRecord> prs;
+        GearPrStorage::loadFromFile(path, shoes, prs);
+
+        std::vector<PerformanceRecord> records;
+        for (const PersonalRecord& pr : prs.all()) {
+            const double km = PerformanceModel::distanceKmFromLabel(pr.name());
+            if (km > 0.0 && pr.totalSeconds() > 0) {
+                records.push_back({km, static_cast<double>(pr.totalSeconds()), 1.0});
+            }
+        }
+        if (records.empty()) {
+            predictInfoLbl_->setText("Geen bruikbare records: een record heeft een afstand zoals \"5 km\" of \"Marathon\" nodig.");
+            return;
+        }
+
+        const double distance = std::max(0.5, distanceKm_->value());
+        const RacePrediction prediction = PerformanceModel::predictFromRecords(records, distance);
+
+        const int paceTotal = static_cast<int>(std::lround(prediction.timeSec / distance));
+        paceModeRadio_->setChecked(true);
+        paceMin_->setValue(std::clamp(paceTotal / 60, 2, 20));
+        paceSec_->setValue(std::clamp(paceTotal % 60, 0, 59));
+
+        const int total = static_cast<int>(std::lround(prediction.timeSec));
+        const QString time = QString("%1:%2:%3").arg(total / 3600).arg((total % 3600) / 60, 2, 10, QChar('0')).arg(total % 60, 2, 10, QChar('0'));
+        if (prediction.model == PredictionModel::CriticalSpeed) {
+            const int csPace = static_cast<int>(std::lround(1000.0 / prediction.fit.criticalSpeedMs));
+            predictInfoLbl_->setText(QString("Critical Speed uit %1 records: voorspelde tijd %2. Kritisch tempo %3:%4 min/km, D' %5 m, R² %6.")
+                                         .arg(prediction.recordsUsed).arg(time).arg(csPace / 60).arg(csPace % 60, 2, 10, QChar('0'))
+                                         .arg(prediction.fit.anaerobicDistanceM, 0, 'f', 0).arg(prediction.fit.rSquared, 0, 'f', 3));
+        } else {
+            predictInfoLbl_->setText(QString("Riegel vanaf je record op %1 km: voorspelde tijd %2. "
+                                             "Voor een nauwkeuriger model zijn twee records van hoogstens een uur nodig.")
+                                         .arg(prediction.basisDistanceKm, 0, 'g', 5).arg(time));
+        }
+    } catch (const std::exception& e) {
+        predictInfoLbl_->setText(QString("Voorspellen lukte niet: %1").arg(QString::fromUtf8(e.what())));
+    }
 }
 
 void RaceSimulatorTab::applyPresetDistance(double km, const QString& label) {
