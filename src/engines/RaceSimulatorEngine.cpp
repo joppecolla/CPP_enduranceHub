@@ -2,8 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 
 namespace endurancehub {
+
+namespace {
+constexpr double kRiegelExponent = 1.06;   // Riegel (1981)
+}
 
 RaceSimulationResult RaceSimulatorEngine::simulate(const RaceSimulationInput& input) {
     const double dist = std::max(0.5, input.distanceKm);
@@ -83,8 +88,17 @@ RaceSimulationResult RaceSimulatorEngine::simulate(const RaceSimulationInput& in
     return res;
 }
 
-// Nog niet geïmplementeerd: de test in tests/test_racesimulator.cpp faalt bewust (TDD, stap rood).
-double RaceSimulatorEngine::predictTimeRiegel(double, double, double) { return 0.0; }
+// Riegel, P. S. (1981), "Athletic Records and Human Endurance": T2 = T1 * (D2 / D1)^1,06.
+// De exponent 1,06 zegt dat je tempo per km trager wordt naarmate de afstand toeneemt (bij 1,0 zou je
+// tempo gelijk blijven). Het is een gepubliceerde vuistregel, geen exacte wet: ze klopt het best tussen
+// ongeveer 5 km en een marathon en voor getrainde lopers. Rekenvoorbeeld: 10 km in 40:00 geeft op
+// 21,0975 km 2400 * 2,10975^1,06 = 5295 s (1:28:15). Getest in tests/test_racesimulator.cpp.
+double RaceSimulatorEngine::predictTimeRiegel(double knownDistanceKm, double knownTimeSec, double targetDistanceKm) {
+    if (knownDistanceKm <= 0.0 || knownTimeSec <= 0.0 || targetDistanceKm <= 0.0) {
+        throw std::invalid_argument("predictTimeRiegel: afstanden en tijd moeten groter dan 0 zijn");
+    }
+    return knownTimeSec * std::pow(targetDistanceKm / knownDistanceKm, kRiegelExponent);
+}
 
 QString RaceSimulatorEngine::formatPaceMinSec(double secPerKm) {
     const int totalSec = std::max(0, static_cast<int>(std::lround(secPerKm)));
