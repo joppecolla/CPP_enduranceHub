@@ -24,6 +24,8 @@ file(GLOB_RECURSE CORE_SOURCES
 
 add_library(endurancehub_core STATIC ${CORE_SOURCES})
 target_include_directories(endurancehub_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+# Eigen (rekenbibliotheek, enkel headers) staat in de repo; SYSTEM zodat onze waarschuwingen niet over Eigens code gaan.
+target_include_directories(endurancehub_core SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/third_party/eigen")
 target_link_libraries(endurancehub_core PUBLIC Qt6::Widgets Qt6::Network)
 if(TARGET Qt6::SerialPort)
     target_link_libraries(endurancehub_core PUBLIC Qt6::SerialPort)
