@@ -1,11 +1,26 @@
 ## Hierin staan de to-do's van dit project
 
+## Volgende keer (stand 15/12/2026)
+Klaar sinds de vorige lijst: Eigen + Critical Speed + Riegel (58, 53), voorspelvak in de simulatortab, demo-modus (`DataLocation`, `DemoDataGenerator`, balk, persoonlijke data uit git), `IntervalsParser` met test en README (60). Alle 12 tests slagen.
+
+In deze volgorde:
+1. [ ] **UML bijwerken (vereiste 1)**: in de README bij "Models & engines" `DataLocation` (+ `DataLocationInfo`), `DemoDataGenerator` (+ `DemoData`) en `IntervalsParser` toevoegen, met pijlen: opslagklassen gebruiken `DataLocation`, `DemoDataGenerator` gebruikt `HardwareSyncStorage` en `GearPrStorage`, `HardwareSyncTab` gebruikt `IntervalsParser`. Daarna de "How the UI uses the models"-zin bijwerken. Eigen branch, dan een pull request.
+2. [ ] **Je echte sync nog eens testen** (Hardware & Sync, met je sleutel) sinds de parser verhuisd is, en kijken of de gele DEMO-balk weg is bij je eigen data.
+3. [ ] **Stylesheet opruimen (+/- 60 `setStyleSheet`-aanroepen)**: alles naar een centrale `GarminUiHelper::appStyleSheet()` met `objectName`s of eigenschappen, en het te smalle datumveld oplossen. Per tab een kleine commit (vereiste 18).
+4. [ ] **Vereiste 55: bug melden bij een ander project** (gaat nu niet): issue aanmaken en `Vereiste 55: report a bug ticket on another project` met de link in de README.
+5. [ ] **Optioneel, als er tijd over is:** 57 (OpenGL / 3D-hoogteprofiel), weer en wedstrijdvoorspelling met Open-Meteo, TFT-scherm op het PSoC-bord, voorbeeldworkouts en een bouwplan in de demo-data (nu leeg), melding bij "Haal wellness uit sync" zichtbaarder maken.
+6. [ ] **Fase 4 (de laatste 2-3 dagen, geen nieuwe functies):** verse `git clone`, bouwen volgens de README, de app starten (hij moet in demo-modus openen), elke tab openen, `ctest`, Ctrl+F op elke `Vereiste X:`, controleren dat `main` de laatste commit heeft en dat er geen sleutels of `build/` in git staan.
+
+Bekende beperkingen van de demo-modus (staan ook in de README): de gele balk blijft na een echte sync staan tot je de app herstart; de demo-map wordt bij elk opstarten vernieuwd, dus wijzigingen daarin gaan verloren.
+
+Git-herinnering: elke taak op een eigen branch, rode test in commit 1 en code in commit 2, daarna een pull request. Na het mergen `git switch main` en `git pull --no-rebase --no-edit`. `data/synced_*.txt` nooit committen (ze staan nu in `.gitignore`).
+
 ## Planning tot de eindinzending 
 Voorstel, van zeker naar optioneel. Alles wat niet af is, valt in de laatste fase af.
 
 | Wanneer | Wat | Vereisten |
 |---|---|---|
-| **Fase 1: nu, deze week** | Tests uitbreiden en `Vereiste 53` in de tests zetten (testen voor `WorkoutPlan` + `WorkoutStorage`). AI-vermelding in de README. Voorbeelddata in `data/workouts.txt`. | 53, README |
+| **Fase 1: nu, deze week** | Tests uitbreiden en `Vereiste 53` in de tests zetten (testen voor `WorkoutPlan` + `WorkoutStorage`). Voorbeelddata in `data/workouts.txt`. | 53, README |
 | **Fase 2: kerstvakantie** | Eén echte TDD-ronde bij de formules (test eerst, aparte commit). Start-tab met eigen workouts en `workoutsChanged()`. Bug melden bij een ander project. **Demo-modus met dummy data** (zodat de docent de app zonder API-sleutel kan gebruiken). Bord en protocol vastleggen en de UART-verbinding met de PSoC testen (*Qt Serial Port* installeren). | 53, 55, 52, 59, 19, 20 |
 | **Fase 3: eerste week januari** | PSoC afwerken: firmware in `firmware/psoc/` op GitHub, klasse `PsocLink` in de app (LED/LCD volgt de gereedheidsscore). Eventueel een externe bibliotheek. Stylesheet-opruiming en datumveld. Zorgen voor commits verspreid over de dagen. | 59, 58, 18 |
 | **Fase 4: laatste 2-3 dagen** | **Geen nieuwe functies meer.** Verse `git clone`, bouwen volgens de README, elke tab openen, `ctest`, Ctrl+F op elke `Vereiste X:`, controleren dat `main` op GitHub de laatste commit heeft en dat er geen sleutels of `build/` in git staan. | 11-20 |
@@ -25,21 +40,21 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 | **36-50** C++ | Klaar | - |
 | **51** Qt-klasse | Klaar | Eventueel een tweede, bv. `PsocLink` |
 | **52** signals/slots | Klaar | Mooi extra voorbeeld: `workoutsChanged()` en een signal van `PsocLink` |
-| **53** TDD | **Grotendeels klaar** (tests voor zones, readiness, workoutstorage, workoutplan; echte TDD-ronde met bug #6) | Nog één echte TDD-ronde bij de formules (zie "Berekeningen onderbouwen") |
+| **53** TDD | **Klaar** (tests voor zones, readiness, workoutstorage, workoutplan, psocprotocol, psoclink, racesimulator (Riegel), performancemodel (Critical Speed), demodata, datalocation, intervalsparser, wellness; echte rood-groen-rondes: bug #6, PSoC-protocol, Riegel, Critical Speed, DemoDataGenerator, DataLocation, IntervalsParser) | Doorlopend nieuwe tests aan `tests/CMakeLists.txt` toevoegen |
 | **54** bug-ticket (groen, README) | Klaar | Optioneel een derde ticket |
 | **55** bug melden bij ander project (groen, README) | **Open** | Issue aanmaken bij een ander open-sourceproject, link met `Vereiste 55: ...` in de README |
 | **56** GUI | Klaar | - |
 | **57** OpenGL / 3D | Open, optioneel | Alleen als er tijd over is, bv. een 3D-hoogteprofiel van een route (`QOpenGLWidget`). Eerst de exacte tekst in de docx nalezen |
-| **58** externe bibliotheek (niet Qt) | **Open, wel doen** | Een bibliotheek kiezen met echt nut in de app, in `CMakeLists.txt` opnemen en in de README uitleggen |
+| **58** externe bibliotheek (niet Qt) | **Klaar** (Eigen 3.4.0 in `third_party/eigen`, gewogen kleinste-kwadratenfit met QR in `PerformanceModel`, voorspelvak in de simulatortab, README-sectie) | - |
 | **59** hardware (UART, BT, ...) | **Klaar** (PSoC 6 via UART: protocol, `PsocLink`, firmware met RGB-LED en knop, kaart in de app, README) | Optioneel: TFT-scherm met scherm 1 tot 3 (`WORKOUT`/`RECOVERY`), UML bijwerken met `PsocLink` en `PsocPanel` |
-| **60** nice extra | Klaar | Intervals.icu-synchronisatie |
+| **60** nice extra | **Klaar** | Intervals.icu-synchronisatie, `IntervalsParser` met test zonder sleutel, README-sectie en demo-modus |
 
 ### Open vereisten (afvinklijst)
 - [ ] **Vereiste 53: TDD (2,25 p)** *(grotendeels klaar; nog één ronde bij de formules)*
   - [x] `// Vereiste 53: test-driven development (= written test plan or unit tests)` met uitleg bovenaan `tests/test_zones.cpp` en `tests/test_readiness.cpp`
   - [x] Tests voor `WorkoutPlan` (`tests/test_workoutplan.cpp`): `toWorkout()` geeft `IntervalWorkout` bij een stap in zone 4-5 en anders `LsdWorkout`; `operator==` herkent een wijziging; `displayName()`. Eerlijk vermelden dat ze achteraf geschreven zijn
   - [x] Tests voor `WorkoutStorage` (`tests/test_workoutstorage.cpp`): opslaan, inladen en vergelijken met een tijdelijk pad; een ontbrekend bestand geeft een lege lijst; een kapotte regel wordt overgeslagen
-  - [ ] Echte TDD-ronde bij de formules: **commit 1** met de falende test, **commit 2** met de code (zie "Berekeningen onderbouwen"). Er zijn al twee echte rood-groen-rondes: bug #6 (`test_wellness.cpp`) en het PSoC-protocol (`test_psocprotocol.cpp`); deze derde is voor de formules zelf
+  - [x] Echte TDD-ronde bij de formules (Riegel en Critical Speed gedaan): **commit 1** met de falende test, **commit 2** met de code (zie "Berekeningen onderbouwen"). Er zijn al twee echte rood-groen-rondes: bug #6 (`test_wellness.cpp`) en het PSoC-protocol (`test_psocprotocol.cpp`); deze derde is voor de formules zelf
   - [x] Elke nieuwe test toevoegen aan `tests/CMakeLists.txt` (doorlopend: 7 tests, alle slagen) en draaien met `ctest --test-dir build --output-on-failure`
 - [ ] **Vereiste 55: bug melden bij een ander project (2,25 p, README)** *(fase 2)*
   - [ ] Een open-sourceproject kiezen dat je gebruikt, de bug nalezen en reproduceren, en een duidelijk issue aanmaken
@@ -173,8 +188,8 @@ Doel: een tweede API die de docent zonder sleutel kan gebruiken, en die het weer
   - Verkennen hoe Garmin API-toegang/authenticatie voor eigen accountdata werkt en of `BodyBattery` direct uit Garmin kan worden ingelezen.
 
 ### Workouts & UI-afwerking
-- [ ] **Minder AI-gevoel / code & UI natuurlijker en strakker maken**
-  - Teksten, opmaak en structuur opschonen zodat de applicatie en codebase minder "AI-gegenereerd" aanvoelen en volledig eigen ogen.
+- [ ] **Code & UI natuurlijker en strakker maken**
+  - Teksten, opmaak en structuur opschonen zodat de applicatie en de code consistent en volledig eigen aanvoelen.
 - [ ] **Alle opmaak naar de centrale stylesheet (`GarminUiHelper::appStyleSheet()`)** *(na woensdag, eigen branch)*
   - Nog ±59 `setStyleSheet(...)`-aanroepen in de tabs: `garmincards.cpp` (24), `MainWindow.cpp` (7), `racesimulatortab.cpp` (6), `gearprtab.cpp` (5), `sleepdialog.cpp`, `hardwaresynctab.cpp`, `buildweathertab.cpp` (3 elk), `routesjournaltab.cpp` (2).
   - Kleuren/lettergroottes verhuizen naar de stylesheet; in de tabs enkel `setObjectName(...)` of `setProperty(...)` zetten, zodat tabbestanden alleen layout + logica bevatten.
