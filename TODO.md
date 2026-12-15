@@ -54,7 +54,6 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 - [ ] **Vereiste 57: OpenGL / 3D (2,25 p)** *(optioneel, enkel als alles anders af is)*
   - [ ] Eerst de exacte tekst in de docx nalezen
   - [ ] Idee: 3D-hoogteprofiel van een route (GPX-hoogtegegevens) in een `QOpenGLWidget` bij `RoutesJournalTab`
-- [ ] **AI-vermelding in de README** *(fase 1, zelf schrijven)*
 - [ ] **Demo-modus & dummy data voor de docent** *(fase 2)*: zie hieronder
 - [ ] **Vereiste 1: UML bijwerken** zodra er klassen bijkomen (bv. `PsocLink`) *(telkens)*
 - [ ] **Vereiste 18: commits verspreid over de dagen** *(doorlopend)*; geen drie commits in dezelfde minuut
