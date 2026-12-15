@@ -26,10 +26,40 @@ ctest --test-dir build --output-on-failure    # runs the unit tests
 ```
 To start the program from a terminal, add the Qt `bin` folder (e.g. `C:\Qt\6.11.2\mingw_64\bin`) to your `PATH` first, then run `build\EnduranceHub.exe`. Keep the `build` folder inside the project folder: the app looks for the `data/` folder of the project by walking up from the program's location.
 
+### Demo mode (no account or API key needed)
+The author's own training data is not in git. On a fresh clone the app therefore starts in **demo mode** by itself:
+a yellow banner *DEMO-DATA* shows at the top of the window, and the app uses made-up data from `data/demo/`.
+That folder is created again at every start, with dates relative to today, so the weekly sleep chart is never empty.
+
+What the demo contains: 14 days of sleep, HRV and Body Battery, 8 runs with neutral titles, 4 routes, a sleep history for
+the weekly chart and 4 personal records (5 km, 10 km, half marathon, marathon), so the card *Voorspel uit je records* in the
+race simulator works too. Changes you make in demo mode are lost at the next start; `data/demo/` is in `.gitignore`.
+
+- **Force demo mode** even when you have your own data: start the program with `--demo` (in Qt Creator: *Projects > Run > Command line arguments*)
+- **Use your own data:** fill in your own Intervals.icu key (see below) and synchronize. A real sync or GPX import always writes to `data/`, never to `data/demo/`, so made-up data never ends up in your own files. Restart the app to leave demo mode (the banner stays until then)
+- **Keep your data somewhere else:** set the environment variable `ENDURANCEHUB_DATA_DIR` to a folder
+- The files with personal data (`data/synced_*.txt`, `data/gear_pr_data.txt`, `data/sleep_history.csv`) are in `.gitignore`. Older commits in the history still contain the author's training data from before demo mode existed
+
+The choice of folder is the class `DataLocation`, the made-up data comes from `DemoDataGenerator`. Both are covered by unit tests
+(`tests/test_datalocation.cpp`, `tests/test_demodata.cpp`, part of `ctest`).
+
 ### Intervals.icu sync (optional)
-Your API key is never stored in git. To use the sync in *Hardware & Sync*, either enter your
-athlete ID and API key in that tab and click save, or copy `data/intervals_config.example.txt`
-to `data/intervals_config.txt` and fill in your own values. The app works without it.
+The tab *Hardware & Sync* connects to the [Intervals.icu](https://intervals.icu) REST API, which collects the data of a sports
+watch such as Garmin. One click on *Synchroniseren* fetches, for the chosen number of days:
+- the **activities** (`/activities`: title, date, sport, distance, moving time, elevation gain, average heart rate), from which the **routes** are derived
+- the **wellness data** (`/wellness`: sleep score, sleep duration, resting heart rate, HRV and Body Battery), which feeds the readiness score and the weekly sleep chart on the *Start* tab
+
+Technically: an HTTP GET with Basic authentication (user `API_KEY`, your key as password) on a worker thread with its own event loop, so the window stays responsive.
+The progress bar shows the steps and the sync can be cancelled. GPX files can also be imported without an account.
+The JSON answers are converted by the class `IntervalsParser`, which knows nothing about the network or the window.
+
+**A real sync needs your own account and API key**, which is why the author's key is not shared. Your key is never stored in git
+(`data/intervals_config.txt` is in `.gitignore`). To use the sync, either enter your athlete ID and API key in the tab and click save, or copy
+`data/intervals_config.example.txt` to `data/intervals_config.txt` and fill in your own values. The app works without it (demo mode).
+
+**Checking the sync without a key:** `tests/test_intervalsparser.cpp` (part of `ctest`) runs fixed, made-up Intervals.icu answers through the
+parser: the fields of activities and wellness days, the fall-backs (`hrvSDNN`, `BodyBattery`, missing name or type), rounding, days without data and
+invalid answers (no JSON, an error message). The network request itself can only be tested with a real key, which the author did with their own account.
 
 ### PSoC board (optional)
 The app can talk to a **PSoC 6 WiFi-BT Pioneer Kit (CY8CKIT-062-WiFi-BT)** over UART (through the USB cable). The board shows
