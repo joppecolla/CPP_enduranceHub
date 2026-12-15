@@ -24,6 +24,8 @@ cmake-build-*/
 
 # Local runtime & private data
 data/strava_config.txt
+# Demo-modus: wordt bij elke start opnieuw aangemaakt
+data/demo/
 *.gpx
 *.fit
 *.tcx

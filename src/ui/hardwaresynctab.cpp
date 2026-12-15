@@ -1,6 +1,7 @@
 #include "ui/hardwaresynctab.h"
 
 #include "engines/PsocLink.h"
+#include "models/DataLocation.h"
 #include "ui/psocpanel.h"
 
 #include <QCheckBox>
@@ -648,12 +649,14 @@ void HardwareSyncTab::runIntervalsWorker(IntervalsConfig cfg) {
     }
 
     setProgressState(94, "Gegevens wegschrijven naar data/...");
-    HardwareSyncStorage::saveActivities(HardwareSyncStorage::activitiesFilePath(), result.activities);
+    // Altijd naar de echte map (nooit naar data/demo/), ook als de app nu in demo-modus draait.
+    QDir().mkpath(DataLocation::realDataDir());
+    HardwareSyncStorage::saveActivities(HardwareSyncStorage::realActivitiesFilePath(), result.activities);
     if (cfg.autoSyncRoutes) {
-        HardwareSyncStorage::saveRoutes(HardwareSyncStorage::routesFilePath(), result.routes);
+        HardwareSyncStorage::saveRoutes(HardwareSyncStorage::realRoutesFilePath(), result.routes);
     }
     if (cfg.syncSleepWellness) {
-        HardwareSyncStorage::saveWellness(HardwareSyncStorage::wellnessFilePath(), result.wellness);
+        HardwareSyncStorage::saveWellness(HardwareSyncStorage::realWellnessFilePath(), result.wellness);
     }
 
     result.success = true;
@@ -673,9 +676,12 @@ void HardwareSyncTab::runGpxImportWorker(QStringList filePaths, bool autoSyncRou
     std::vector<SyncedWellness> currentWellness;
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
-        combinedActivities = activities_;
-        combinedRoutes = routes_;
-        currentWellness = wellness_;
+        // In demo-modus beginnen we leeg: verzonnen gegevens horen niet in je echte lijst terecht te komen.
+        if (!HardwareSyncStorage::usingDemoData()) {
+            combinedActivities = activities_;
+            combinedRoutes = routes_;
+            currentWellness = wellness_;
+        }
     }
 
     int importedCount = 0;
@@ -717,9 +723,10 @@ void HardwareSyncTab::runGpxImportWorker(QStringList filePaths, bool autoSyncRou
     }
 
     setProgressState(92, "Opslaan naar data/...");
-    HardwareSyncStorage::saveActivities(HardwareSyncStorage::activitiesFilePath(), combinedActivities);
+    QDir().mkpath(DataLocation::realDataDir());
+    HardwareSyncStorage::saveActivities(HardwareSyncStorage::realActivitiesFilePath(), combinedActivities);
     if (autoSyncRoutes) {
-        HardwareSyncStorage::saveRoutes(HardwareSyncStorage::routesFilePath(), combinedRoutes);
+        HardwareSyncStorage::saveRoutes(HardwareSyncStorage::realRoutesFilePath(), combinedRoutes);
     }
 
     result.activities = std::move(combinedActivities);

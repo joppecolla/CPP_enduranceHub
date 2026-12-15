@@ -130,6 +130,22 @@ QString HardwareSyncStorage::wellnessFilePath() {
     return QDir(projectDataDir()).filePath("synced_wellness.txt");
 }
 
+QString HardwareSyncStorage::realActivitiesFilePath() {
+    return QDir(DataLocation::realDataDir()).filePath("synced_activities.txt");
+}
+
+QString HardwareSyncStorage::realRoutesFilePath() {
+    return QDir(DataLocation::realDataDir()).filePath("synced_routes.txt");
+}
+
+QString HardwareSyncStorage::realWellnessFilePath() {
+    return QDir(DataLocation::realDataDir()).filePath("synced_wellness.txt");
+}
+
+bool HardwareSyncStorage::usingDemoData() {
+    return DataLocation::current().isDemo;
+}
+
 IntervalsConfig HardwareSyncStorage::loadIntervalsConfig(const QString& filePath) {
     IntervalsConfig cfg;
     QFile file(filePath);

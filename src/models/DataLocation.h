@@ -17,8 +17,8 @@ struct DataLocationInfo {
 // current() vult die parameters met de echte projectmap en de omgeving van het programma.
 class DataLocation {
 public:
-    // Een synced_wellness.txt met minstens één gegevensregel (niet leeg, niet enkel "# kolommen") telt als echte data.
-    static constexpr const char* kRealDataMarker = "synced_wellness.txt";
+    // Een van deze bestanden met minstens één gegevensregel (niet leeg, niet enkel "# kolommen") telt als echte data.
+    static constexpr const char* kRealDataFiles[] = {"synced_wellness.txt", "synced_activities.txt", "synced_routes.txt"};
 
     // Volgorde van keuze:
     //  1. forceDemo -> <projectRoot>/data/demo (isDemo = true)

@@ -8,15 +8,17 @@ namespace endurancehub {
 
 namespace {
 
-// Echte data = minstens één gegevensregel (niet leeg en geen "# kolommen"-regel) in synced_wellness.txt.
+// Echte data = minstens één gegevensregel (niet leeg en geen "# kolommen"-regel) in een van de sync-bestanden.
 bool hasRealData(const QDir& dataDir) {
-    QFile file(dataDir.filePath(DataLocation::kRealDataMarker));
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
+    for (const char* name : DataLocation::kRealDataFiles) {
+        QFile file(dataDir.filePath(name));
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
 
-    QTextStream in(&file);
-    while (!in.atEnd()) {
-        const QString line = in.readLine().trimmed();
-        if (!line.isEmpty() && !line.startsWith('#')) return true;
+        QTextStream in(&file);
+        while (!in.atEnd()) {
+            const QString line = in.readLine().trimmed();
+            if (!line.isEmpty() && !line.startsWith('#')) return true;
+        }
     }
     return false;
 }

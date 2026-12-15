@@ -2,6 +2,7 @@
 #define ENDURANCEHUB_DEMODATAGENERATOR_H
 
 #include <QDate>
+#include <QString>
 #include <vector>
 
 #include "models/gearprmodels.h"
@@ -25,6 +26,14 @@ public:
 
     // Gooit std::invalid_argument als today geen geldige datum is.
     static DemoData generate(const QDate& today);
+
+    // Schrijft de demo-data in de gewone bestandsformaten in de map dir (wordt aangemaakt als ze niet bestaat):
+    // synced_activities.txt, synced_routes.txt, synced_wellness.txt, gear_pr_data.txt en sleep_history.csv.
+    static void writeFiles(const QString& dir, const DemoData& data);
+
+    // Draait de app in demo-modus (zie DataLocation), dan wordt de demo-map vernieuwd met de data van vandaag, zodat
+    // de datums kloppen. Geeft true terug als de demo-map vernieuwd is; draait de app met echte data, dan gebeurt er niets.
+    static bool refreshIfDemo(const QDate& today);
 };
 
 } // namespace endurancehub

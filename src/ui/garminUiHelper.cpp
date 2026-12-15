@@ -33,6 +33,14 @@ QString GarminUiHelper::appStyleSheet() {
         QWidget#rightArea {
             background-color: #f4f6f9;
         }
+        QLabel#demoBanner {
+            background-color: #fef3c7;
+            color: #92400e;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-bottom: 1px solid #fcd34d;
+        }
         QFrame#topBar {
             background-color: #ffffff;
             border-bottom: 1px solid #e2e8f0;

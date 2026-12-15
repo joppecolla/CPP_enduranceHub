@@ -11,6 +11,7 @@
 #include <QWidget>
 
 #include "engines/PsocLink.h"
+#include "models/DataLocation.h"
 #include "ui/buildweathertab.h"
 #include "ui/garminUiHelper.h"
 #include "ui/gearprtab.h"
@@ -150,6 +151,16 @@ MainWindow::MainWindow(QWidget* parent)
     topLayout->addWidget(pageTitleLabel_);
     topLayout->addStretch();
     topLayout->addWidget(syncStatus);
+
+    // Demo-modus: een duidelijke balk, zodat nooit de indruk ontstaat dat verzonnen gegevens echt zijn.
+    if (DataLocation::current().isDemo) {
+        auto* demoBanner = new QLabel("DEMO-DATA: verzonnen gegevens, geen echte trainingen. "
+                                      "Vul een eigen Intervals.icu-sleutel in bij Hardware & Sync om je eigen data te gebruiken.");
+        demoBanner->setObjectName("demoBanner");
+        demoBanner->setAlignment(Qt::AlignCenter);
+        demoBanner->setWordWrap(true);
+        rightLayout->addWidget(demoBanner);
+    }
 
     rightLayout->addWidget(topBar);
     rightLayout->addWidget(stack_, 1);

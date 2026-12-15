@@ -1,7 +1,12 @@
 #include "models/DemoDataGenerator.h"
 
+#include <QDir>
+#include <QFile>
+#include <QTextStream>
 #include <cmath>
 #include <stdexcept>
+
+#include "models/DataLocation.h"
 
 namespace endurancehub {
 
@@ -103,6 +108,39 @@ DemoData DemoDataGenerator::generate(const QDate& today) {
     data.records.push_back(PersonalRecord("Marathon", 13200, today.addDays(-150).toString(Qt::ISODate)));
 
     return data;
+}
+
+void DemoDataGenerator::writeFiles(const QString& dir, const DemoData& data) {
+    QDir().mkpath(dir);
+    const QDir folder(dir);
+
+    HardwareSyncStorage::saveActivities(folder.filePath("synced_activities.txt"), data.activities);
+    HardwareSyncStorage::saveRoutes(folder.filePath("synced_routes.txt"), data.routes);
+    HardwareSyncStorage::saveWellness(folder.filePath("synced_wellness.txt"), data.wellness);
+
+    Repository<RunningShoe> shoes;
+    Repository<PersonalRecord> records;
+    const QString shoeDate = data.wellness.empty() ? QString() : data.wellness.back().dateStr;
+    shoes.add(RunningShoe("Demo-loopschoen", 120.0, 800.0, shoeDate));
+    for (const PersonalRecord& record : data.records) records.add(record);
+    GearPrStorage::saveToFile(folder.filePath("gear_pr_data.txt"), shoes, records);
+
+    // Slaapgeschiedenis voor de weekgrafiek: datum;score;duur, bv. 2026-01-20;85;7u 54m
+    QFile sleep(folder.filePath("sleep_history.csv"));
+    if (sleep.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+        QTextStream out(&sleep);
+        for (const SyncedWellness& w : data.wellness) {
+            const int totalMinutes = static_cast<int>(std::lround(w.sleepHours * 60.0));
+            out << w.dateStr << ";" << w.sleepScore << ";" << totalMinutes / 60 << "u " << totalMinutes % 60 << "m\n";
+        }
+    }
+}
+
+bool DemoDataGenerator::refreshIfDemo(const QDate& today) {
+    const DataLocationInfo location = DataLocation::current();
+    if (!location.isDemo) return false;
+    writeFiles(location.dir, generate(today));
+    return true;
 }
 
 } // namespace endurancehub

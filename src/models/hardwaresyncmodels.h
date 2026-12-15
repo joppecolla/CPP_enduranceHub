@@ -68,6 +68,13 @@ public:
     static QString routesFilePath();
     static QString wellnessFilePath();
 
+    // Waar een echte synchronisatie of GPX-import naartoe schrijft: altijd de echte map, nooit de demo-map. Zo komen
+    // verzonnen demo-gegevens nooit in je echte bestanden, en schakelt de app na een echte sync over op echte data.
+    static QString realActivitiesFilePath();
+    static QString realRoutesFilePath();
+    static QString realWellnessFilePath();
+    static bool usingDemoData();
+
     static IntervalsConfig loadIntervalsConfig(const QString& filePath);
     static void saveIntervalsConfig(const QString& filePath, const IntervalsConfig& cfg);
 

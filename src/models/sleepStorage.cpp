@@ -1,5 +1,6 @@
 #include "models/sleepStorage.h"
 
+#include "models/DataLocation.h"
 #include <QDir>
 #include <QFile>
 #include <QMap>
@@ -10,6 +11,13 @@
 namespace endurancehub {
 
 QString SleepStorage::filePath() {
+    // In demo-modus staat de slaapgeschiedenis in de demo-map, zodat de echte geschiedenis in AppData onaangeroerd blijft.
+    const DataLocationInfo location = DataLocation::current();
+    if (location.isDemo) {
+        QDir().mkpath(location.dir);
+        return location.dir + "/sleep_history.csv";
+    }
+
     QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dir);
     return dir + "/sleep_history.csv";

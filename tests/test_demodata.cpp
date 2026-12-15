@@ -14,9 +14,15 @@
 //  6. dezelfde dag geeft dezelfde data (geen willekeur) en een andere dag verschuift de datums mee
 //     (vandaag 2026-02-03 -> eerste wellnessdag 2026-01-21)
 //  7. een ongeldige datum geeft std::invalid_argument
+//  8. (achteraf geschreven, nadat writeFiles al bestond) de gegevens naar een tijdelijke map schrijven en terug inlezen
+//     met de gewone opslagklassen geeft dezelfde aantallen (14 wellness, activiteiten, routes, 4 records) en een
+//     sleep_history.csv met 14 regels; de weekgrafiek van de app leest die regels
 // Draaien: ctest --test-dir build --output-on-failure (de test geeft 0 terug als alles klopt).
 
+#include <QDir>
+#include <QFile>
 #include <QSet>
+#include <QTemporaryDir>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
@@ -131,6 +137,25 @@ int main() {
 
     // 7. Ongeldige datum
     CHECK(throwsInvalidArgument([] { DemoDataGenerator::generate(QDate()); }));
+
+    // 8. Wegschrijven en terug inlezen
+    {
+        QTemporaryDir dir;
+        DemoDataGenerator::writeFiles(dir.path() + "/demo", data);
+        const QDir folder(dir.path() + "/demo");
+        CHECK(HardwareSyncStorage::loadWellness(folder.filePath("synced_wellness.txt")).size() == data.wellness.size());
+        CHECK(HardwareSyncStorage::loadActivities(folder.filePath("synced_activities.txt")).size() == data.activities.size());
+        CHECK(HardwareSyncStorage::loadRoutes(folder.filePath("synced_routes.txt")).size() == data.routes.size());
+
+        Repository<RunningShoe> shoes;
+        Repository<PersonalRecord> prs;
+        GearPrStorage::loadFromFile(folder.filePath("gear_pr_data.txt"), shoes, prs);
+        CHECK(prs.size() == 4);
+
+        QFile sleep(folder.filePath("sleep_history.csv"));
+        CHECK(sleep.open(QIODevice::ReadOnly | QIODevice::Text));
+        CHECK(sleep.readAll().count('\n') == 14);
+    }
 
     if (failures == 0) std::cout << "All demo data tests passed\n";
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
