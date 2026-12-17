@@ -212,6 +212,32 @@ QString GarminUiHelper::appStyleSheet() {
             border: 1.5px solid #007cc3;
             font-weight: 700;
         }
+        QLabel[itemTitle="true"] {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        QPushButton[btnRole="primary"][softDisabled="true"]:disabled {
+            background-color: #93c5fd;
+            border-color: #93c5fd;
+            color: #ffffff;
+        }
+        QProgressBar[wearBar="true"] {
+            background-color: #e2e8f0;
+            border: none;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        QProgressBar[wearBar="true"]::chunk {
+            background-color: #007cc3;
+            border-radius: 6px;
+        }
+        QProgressBar[wearBar="true"][tone="warn"]::chunk {
+            background-color: #d97706;
+        }
         QLineEdit {
             background-color: #ffffff;
             color: #0f172a;
