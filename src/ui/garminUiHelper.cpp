@@ -577,6 +577,10 @@ QString GarminUiHelper::appStyleSheet() {
         QPlainTextEdit:focus {
             border-color: #007cc3;
         }
+        QDateEdit {
+            padding: 6px 12px;
+            min-width: 130px;
+        }
         QDateEdit::drop-down {
             border: none;
             width: 28px;
