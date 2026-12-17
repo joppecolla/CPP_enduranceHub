@@ -12,31 +12,20 @@ SleepDialog::SleepDialog(QWidget* parent) : QDialog(parent) {
     setWindowTitle("Ochtend check-in • Slaapscore");
     setModal(true);
     setFixedWidth(340);
-    setStyleSheet(R"(
-        QDialog { background-color: #ffffff; border-radius: 12px; }
-        QLabel { color: #1f2328; font-family: 'Segoe UI'; }
-        QSpinBox, QLineEdit {
-            padding: 8px; border: 1px solid #d0d7de; border-radius: 8px;
-            font-size: 14px; background: #f6f8fa;
-        }
-        QPushButton {
-            background-color: #0b6efd; color: white; border: none;
-            border-radius: 8px; padding: 10px; font-weight: bold; font-size: 14px;
-        }
-        QPushButton:hover { background-color: #0958cc; }
-    )");
+    // De opmaak van het venster staat in appStyleSheet() (QDialog[sleepDialog="true"])
+    setProperty("sleepDialog", true);
 
     auto* layout = new QVBoxLayout(this);
     layout->setSpacing(12);
     layout->setContentsMargins(20, 20, 20, 20);
 
     auto* title = new QLabel("Slaapscore van vandaag");
-    title->setStyleSheet("font-size: 17px; font-weight: bold;");
+    title->setProperty("dialogTitle", true);
     layout->addWidget(title);
 
     auto* sub = new QLabel("Wordt vastgezet tot morgen en opgeslagen voor je weekgrafiek.");
     sub->setWordWrap(true);
-    sub->setStyleSheet("color: #656d76; font-size: 12px;");
+    sub->setProperty("dialogSub", true);
     layout->addWidget(sub);
 
     layout->addWidget(new QLabel("Slaapscore (0 - 100):"));

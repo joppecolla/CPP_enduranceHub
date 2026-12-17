@@ -212,6 +212,41 @@ QString GarminUiHelper::appStyleSheet() {
             border: 1.5px solid #007cc3;
             font-weight: 700;
         }
+        QDialog[sleepDialog="true"] {
+            background-color: #ffffff;
+            border-radius: 12px;
+        }
+        QDialog[sleepDialog="true"] QLabel {
+            color: #1f2328;
+            font-family: 'Segoe UI';
+        }
+        QDialog[sleepDialog="true"] QLabel[dialogTitle="true"] {
+            font-size: 17px;
+            font-weight: bold;
+        }
+        QDialog[sleepDialog="true"] QLabel[dialogSub="true"] {
+            color: #656d76;
+            font-size: 12px;
+        }
+        QDialog[sleepDialog="true"] QSpinBox, QDialog[sleepDialog="true"] QLineEdit {
+            padding: 8px;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #f6f8fa;
+        }
+        QDialog[sleepDialog="true"] QPushButton {
+            background-color: #0b6efd;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        QDialog[sleepDialog="true"] QPushButton:hover {
+            background-color: #0958cc;
+        }
         QLabel[emphasisValue="true"] {
             font-size: 14px;
             font-weight: 600;
