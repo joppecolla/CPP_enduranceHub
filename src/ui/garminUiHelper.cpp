@@ -247,6 +247,43 @@ QString GarminUiHelper::appStyleSheet() {
         QDialog[sleepDialog="true"] QPushButton:hover {
             background-color: #0958cc;
         }
+        QLabel[sectionLabel="true"] {
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+        }
+        QLabel[badge="true"] {
+            background-color: #f8fafc;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            font-weight: 600;
+            font-size: 12px;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+        QLabel[badge="true"][tone="info"] {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border-color: #bae6fd;
+        }
+        QLabel[badge="true"][tone="success"] {
+            background-color: #ecfdf5;
+            color: #047857;
+            border-color: #a7f3d0;
+        }
+        QLabel[badge="true"][tone="warning"] {
+            background-color: #fffbeb;
+            color: #b45309;
+            border-color: #fde68a;
+        }
+        QLabel[statusText="true"] {
+            font-size: 12px;
+            color: #64748b;
+        }
+        QLabel[statusText="true"][tone="error"] {
+            font-weight: 600;
+            color: #b91c1c;
+        }
         QLabel[emphasisValue="true"] {
             font-size: 14px;
             font-weight: 600;
@@ -691,8 +728,6 @@ QString GarminUiHelper::appStyleSheet() {
 QFrame* GarminUiHelper::makeCard(const QString& titleText, QLayout* contentLayout) {
     auto* card = new QFrame;
     card->setProperty("garminCard", true);
-    card->setStyleSheet(
-        "QFrame[garminCard=\"true\"] { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }");
 
     auto* outer = new QVBoxLayout(card);
     outer->setContentsMargins(20, 18, 20, 18);
@@ -700,7 +735,6 @@ QFrame* GarminUiHelper::makeCard(const QString& titleText, QLayout* contentLayou
 
     auto* title = new QLabel(titleText.toUpper());
     title->setProperty("cardTitle", true);
-    title->setStyleSheet("font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px;");
     outer->addWidget(title);
     outer->addLayout(contentLayout);
     return card;
@@ -733,7 +767,7 @@ void GarminUiHelper::setupScrollableTab(QWidget* tabWidget, QLayout* mainContent
 
 QLabel* GarminUiHelper::makeSectionLabel(const QString& text, int minWidth) {
     auto* lbl = new QLabel(text);
-    lbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #334155;");
+    lbl->setProperty("sectionLabel", true);
     if (minWidth > 0) {
         lbl->setMinimumWidth(minWidth);
     }
@@ -763,35 +797,24 @@ QLabel* GarminUiHelper::makeBadge(const QString& text, BadgeTone tone) {
 }
 
 void GarminUiHelper::setBadgeTone(QLabel* badge, BadgeTone tone) {
-    QString bg = "#f8fafc";
-    QString fg = "#334155";
-    QString border = "#cbd5e1";
-
+    // De kleuren van elke tone staan in appStyleSheet() (QLabel[badge="true"][tone="..."])
+    QString name;
     switch (tone) {
     case BadgeTone::Info:
-        bg = "#e0f2fe";
-        fg = "#0369a1";
-        border = "#bae6fd";
+        name = "info";
         break;
     case BadgeTone::Success:
-        bg = "#ecfdf5";
-        fg = "#047857";
-        border = "#a7f3d0";
+        name = "success";
         break;
     case BadgeTone::Warning:
-        bg = "#fffbeb";
-        fg = "#b45309";
-        border = "#fde68a";
+        name = "warning";
         break;
     case BadgeTone::Neutral:
     default:
         break;
     }
-
-    badge->setStyleSheet(
-        QString("QLabel { background-color: %1; color: %2; border: 1px solid %3; "
-                "font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 999px; }")
-            .arg(bg, fg, border));
+    badge->setProperty("badge", true);
+    setTone(badge, name);
 }
 
 QLineEdit* GarminUiHelper::makeLineEdit(const QString& placeholder, int minWidth) {
@@ -886,10 +909,8 @@ void GarminUiHelper::setTone(QWidget* widget, const QString& tone) {
 
 void GarminUiHelper::setStatus(QLabel* label, const QString& text, bool isError) {
     label->setText(text);
-    label->setStyleSheet(
-        isError
-            ? "font-size: 12px; font-weight: 600; color: #b91c1c;"
-            : "font-size: 12px; color: #64748b;");
+    label->setProperty("statusText", true);
+    setTone(label, isError ? "error" : "");
 }
 
 } // namespace endurancehub
