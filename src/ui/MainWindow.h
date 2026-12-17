@@ -20,7 +20,6 @@ private slots:
     void selectTab(int index);
 
 private:
-    void applyGlobalStylesheet();
     void updateNavStyles();
 
     QStackedWidget* stack_;
