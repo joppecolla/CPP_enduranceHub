@@ -1,6 +1,5 @@
 #include "ui/MainWindow.h"
 
-#include <QApplication>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -31,8 +30,6 @@ MainWindow::MainWindow(QWidget* parent)
     setWindowTitle("Endurance Hub — Connect");
     resize(1280, 820);
 
-    applyGlobalStylesheet();
-
     auto* central = new QWidget;
     setCentralWidget(central);
 
@@ -55,9 +52,9 @@ MainWindow::MainWindow(QWidget* parent)
     brandLayout->setSpacing(2);
 
     auto* brandTitle = new QLabel("connect");
-    brandTitle->setStyleSheet("color: #ffffff; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;");
+    brandTitle->setObjectName("brandTitle");
     auto* brandSub = new QLabel("Endurance Hub Pro");
-    brandSub->setStyleSheet("color: #94a3b8; font-size: 11px;");
+    brandSub->setObjectName("brandSub");
 
     brandLayout->addWidget(brandTitle);
     brandLayout->addWidget(brandSub);
@@ -128,7 +125,7 @@ MainWindow::MainWindow(QWidget* parent)
     sideLayout->addStretch();
 
     auto* sideFooter = new QLabel("Lokaal profiel • C++17 / Qt6");
-    sideFooter->setStyleSheet("color: #64748b; font-size: 11px; padding: 0 18px;");
+    sideFooter->setObjectName("sidebarFooter");
     sideLayout->addWidget(sideFooter);
 
     // Rechter werkruimte: bovenste balk + tabinhoud
@@ -144,7 +141,7 @@ MainWindow::MainWindow(QWidget* parent)
     auto* topLayout = new QHBoxLayout(topBar);
     topLayout->setContentsMargins(22, 0, 22, 0);
 
-    pageTitleLabel_->setStyleSheet("font-size: 16px; font-weight: 700; color: #0f172a;");
+    pageTitleLabel_->setObjectName("topBarTitle");
     auto* syncStatus = new QLabel("Lokaal klaar • Koppel Strava / ESP32 in Hardware & Sync");
     syncStatus->setProperty("mutedText", true);
 
@@ -189,31 +186,13 @@ void MainWindow::selectTab(int index) {
     updateNavStyles();
 }
 
+// De kleuren van de knoppen (gewoon, hover, actief) staan in appStyleSheet() (QPushButton#navButton:checked);
+// hier wordt enkel aangegeven welke knop actief is.
 void MainWindow::updateNavStyles() {
     const int current = stack_->currentIndex();
     for (size_t i = 0; i < navButtons_.size(); ++i) {
-        const bool active = (static_cast<int>(i) == current);
-        navButtons_[i]->setChecked(active);
-        if (active) {
-            navButtons_[i]->setStyleSheet(
-                "QPushButton { background-color: #1e293b; color: #ffffff; border: none; "
-                "border-left: 3px solid #007cc3; text-align: left; padding: 10px 18px; "
-                "font-size: 13px; font-weight: 700; }");
-        } else {
-            navButtons_[i]->setStyleSheet(
-                "QPushButton { background-color: transparent; color: #cbd5e1; border: none; "
-                "border-left: 3px solid transparent; text-align: left; padding: 10px 18px; "
-                "font-size: 13px; font-weight: 500; }"
-                "QPushButton:hover { background-color: #1c1c1c; color: #ffffff; }");
-        }
+        navButtons_[i]->setChecked(static_cast<int>(i) == current);
     }
-}
-
-void MainWindow::applyGlobalStylesheet() {
-    if (!qApp) {
-        return;
-    }
-    qApp->setStyleSheet(GarminUiHelper::appStyleSheet());
 }
 
 } // namespace endurancehub

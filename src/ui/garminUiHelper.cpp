@@ -7,13 +7,15 @@
 #include <QDoubleSpinBox>
 #include <QFrame>
 #include <QLabel>
-#include <QLayout>
 #include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QCoreApplication>
+#include <QEvent>
+#include <QStyle>
 #include <QTextCharFormat>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -32,6 +34,46 @@ QString GarminUiHelper::appStyleSheet() {
         }
         QWidget#rightArea {
             background-color: #f4f6f9;
+        }
+        QLabel#brandTitle {
+            color: #ffffff;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        QLabel#brandSub {
+            color: #94a3b8;
+            font-size: 11px;
+        }
+        QLabel#sidebarFooter {
+            color: #64748b;
+            font-size: 11px;
+            padding: 0 18px;
+        }
+        QLabel#topBarTitle {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        QPushButton#navButton {
+            background-color: transparent;
+            color: #cbd5e1;
+            border: none;
+            border-left: 3px solid transparent;
+            text-align: left;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        QPushButton#navButton:hover {
+            background-color: #1c1c1c;
+            color: #ffffff;
+        }
+        QPushButton#navButton:checked {
+            background-color: #1e293b;
+            color: #ffffff;
+            border-left: 3px solid #007cc3;
+            font-weight: 700;
         }
         QLabel#demoBanner {
             background-color: #fef3c7;
@@ -57,6 +99,52 @@ QString GarminUiHelper::appStyleSheet() {
             border: 1px solid #e2e8f0;
             border-radius: 10px;
         }
+        QFrame[metricCard="true"] {
+            background-color: #ffffff;
+            border: 1px solid #e1e4e8;
+            border-radius: 12px;
+        }
+        QFrame[metricCard="true"] QSpinBox {
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 14px;
+            font-weight: 600;
+            background: #f6f8fa;
+            color: #1f2328;
+        }
+        QLabel[cardHeader="true"] {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f2328;
+        }
+        QLabel[cardBigValue="true"] {
+            font-size: 36px;
+            font-weight: 400;
+            color: #1f2328;
+        }
+        QLabel[cardValue="true"] {
+            font-size: 14px;
+            font-weight: 500;
+            color: #1f2328;
+        }
+        QLabel[cardValue="true"][tone="good"] { font-weight: 600; color: #1a7f37; }
+        QLabel[cardValue="true"][tone="info"] { font-weight: 600; color: #0b6efd; }
+        QLabel[cardValue="true"][tone="bad"] { font-weight: 600; color: #cf222e; }
+        QLabel[cardCaption="true"] {
+            font-size: 11px;
+            color: #656d76;
+        }
+        QFrame[energyBar="track"] {
+            background-color: #eef2f6;
+            border-radius: 7px;
+        }
+        QFrame[energyBar="fill"] {
+            background-color: #0b6efd;
+            border-radius: 7px;
+        }
+        QFrame[energyBar="fill"][tone="good"] { background-color: #1a7f37; }
+        QFrame[energyBar="fill"][tone="bad"] { background-color: #cf222e; }
         QLabel[cardTitle="true"] {
             font-size: 11px;
             font-weight: 700;
@@ -106,6 +194,126 @@ QString GarminUiHelper::appStyleSheet() {
         QPushButton[btnRole="secondary"]:hover {
             border-color: #007cc3;
             color: #007cc3;
+        }
+        QFrame[goalBox="true"] {
+            background-color: transparent;
+            border: none;
+            border-radius: 8px;
+        }
+        QFrame[goalBox="true"][tone="active"] {
+            border: 1.5px solid #007cc3;
+        }
+        QPushButton[btnRole="secondary"][presetBtn="true"] {
+            padding: 6px 12px;
+        }
+        QPushButton[btnRole="secondary"][presetBtn="true"][tone="active"] {
+            background-color: #f0f9ff;
+            color: #007cc3;
+            border: 1.5px solid #007cc3;
+            font-weight: 700;
+        }
+        QDialog[sleepDialog="true"] {
+            background-color: #ffffff;
+            border-radius: 12px;
+        }
+        QDialog[sleepDialog="true"] QLabel {
+            color: #1f2328;
+            font-family: 'Segoe UI';
+        }
+        QDialog[sleepDialog="true"] QLabel[dialogTitle="true"] {
+            font-size: 17px;
+            font-weight: bold;
+        }
+        QDialog[sleepDialog="true"] QLabel[dialogSub="true"] {
+            color: #656d76;
+            font-size: 12px;
+        }
+        QDialog[sleepDialog="true"] QSpinBox, QDialog[sleepDialog="true"] QLineEdit {
+            padding: 8px;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #f6f8fa;
+        }
+        QDialog[sleepDialog="true"] QPushButton {
+            background-color: #0b6efd;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        QDialog[sleepDialog="true"] QPushButton:hover {
+            background-color: #0958cc;
+        }
+        QLabel[sectionLabel="true"] {
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+        }
+        QLabel[badge="true"] {
+            background-color: #f8fafc;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            font-weight: 600;
+            font-size: 12px;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+        QLabel[badge="true"][tone="info"] {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border-color: #bae6fd;
+        }
+        QLabel[badge="true"][tone="success"] {
+            background-color: #ecfdf5;
+            color: #047857;
+            border-color: #a7f3d0;
+        }
+        QLabel[badge="true"][tone="warning"] {
+            background-color: #fffbeb;
+            color: #b45309;
+            border-color: #fde68a;
+        }
+        QLabel[statusText="true"] {
+            font-size: 12px;
+            color: #64748b;
+        }
+        QLabel[statusText="true"][tone="error"] {
+            font-weight: 600;
+            color: #b91c1c;
+        }
+        QLabel[emphasisValue="true"] {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        QLabel[itemTitle="true"] {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        QPushButton[btnRole="primary"][softDisabled="true"]:disabled {
+            background-color: #93c5fd;
+            border-color: #93c5fd;
+            color: #ffffff;
+        }
+        QProgressBar[slimBar="true"] {
+            background-color: #e2e8f0;
+            border: none;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        QProgressBar[slimBar="true"]::chunk {
+            background-color: #007cc3;
+            border-radius: 6px;
+        }
+        QProgressBar[slimBar="true"][tone="warn"]::chunk {
+            background-color: #d97706;
         }
         QLineEdit {
             background-color: #ffffff;
@@ -369,6 +577,10 @@ QString GarminUiHelper::appStyleSheet() {
         QPlainTextEdit:focus {
             border-color: #007cc3;
         }
+        QDateEdit {
+            padding: 6px 12px;
+            min-width: 130px;
+        }
         QDateEdit::drop-down {
             border: none;
             width: 28px;
@@ -520,8 +732,6 @@ QString GarminUiHelper::appStyleSheet() {
 QFrame* GarminUiHelper::makeCard(const QString& titleText, QLayout* contentLayout) {
     auto* card = new QFrame;
     card->setProperty("garminCard", true);
-    card->setStyleSheet(
-        "QFrame[garminCard=\"true\"] { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }");
 
     auto* outer = new QVBoxLayout(card);
     outer->setContentsMargins(20, 18, 20, 18);
@@ -529,7 +739,6 @@ QFrame* GarminUiHelper::makeCard(const QString& titleText, QLayout* contentLayou
 
     auto* title = new QLabel(titleText.toUpper());
     title->setProperty("cardTitle", true);
-    title->setStyleSheet("font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px;");
     outer->addWidget(title);
     outer->addLayout(contentLayout);
     return card;
@@ -562,7 +771,7 @@ void GarminUiHelper::setupScrollableTab(QWidget* tabWidget, QLayout* mainContent
 
 QLabel* GarminUiHelper::makeSectionLabel(const QString& text, int minWidth) {
     auto* lbl = new QLabel(text);
-    lbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #334155;");
+    lbl->setProperty("sectionLabel", true);
     if (minWidth > 0) {
         lbl->setMinimumWidth(minWidth);
     }
@@ -592,35 +801,24 @@ QLabel* GarminUiHelper::makeBadge(const QString& text, BadgeTone tone) {
 }
 
 void GarminUiHelper::setBadgeTone(QLabel* badge, BadgeTone tone) {
-    QString bg = "#f8fafc";
-    QString fg = "#334155";
-    QString border = "#cbd5e1";
-
+    // De kleuren van elke tone staan in appStyleSheet() (QLabel[badge="true"][tone="..."])
+    QString name;
     switch (tone) {
     case BadgeTone::Info:
-        bg = "#e0f2fe";
-        fg = "#0369a1";
-        border = "#bae6fd";
+        name = "info";
         break;
     case BadgeTone::Success:
-        bg = "#ecfdf5";
-        fg = "#047857";
-        border = "#a7f3d0";
+        name = "success";
         break;
     case BadgeTone::Warning:
-        bg = "#fffbeb";
-        fg = "#b45309";
-        border = "#fde68a";
+        name = "warning";
         break;
     case BadgeTone::Neutral:
     default:
         break;
     }
-
-    badge->setStyleSheet(
-        QString("QLabel { background-color: %1; color: %2; border: 1px solid %3; "
-                "font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 999px; }")
-            .arg(bg, fg, border));
+    badge->setProperty("badge", true);
+    setTone(badge, name);
 }
 
 QLineEdit* GarminUiHelper::makeLineEdit(const QString& placeholder, int minWidth) {
@@ -702,12 +900,21 @@ void GarminUiHelper::styleSpinBox(QAbstractSpinBox* spinBox, int minWidth) {
     spinBox->setButtonSymbols(QAbstractSpinBox::PlusMinus);
 }
 
+void GarminUiHelper::setTone(QWidget* widget, const QString& tone) {
+    widget->setProperty("tone", tone);
+    widget->style()->unpolish(widget);
+    widget->style()->polish(widget);
+    // Net als setStyleSheet() een StyleChange sturen: zo herberekenen kaders en knoppen hun afmetingen
+    // (een andere rand of een vetter lettertype), anders volgt de layout de nieuwe stijl pas later.
+    QEvent styleChange(QEvent::StyleChange);
+    QCoreApplication::sendEvent(widget, &styleChange);
+    widget->updateGeometry();
+}
+
 void GarminUiHelper::setStatus(QLabel* label, const QString& text, bool isError) {
     label->setText(text);
-    label->setStyleSheet(
-        isError
-            ? "font-size: 12px; font-weight: 600; color: #b91c1c;"
-            : "font-size: 12px; color: #64748b;");
+    label->setProperty("statusText", true);
+    setTone(label, isError ? "error" : "");
 }
 
 } // namespace endurancehub

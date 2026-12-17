@@ -55,6 +55,10 @@ public:
                                              const QString& suffix = {}, int minWidth = 110);
     static void styleSpinBox(QAbstractSpinBox* spinBox, int minWidth = 100);
 
+    // Zet de eigenschap "tone" van een widget (bv. "good", "info", "bad", of "" voor geen) en laat de stylesheet
+    // opnieuw toepassen, zodat de selector [tone="..."] in appStyleSheet() de nieuwe kleur geeft.
+    static void setTone(QWidget* widget, const QString& tone);
+
     // Status-helper
     static void setStatus(QLabel* label, const QString& text, bool isError = false);
 };

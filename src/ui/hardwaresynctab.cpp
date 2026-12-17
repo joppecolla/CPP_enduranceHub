@@ -274,17 +274,14 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
 
     activityCountLbl_->setProperty("metricAccent", true);
     routeCountLbl_->setProperty("metricValue", true);
-    lastSyncLbl_->setStyleSheet("font-size: 14px; font-weight: 600; color: #0f172a;");
+    lastSyncLbl_->setProperty("emphasisValue", true);
     stepLabel_->setProperty("mutedText", true);
 
     progressBar_->setRange(0, 100);
     progressBar_->setValue(0);
     progressBar_->setTextVisible(true);
     progressBar_->setMinimumHeight(18);
-    progressBar_->setStyleSheet(
-        "QProgressBar { background-color: #e2e8f0; border: none; border-radius: 6px; "
-        "text-align: center; font-size: 11px; font-weight: 600; color: #0f172a; }"
-        "QProgressBar::chunk { background-color: #007cc3; border-radius: 6px; }");
+    progressBar_->setProperty("slimBar", true);
 
     auto* kpiRow = new QHBoxLayout;
     kpiRow->setSpacing(28);
@@ -377,12 +374,8 @@ HardwareSyncTab::HardwareSyncTab(QWidget* parent)
 
     GarminUiHelper::setupScrollableTab(this, mainLayout);
 
-    const QString primaryBtnStyle =
-        "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
-        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { background-color: #0066a1; border-color: #0066a1; color: #ffffff; }"
-        "QPushButton:disabled { background-color: #93c5fd; border-color: #93c5fd; color: #ffffff; }";
-    syncIntervalsBtn_->setStyleSheet(primaryBtnStyle);
+    // Uitgeschakeld krijgt deze knop een lichtblauwe kleur (QPushButton[softDisabled="true"] in appStyleSheet)
+    syncIntervalsBtn_->setProperty("softDisabled", true);
 
     connect(saveCfgBtn_, &QPushButton::clicked, this, &HardwareSyncTab::onSaveIntervalsConfig);
     connect(syncIntervalsBtn_, &QPushButton::clicked, this, &HardwareSyncTab::onSyncIntervals);

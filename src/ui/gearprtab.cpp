@@ -45,7 +45,7 @@ GearPrTab::GearPrTab(QWidget* parent)
       saveBtn_(GarminUiHelper::makePrimaryButton("Opslaan")),
       reloadBtn_(GarminUiHelper::makeSecondaryButton("Opnieuw laden")),
       statusLbl_(new QLabel) {
-    selectedShoeTitle_->setStyleSheet("font-size: 15px; font-weight: 700; color: #0f172a;");
+    selectedShoeTitle_->setProperty("itemTitle", true);
     selectedShoeMeta_->setProperty("mutedText", true);
 
     shoeWearBar_->setRange(0, 100);
@@ -136,14 +136,10 @@ GearPrTab::GearPrTab(QWidget* parent)
 
     GarminUiHelper::setupScrollableTab(this, mainLayout);
 
-    const QString primaryBtnStyle =
-        "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
-        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { background-color: #0066a1; border-color: #0066a1; color: #ffffff; }"
-        "QPushButton:disabled { background-color: #93c5fd; border-color: #93c5fd; color: #ffffff; }";
-    addKmBtn_->setStyleSheet(primaryBtnStyle);
-    savePrBtn_->setStyleSheet(primaryBtnStyle);
-    saveBtn_->setStyleSheet(primaryBtnStyle);
+    // Uitgeschakeld krijgen deze knoppen een lichtblauwe kleur (QPushButton[softDisabled="true"] in appStyleSheet)
+    for (QPushButton* btn : {addKmBtn_, savePrBtn_, saveBtn_}) {
+        btn->setProperty("softDisabled", true);
+    }
 
     connect(shoeList_, &QListWidget::currentRowChanged, this, &GearPrTab::onShoeSelectionChanged);
     connect(addKmBtn_, &QPushButton::clicked, this, &GearPrTab::onAddKmToSelectedShoe);
@@ -191,12 +187,9 @@ void GearPrTab::seedDefaultsAndSave() {
 }
 
 void GearPrTab::updateWearBarStyle(double wearPct) {
-    const QString chunkColor = (wearPct >= 85.0) ? QStringLiteral("#d97706") : QStringLiteral("#007cc3");
-    shoeWearBar_->setStyleSheet(
-        QString("QProgressBar { background-color: #e2e8f0; border: none; border-radius: 6px; "
-                "text-align: center; font-size: 11px; font-weight: 600; color: #0f172a; }"
-                "QProgressBar::chunk { background-color: %1; border-radius: 6px; }")
-            .arg(chunkColor));
+    // De kleuren staan in appStyleSheet(): blauw, en oranje vanaf 85% slijtage (tone "warn")
+    shoeWearBar_->setProperty("slimBar", true);
+    GarminUiHelper::setTone(shoeWearBar_, wearPct >= 85.0 ? "warn" : "");
 }
 
 void GearPrTab::onAddShoe() {

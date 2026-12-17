@@ -93,13 +93,6 @@ RoutesJournalTab::RoutesJournalTab(QWidget* parent)
     routeProfileLbl_->setWordWrap(true);
     routeProfileLbl_->setProperty("mutedText", true);
 
-    const QString primaryBtnStyle =
-        "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
-        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { background-color: #0066a1; border-color: #0066a1; color: #ffffff; }";
-    matchRoutesBtn_->setStyleSheet(primaryBtnStyle);
-    saveEntryBtn_->setStyleSheet(primaryBtnStyle);
-
     auto* matchGrid = new QGridLayout;
     matchGrid->setHorizontalSpacing(10);
     matchGrid->setVerticalSpacing(10);

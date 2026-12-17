@@ -206,9 +206,7 @@ BuildWeatherTab::BuildWeatherTab(QWidget* parent)
     totalVolumeVal_->setProperty("metricValue", true);
     avgWeatherVal_->setProperty("metricAccent", true);
     paceHrVal_->setProperty("metricValue", true);
-    toughestWeekBadge_->setStyleSheet(
-        "QLabel { background-color: #f8fafc; color: #334155; border: 1px solid #cbd5e1; "
-        "font-weight: 600; font-size: 12px; padding: 5px 12px; border-radius: 999px; }");
+    GarminUiHelper::setBadgeTone(toughestWeekBadge_, GarminUiHelper::BadgeTone::Neutral);
     adviceLbl_->setWordWrap(true);
     adviceLbl_->setProperty("mutedText", true);
 
@@ -319,13 +317,10 @@ BuildWeatherTab::BuildWeatherTab(QWidget* parent)
 
     GarminUiHelper::setupScrollableTab(this, mainLayout);
 
-    const QString primaryBtnStyle =
-        "QPushButton { background-color: #007cc3; color: #ffffff; border: 1px solid #007cc3; "
-        "border-radius: 6px; padding: 6px 14px; font-weight: 600; font-size: 12px; }"
-        "QPushButton:hover { background-color: #0066a1; border-color: #0066a1; color: #ffffff; }"
-        "QPushButton:disabled { background-color: #93c5fd; border-color: #93c5fd; color: #ffffff; }";
-    applyWeekBtn_->setStyleSheet(primaryBtnStyle);
-    saveFileBtn_->setStyleSheet(primaryBtnStyle);
+    // Uitgeschakeld krijgen deze knoppen een lichtblauwe kleur (QPushButton[softDisabled="true"] in appStyleSheet)
+    for (QPushButton* btn : {applyWeekBtn_, saveFileBtn_}) {
+        btn->setProperty("softDisabled", true);
+    }
 
     connect(weekList_, &QListWidget::currentRowChanged, this, &BuildWeatherTab::onWeekSelected);
     connect(applyWeekBtn_, &QPushButton::clicked, this, &BuildWeatherTab::onSaveOrAddWeek);
