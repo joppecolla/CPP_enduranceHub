@@ -188,7 +188,7 @@ void GearPrTab::seedDefaultsAndSave() {
 
 void GearPrTab::updateWearBarStyle(double wearPct) {
     // De kleuren staan in appStyleSheet(): blauw, en oranje vanaf 85% slijtage (tone "warn")
-    shoeWearBar_->setProperty("wearBar", true);
+    shoeWearBar_->setProperty("slimBar", true);
     GarminUiHelper::setTone(shoeWearBar_, wearPct >= 85.0 ? "warn" : "");
 }
 
