@@ -7,6 +7,8 @@
 #include <QStringList>
 #include <QVBoxLayout>
 
+#include "ui/garminUiHelper.h"
+
 namespace endurancehub {
 
 // ---------- WeeklySleepChart ----------
@@ -74,14 +76,7 @@ void WeeklySleepChart::paintEvent(QPaintEvent*) {
 // ---------- SlaapscoreCard ----------
 
 SlaapscoreCard::SlaapscoreCard(QWidget* parent) : QFrame(parent) {
-    setStyleSheet(R"(
-        endurancehub--SlaapscoreCard {
-            background-color: #ffffff;
-            border: 1px solid #e1e4e8;
-            border-radius: 12px;
-        }
-        QLabel { font-family: 'Segoe UI'; }
-    )");
+    setProperty("metricCard", true);
 
     auto* main = new QVBoxLayout(this);
     main->setContentsMargins(18, 16, 18, 14);
@@ -89,7 +84,7 @@ SlaapscoreCard::SlaapscoreCard(QWidget* parent) : QFrame(parent) {
 
     // Header
     auto* header = new QLabel("💤  Slaapscore  🔒");
-    header->setStyleSheet("font-size: 14px; font-weight: 600; color: #1f2328;");
+    header->setProperty("cardHeader", true);
     main->addWidget(header);
 
     // Metrics rij (Groot getal + Kwaliteit + Tijdsduur)
@@ -97,15 +92,15 @@ SlaapscoreCard::SlaapscoreCard(QWidget* parent) : QFrame(parent) {
     metrics->setSpacing(22);
 
     scoreLbl = new QLabel("--");
-    scoreLbl->setStyleSheet("font-size: 36px; font-weight: 400; color: #1f2328;");
+    scoreLbl->setProperty("cardBigValue", true);
     metrics->addWidget(scoreLbl);
 
     auto* qualBox = new QVBoxLayout();
     qualBox->setSpacing(1);
     qualValLbl = new QLabel("-");
-    qualValLbl->setStyleSheet("font-size: 14px; font-weight: 500; color: #1f2328;");
+    qualValLbl->setProperty("cardValue", true);
     auto* qualSub = new QLabel("Kwaliteit");
-    qualSub->setStyleSheet("font-size: 11px; color: #656d76;");
+    qualSub->setProperty("cardCaption", true);
     qualBox->addWidget(qualValLbl);
     qualBox->addWidget(qualSub);
     metrics->addLayout(qualBox);
@@ -113,9 +108,9 @@ SlaapscoreCard::SlaapscoreCard(QWidget* parent) : QFrame(parent) {
     auto* durBox = new QVBoxLayout();
     durBox->setSpacing(1);
     durValLbl = new QLabel("-");
-    durValLbl->setStyleSheet("font-size: 14px; font-weight: 500; color: #1f2328;");
+    durValLbl->setProperty("cardValue", true);
     auto* durSub = new QLabel("Tijdsduur");
-    durSub->setStyleSheet("font-size: 11px; color: #656d76;");
+    durSub->setProperty("cardCaption", true);
     durBox->addWidget(durValLbl);
     durBox->addWidget(durSub);
     metrics->addLayout(durBox);
@@ -138,19 +133,7 @@ void SlaapscoreCard::updateData(int score, const QString& duration, const QList<
 // ---------- BodyBatteryCard ----------
 
 BodyBatteryCard::BodyBatteryCard(QWidget* parent) : QFrame(parent) {
-    setStyleSheet(R"(
-        endurancehub--BodyBatteryCard {
-            background-color: #ffffff;
-            border: 1px solid #e1e4e8;
-            border-radius: 12px;
-        }
-        QLabel { font-family: 'Segoe UI'; }
-        QSpinBox {
-            border: 1px solid #d0d7de; border-radius: 6px;
-            padding: 4px 8px; font-size: 14px; font-weight: 600;
-            background: #f6f8fa; color: #1f2328;
-        }
-    )");
+    setProperty("metricCard", true);
 
     auto* main = new QVBoxLayout(this);
     main->setContentsMargins(18, 16, 18, 14);
@@ -159,12 +142,12 @@ BodyBatteryCard::BodyBatteryCard(QWidget* parent) : QFrame(parent) {
     // Header + compacte invoer rechtsboven
     auto* headerRow = new QHBoxLayout();
     auto* header = new QLabel("⚡  Body Battery");
-    header->setStyleSheet("font-size: 14px; font-weight: 600; color: #1f2328;");
+    header->setProperty("cardHeader", true);
     headerRow->addWidget(header);
     headerRow->addStretch();
 
     auto* inputLbl = new QLabel("Vóór training:");
-    inputLbl->setStyleSheet("font-size: 11px; color: #656d76;");
+    inputLbl->setProperty("cardCaption", true);
     headerRow->addWidget(inputLbl);
 
     bbSpin = new QSpinBox();
@@ -178,15 +161,15 @@ BodyBatteryCard::BodyBatteryCard(QWidget* parent) : QFrame(parent) {
     metrics->setSpacing(22);
 
     bigValLbl = new QLabel("55");
-    bigValLbl->setStyleSheet("font-size: 36px; font-weight: 400; color: #1f2328;");
+    bigValLbl->setProperty("cardBigValue", true);
     metrics->addWidget(bigValLbl);
 
     auto* statusBox = new QVBoxLayout();
     statusBox->setSpacing(1);
     statusValLbl = new QLabel("Voldoende");
-    statusValLbl->setStyleSheet("font-size: 14px; font-weight: 500; color: #1a7f37;");
+    statusValLbl->setProperty("cardValue", true);
     auto* statusSub = new QLabel("Energieniveau");
-    statusSub->setStyleSheet("font-size: 11px; color: #656d76;");
+    statusSub->setProperty("cardCaption", true);
     statusBox->addWidget(statusValLbl);
     statusBox->addWidget(statusSub);
     metrics->addLayout(statusBox);
@@ -194,9 +177,9 @@ BodyBatteryCard::BodyBatteryCard(QWidget* parent) : QFrame(parent) {
     auto* adviceBox = new QVBoxLayout();
     adviceBox->setSpacing(1);
     adviceValLbl = new QLabel("Groen licht");
-    adviceValLbl->setStyleSheet("font-size: 14px; font-weight: 500; color: #1f2328;");
+    adviceValLbl->setProperty("cardValue", true);
     auto* adviceSub = new QLabel("Trainingscheck");
-    adviceSub->setStyleSheet("font-size: 11px; color: #656d76;");
+    adviceSub->setProperty("cardCaption", true);
     adviceBox->addWidget(adviceValLbl);
     adviceBox->addWidget(adviceSub);
     metrics->addLayout(adviceBox);
@@ -207,11 +190,11 @@ BodyBatteryCard::BodyBatteryCard(QWidget* parent) : QFrame(parent) {
     // Visuele energiebalk onderaan ter vervanging van de Garmin-lijn
     barBg = new QFrame();
     barBg->setFixedHeight(14);
-    barBg->setStyleSheet("background-color: #eef2f6; border-radius: 7px;");
+    barBg->setProperty("energyBar", "track");
     auto* barLayout = new QHBoxLayout(barBg);
     barLayout->setContentsMargins(0, 0, 0, 0);
     barFill = new QFrame();
-    barFill->setStyleSheet("background-color: #0b6efd; border-radius: 7px;");
+    barFill->setProperty("energyBar", "fill");
     barLayout->addWidget(barFill);
     barLayout->addStretch();
     main->addStretch();
@@ -230,20 +213,22 @@ void BodyBatteryCard::updateVisuals(int val) {
     bigValLbl->setText(QString::number(val));
     if (val >= 60) {
         statusValLbl->setText("Hoog");
-        statusValLbl->setStyleSheet("font-size: 14px; font-weight: 600; color: #1a7f37;");
+        GarminUiHelper::setTone(statusValLbl, "good");
         adviceValLbl->setText("Interval / zwaar OK");
-        barFill->setStyleSheet("background-color: #1a7f37; border-radius: 7px;");
+        GarminUiHelper::setTone(adviceValLbl, "");
+        GarminUiHelper::setTone(barFill, "good");
     } else if (val >= 35) {
         statusValLbl->setText("Gemiddeld");
-        statusValLbl->setStyleSheet("font-size: 14px; font-weight: 600; color: #0b6efd;");
+        GarminUiHelper::setTone(statusValLbl, "info");
         adviceValLbl->setText("Rustige duur / LSD");
-        barFill->setStyleSheet("background-color: #0b6efd; border-radius: 7px;");
+        GarminUiHelper::setTone(adviceValLbl, "");
+        GarminUiHelper::setTone(barFill, "info");
     } else {
         statusValLbl->setText("Laag");
-        statusValLbl->setStyleSheet("font-size: 14px; font-weight: 600; color: #cf222e;");
-        adviceValLbl->setStyleSheet("font-size: 14px; font-weight: 600; color: #cf222e;");
+        GarminUiHelper::setTone(statusValLbl, "bad");
+        GarminUiHelper::setTone(adviceValLbl, "bad");
         adviceValLbl->setText("Herstel / overslaan");
-        barFill->setStyleSheet("background-color: #cf222e; border-radius: 7px;");
+        GarminUiHelper::setTone(barFill, "bad");
     }
     int fillW = static_cast<int>((val / 100.0) * 260);
     barFill->setFixedWidth(qMax(12, fillW));
