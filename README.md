@@ -311,6 +311,10 @@ classDiagram
         +loadActivities(path)$ vector~SyncedActivity~
         +loadRoutes(path)$ vector~SyncedRoute~
         +loadWellness(path)$ vector~SyncedWellness~
+        +realActivitiesFilePath()$ QString
+        +realRoutesFilePath()$ QString
+        +realWellnessFilePath()$ QString
+        +usingDemoData()$ bool
     }
     class IntervalsConfig
     class SyncedActivity
@@ -322,6 +326,33 @@ classDiagram
         +last7Days()$ QList~SleepEntry~
     }
     class SleepEntry
+
+    class DataLocationInfo {
+        +QString dir
+        +bool isDemo
+    }
+    class DataLocation {
+        +resolve(projectRoot, overrideDir, forceDemo)$ DataLocationInfo
+        +current()$ DataLocationInfo
+        +realDataDir()$ QString
+        +projectRoot()$ QDir
+    }
+    class DemoData {
+        +vector~SyncedWellness~ wellness
+        +vector~SyncedActivity~ activities
+        +vector~SyncedRoute~ routes
+        +vector~PersonalRecord~ records
+    }
+    class DemoDataGenerator {
+        +generate(today)$ DemoData
+        +writeFiles(dir, data)$
+        +refreshIfDemo(today)$ bool
+    }
+    class IntervalsParser {
+        +parseActivities(json, withRoutes, activities, routes)$ bool
+        +parseWellness(json)$ vector~SyncedWellness~
+        +mapRouteType(sportType)$ QString
+    }
 
     class WorkoutPlan {
         -QString name_
@@ -381,6 +412,24 @@ classDiagram
     HardwareSyncStorage ..> SyncedRoute
     HardwareSyncStorage ..> SyncedWellness
     SleepStorage ..> SleepEntry
+
+    DataLocation ..> DataLocationInfo : returns
+    WorkoutStorage ..> DataLocation : data folder
+    GearPrStorage ..> DataLocation : data folder
+    BuildWeatherStorage ..> DataLocation : data folder
+    HardwareSyncStorage ..> DataLocation : data folder
+    SleepStorage ..> DataLocation : demo folder in demo mode
+    DemoDataGenerator ..> DemoData : creates
+    DemoDataGenerator ..> DataLocation : refreshIfDemo
+    DemoDataGenerator ..> HardwareSyncStorage : writes synced_*.txt
+    DemoDataGenerator ..> GearPrStorage : writes gear_pr_data.txt
+    DemoData *-- SyncedWellness
+    DemoData *-- SyncedActivity
+    DemoData *-- SyncedRoute
+    DemoData *-- PersonalRecord
+    IntervalsParser ..> SyncedActivity : creates
+    IntervalsParser ..> SyncedRoute : creates
+    IntervalsParser ..> SyncedWellness : creates
 
     WorkoutPlan *-- PlanBlock : composition
     PlanBlock *-- PlanStep : composition
@@ -500,6 +549,8 @@ classDiagram
 
     class PsocLink
     class QObject
+    class IntervalsParser
+    class DataLocation
     QMainWindow <|-- MainWindow
     QWidget <|-- TodayTab
     QWidget <|-- WorkoutBuilderTab
@@ -539,6 +590,9 @@ classDiagram
     RoutesJournalTab *-- JournalEntry
 
     QObject <|-- PsocLink
+    HardwareSyncTab ..> IntervalsParser : parses the Intervals.icu JSON
+    HardwareSyncTab ..> DataLocation : sync writes to the real data folder
+    MainWindow ..> DataLocation : DEMO-DATA banner
     QWidget <|-- PsocPanel
     HardwareSyncTab *-- PsocPanel
     PsocPanel ..> PsocLink : connect, test score, events
@@ -550,4 +604,4 @@ classDiagram
 `ZoneCalculator`; `RaceSimulatorTab` uses `RaceSimulatorEngine` and `PerformanceModel` (records from `GearPrStorage`); `GearPrTab` owns `Repository<RunningShoe>` and
 `Repository<PersonalRecord>`; `BuildWeatherTab` uses `BuildWeatherEngine` and `BuildWeatherStorage`;
 `WorkoutBuilderTab` keeps `WorkoutPlan` objects and saves them with `WorkoutStorage`;
-`HardwareSyncTab` and `RoutesJournalTab` use `HardwareSyncStorage`; `HardwareSyncTab` shows the `PsocPanel`, which controls the `PsocLink` that `MainWindow` connects to `TodayTab`; `TodayTab` and `SlaapscoreCard` use `SleepStorage`.
+`HardwareSyncTab` and `RoutesJournalTab` use `HardwareSyncStorage`, and `HardwareSyncTab` converts the Intervals.icu answers with `IntervalsParser`; `HardwareSyncTab` shows the `PsocPanel`, which controls the `PsocLink` that `MainWindow` connects to `TodayTab`; `TodayTab` and `SlaapscoreCard` use `SleepStorage`. All storage classes ask `DataLocation` for their folder (the real `data/` or the demo folder); `main()` calls `DemoDataGenerator::refreshIfDemo()` at startup and `MainWindow` shows the DEMO-DATA banner when `DataLocation::current().isDemo` is true.

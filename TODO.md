@@ -4,7 +4,7 @@
 Klaar sinds de vorige lijst: Eigen + Critical Speed + Riegel (58, 53), voorspelvak in de simulatortab, demo-modus (`DataLocation`, `DemoDataGenerator`, balk, persoonlijke data uit git), `IntervalsParser` met test en README (60). Alle 12 tests slagen.
 
 In deze volgorde:
-1. [ ] **UML bijwerken (vereiste 1)**: in de README bij "Models & engines" `DataLocation` (+ `DataLocationInfo`), `DemoDataGenerator` (+ `DemoData`) en `IntervalsParser` toevoegen, met pijlen: opslagklassen gebruiken `DataLocation`, `DemoDataGenerator` gebruikt `HardwareSyncStorage` en `GearPrStorage`, `HardwareSyncTab` gebruikt `IntervalsParser`. Daarna de "How the UI uses the models"-zin bijwerken. Eigen branch, dan een pull request.
+1. [x] **UML bijwerken (vereiste 1)**: in de README bij "Models & engines" `DataLocation` (+ `DataLocationInfo`), `DemoDataGenerator` (+ `DemoData`) en `IntervalsParser` toevoegen, met pijlen: opslagklassen gebruiken `DataLocation`, `DemoDataGenerator` gebruikt `HardwareSyncStorage` en `GearPrStorage`, `HardwareSyncTab` gebruikt `IntervalsParser`. Daarna de "How the UI uses the models"-zin bijwerken. Eigen branch, dan een pull request.
 2. [ ] **Je echte sync nog eens testen** (Hardware & Sync, met je sleutel) sinds de parser verhuisd is, en kijken of de gele DEMO-balk weg is bij je eigen data.
 3. [ ] **Stylesheet opruimen (+/- 60 `setStyleSheet`-aanroepen)**: alles naar een centrale `GarminUiHelper::appStyleSheet()` met `objectName`s of eigenschappen, en het te smalle datumveld oplossen. Per tab een kleine commit (vereiste 18).
 4. [ ] **Vereiste 55: bug melden bij een ander project** (gaat nu niet): issue aanmaken en `Vereiste 55: report a bug ticket on another project` met de link in de README.
@@ -124,7 +124,7 @@ De opgave eist een bord van school (PYNQ of PSoC). Gekozen: **PSoC**. De app stu
 - [ ] **5. Echte data uit git halen** (pas nu): `git rm --cached` voor `data/synced_*.txt`, `data/gear_pr_data.txt`, `data/sleep_history.csv`, en die plus `data/demo/` in `.gitignore`. `data/workouts.txt` en `data/build_weather_data.txt` blijven als voorbeelddata. Let op: oude commits bevatten je echte data nog; dat is voor dit schoolproject acceptabel, maar zeg het eerlijk. Controleer dat een verse `git clone` meteen in demo-modus start.
 - [x] **6. Bewijs voor vereiste 60 zonder jouw sleutel (test, parser en README klaar):** test met een vast, verzonnen Intervals.icu-JSON-antwoord (3 dagen wellness, 2 activiteiten) door de parser, zonder netwerk. README-sectie bij vereiste 60: wat de sync doet (REST API met Basic auth: activiteiten, routes, slaap, HRV), hoeveel werk het was, dat de echte sync een eigen sleutel nodig heeft en dat de demo-modus zonder sleutel werkt. Eventueel screenshots met onleesbaar gemaakte persoonlijke gegevens.
 - [x] **7. README bijwerken** (vereiste 20): demo-modus (automatisch, `--demo`, waar de data staat), hoe je een eigen sleutel invult (`data/intervals_config.example.txt`), en dat `data/demo/` bij elke start opnieuw mag aangemaakt worden.
-- [ ] **8. UML bijwerken:** `DataLocation` en `DemoDataGenerator` (vereiste 1).
+- [x] **8. UML bijwerken:** `DataLocation` en `DemoDataGenerator` (vereiste 1).
 - [ ] **Optioneel: testaccount voor de docent** (enkel als er tijd over is; de demo-modus dekt dit al). Apart Intervals.icu-account zonder jouw naam, eerst de servicevoorwaarden lezen. De sleutel nooit in de README of git; enkel privé aan de docent, en daarna intrekken.
 
 **Open keuze voor jou:** moet de PSoC-test ook demo-waarden krijgen? Niet nodig: de testscore-knop werkt al zonder data.
