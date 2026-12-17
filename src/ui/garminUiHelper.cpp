@@ -7,13 +7,14 @@
 #include <QDoubleSpinBox>
 #include <QFrame>
 #include <QLabel>
-#include <QLayout>
 #include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSpinBox>
+#include <QCoreApplication>
+#include <QEvent>
 #include <QStyle>
 #include <QTextCharFormat>
 #include <QVBoxLayout>
@@ -193,6 +194,23 @@ QString GarminUiHelper::appStyleSheet() {
         QPushButton[btnRole="secondary"]:hover {
             border-color: #007cc3;
             color: #007cc3;
+        }
+        QFrame[goalBox="true"] {
+            background-color: transparent;
+            border: none;
+            border-radius: 8px;
+        }
+        QFrame[goalBox="true"][tone="active"] {
+            border: 1.5px solid #007cc3;
+        }
+        QPushButton[btnRole="secondary"][presetBtn="true"] {
+            padding: 6px 12px;
+        }
+        QPushButton[btnRole="secondary"][presetBtn="true"][tone="active"] {
+            background-color: #f0f9ff;
+            color: #007cc3;
+            border: 1.5px solid #007cc3;
+            font-weight: 700;
         }
         QLineEdit {
             background-color: #ffffff;
@@ -793,6 +811,11 @@ void GarminUiHelper::setTone(QWidget* widget, const QString& tone) {
     widget->setProperty("tone", tone);
     widget->style()->unpolish(widget);
     widget->style()->polish(widget);
+    // Net als setStyleSheet() een StyleChange sturen: zo herberekenen kaders en knoppen hun afmetingen
+    // (een andere rand of een vetter lettertype), anders volgt de layout de nieuwe stijl pas later.
+    QEvent styleChange(QEvent::StyleChange);
+    QCoreApplication::sendEvent(widget, &styleChange);
+    widget->updateGeometry();
 }
 
 void GarminUiHelper::setStatus(QLabel* label, const QString& text, bool isError) {

@@ -59,6 +59,7 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     predictInfoLbl_(new QLabel) {
     for (QPushButton* b : {btn5k_, btn10k_, btnHalf_, btnMarathon_}) {
         b->setCheckable(true);
+        b->setProperty("presetBtn", true);
     }
 
     paceModeRadio_->setChecked(true);
@@ -92,11 +93,11 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     paceInner->setContentsMargins(10, 6, 10, 6);
     paceInner->setSpacing(8);
     auto* paceLbl = GarminUiHelper::makeSectionLabel("Doeltempo:", 85);
-    paceLbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #334155; border: none; background: transparent;");
     paceInner->addWidget(paceLbl);
     paceInner->addWidget(paceMin_);
     paceInner->addWidget(paceSec_);
     paceInner->addStretch();
+    paceBox_->setProperty("goalBox", true);
     paceBox_->setLayout(paceInner);
     paceBox_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 
@@ -104,12 +105,12 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     timeInner->setContentsMargins(10, 6, 10, 6);
     timeInner->setSpacing(8);
     auto* timeLbl = GarminUiHelper::makeSectionLabel("Doeltijd:", 85);
-    timeLbl->setStyleSheet("font-size: 12px; font-weight: 600; color: #334155; border: none; background: transparent;");
     timeInner->addWidget(timeLbl);
     timeInner->addWidget(targetHours_);
     timeInner->addWidget(targetMin_);
     timeInner->addWidget(targetSec_);
     timeInner->addStretch();
+    timeBox_->setProperty("goalBox", true);
     timeBox_->setLayout(timeInner);
     timeBox_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
 
@@ -236,13 +237,9 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
         targetMin_->setEnabled(!byPace);
         targetSec_->setEnabled(!byPace);
 
-        const QString activeStyle =
-            "QFrame { background-color: transparent; border: 1.5px solid #007cc3; border-radius: 8px; }";
-        const QString inactiveStyle =
-            "QFrame { background-color: transparent; border: none; }";
-
-        paceBox_->setStyleSheet(byPace ? activeStyle : inactiveStyle);
-        timeBox_->setStyleSheet(!byPace ? activeStyle : inactiveStyle);
+        // De blauwe rand van het actieve vak staat in appStyleSheet() (QFrame[goalBox="true"][tone="active"])
+        GarminUiHelper::setTone(paceBox_, byPace ? "active" : "");
+        GarminUiHelper::setTone(timeBox_, !byPace ? "active" : "");
 
         if (byPace) {
             const double paceSec = std::max(120.0, paceMin_->value() * 60.0 + paceSec_->value());
@@ -405,17 +402,10 @@ void RaceSimulatorTab::updatePresetButtonStyles(QPushButton* activeBtn) {
     const QList<QPushButton*> buttons = {btn5k_, btn10k_, btnHalf_, btnMarathon_};
     for (QPushButton* btn : buttons) {
         const bool isActive = (btn == activeBtn);
+        // De opmaak van de gekozen knop staat in appStyleSheet() (QPushButton[presetBtn="true"][tone="active"]).
+        // setTone laat de knop opnieuw stylen, zodat de layout de dikkere rand en het vette lettertype meeneemt.
         btn->setChecked(isActive);
-        if (isActive) {
-            btn->setStyleSheet(
-                "QPushButton { background-color: #f0f9ff; color: #007cc3; border: 1.5px solid #007cc3; "
-                "border-radius: 6px; padding: 6px 12px; font-weight: 700; font-size: 12px; }");
-        } else {
-            btn->setStyleSheet(
-                "QPushButton { background-color: #f8fafc; color: #334155; border: 1px solid #cbd5e1; "
-                "border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 12px; }"
-                "QPushButton:hover { border-color: #007cc3; color: #007cc3; }");
-        }
+        GarminUiHelper::setTone(btn, isActive ? "active" : "");
     }
 }
 
