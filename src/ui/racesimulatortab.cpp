@@ -22,7 +22,9 @@
 
 #include "engines/PerformanceModel.h"
 #include "models/gearprmodels.h"
+#include "engines/WeatherSurface.h"
 #include "ui/garminUiHelper.h"
+#include "ui/surfacewidget3d.h"
 
 namespace endurancehub {
 
@@ -55,6 +57,8 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     factorBadge_(GarminUiHelper::makeBadge("Meeste invloed", GarminUiHelper::BadgeTone::Neutral)),
     breakdownLbl_(new QLabel),
     adviceLbl_(new QLabel),
+    surface3D_(new SurfaceWidget3D),
+    surfaceInfoLbl_(new QLabel),
     predictBtn_(GarminUiHelper::makeSecondaryButton("Bereken doeltempo uit mijn records")),
     predictInfoLbl_(new QLabel) {
     for (QPushButton* b : {btn5k_, btn10k_, btnHalf_, btnMarathon_}) {
@@ -203,6 +207,23 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     QFrame* predictCard = GarminUiHelper::makeCard("Voorspel uit je records", predictLayout);
     predictCard->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 
+    surfaceInfoLbl_->setWordWrap(true);
+    surfaceInfoLbl_->setProperty("mutedText", true);
+    auto* surfaceHint = new QLabel(
+        "Hoogte = verwachte eindtijd, bij wind recht tegen. Blauw is snel, rood is traag; het donkere bolletje is je huidige "
+        "instelling. Op de vloer loopt de <b><span style='color:#d97706'>oranje rand</span></b> langs de temperatuur (-5 tot 40 °C) en de "
+        "<b><span style='color:#7c3aed'>paarse rand</span></b> langs de wind (0 tot 40 km/u). Sleep om te draaien, scroll om te zoomen, "
+        "dubbelklik om terug te zetten.");
+    surfaceHint->setWordWrap(true);
+    surfaceHint->setProperty("mutedText", true);
+    auto* surfaceLayout = new QVBoxLayout;
+    surfaceLayout->setSpacing(8);
+    surfaceLayout->addWidget(surfaceHint);
+    surfaceLayout->addWidget(surface3D_, 1);
+    surfaceLayout->addWidget(surfaceInfoLbl_);
+    surface3D_->setMinimumHeight(340);
+    QFrame* surfaceCard = GarminUiHelper::makeCard("3D-weeroppervlak: temperatuur en wind", surfaceLayout);
+
     auto* mainLayout = new QVBoxLayout;
     mainLayout->setContentsMargins(20, 18, 20, 20);
     mainLayout->setSpacing(14);
@@ -215,6 +236,7 @@ RaceSimulatorTab::RaceSimulatorTab(QWidget* parent)
     mainLayout->addLayout(topRow);
     mainLayout->addWidget(predictCard);
     mainLayout->addWidget(resultCard);
+    mainLayout->addWidget(surfaceCard);
     mainLayout->addStretch();
 
     GarminUiHelper::setupScrollableTab(this, mainLayout);
@@ -469,6 +491,26 @@ void RaceSimulatorTab::recalculate() {
                  RaceSimulatorEngine::formatSignedSeconds(res.elevationDelaySeconds)));
 
     adviceLbl_->setText(res.adviceText);
+
+    updateWeatherSurface(input);
+}
+
+// Rekent het oppervlak opnieuw uit voor de huidige afstand, het huidige tempo en de hoogtemeters, en zet het
+// bolletje op de huidige temperatuur en windsnelheid. De tekenkant staat in SurfaceWidget3D.
+void RaceSimulatorTab::updateWeatherSurface(const RaceSimulationInput& input) {
+    constexpr double kTempMinC = -5.0;
+    constexpr double kTempMaxC = 40.0;
+    constexpr double kWindMinKmh = 0.0;
+    constexpr double kWindMaxKmh = 40.0;
+    const WeatherSurfaceGrid grid =
+        WeatherSurface::compute(input, kTempMinC, kTempMaxC, kWindMinKmh, kWindMaxKmh, 31, 21);
+    surface3D_->setSurface(grid, input.temperatureC, input.windSpeedKmh);
+    surfaceInfoLbl_->setText(
+        QString("Snelst: %1 (koud en windstil)  |  Traagst: %2 (%3 °C en %4 km/u wind tegen)")
+            .arg(RaceSimulatorEngine::formatDurationHms(grid.minSeconds))
+            .arg(RaceSimulatorEngine::formatDurationHms(grid.maxSeconds))
+            .arg(kTempMaxC, 0, 'f', 0)
+            .arg(kWindMaxKmh, 0, 'f', 0));
 }
 
 } // namespace endurancehub

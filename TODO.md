@@ -48,7 +48,7 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 | **54** bug-ticket (groen, README) | Klaar | Optioneel een derde ticket |
 | **55** bug melden bij ander project (groen, README) | **Open** | Issue aanmaken bij een ander open-sourceproject, link met `Vereiste 55: ...` in de README |
 | **56** GUI | Klaar | - |
-| **57** OpenGL / 3D | Open, optioneel | Alleen als er tijd over is, bv. een 3D-hoogteprofiel van een route (`QOpenGLWidget`). Eerst de exacte tekst in de docx nalezen |
+| **57** OpenGL / 3D | **Klaar** (3D-weeroppervlak in de simulatortab: `WeatherSurface` met tests, `SurfaceWidget3D` met OpenGL, README-sectie) | Optioneel: een 3D-weergave van een route als er tijd over is |
 | **58** externe bibliotheek (niet Qt) | **Klaar** (Eigen 3.4.0 in `third_party/eigen`, gewogen kleinste-kwadratenfit met QR in `PerformanceModel`, voorspelvak in de simulatortab, README-sectie) | - |
 | **59** hardware (UART, BT, ...) | **Klaar** (PSoC 6 via UART: protocol, `PsocLink`, firmware met RGB-LED en knop, kaart in de app, README) | Optioneel: TFT-scherm met scherm 1 tot 3 (`WORKOUT`/`RECOVERY`), UML bijwerken met `PsocLink` en `PsocPanel` |
 | **60** nice extra | **Klaar** | Intervals.icu-synchronisatie, `IntervalsParser` met test zonder sleutel, README-sectie en demo-modus |
@@ -70,9 +70,9 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
   - [ ] Opnemen in `CMakeLists.txt`: liefst als header-only bestand in de repo (bv. `third_party/`) of via `FetchContent`; de bouw moet nog steeds van nul werken op een schone pc
   - [ ] `// Vereiste 58: ...` met de exacte tekst uit de docx bij het gebruik, plus uitleg waarvoor ze dient
   - [ ] Bouwinstructies in de README aanpassen en de licentie van de bibliotheek vermelden
-- [ ] **Vereiste 57: OpenGL / 3D (2,25 p)** *(optioneel, enkel als alles anders af is)*
-  - [ ] Eerst de exacte tekst in de docx nalezen
-  - [ ] Idee: 3D-hoogteprofiel van een route (GPX-hoogtegegevens) in een `QOpenGLWidget` bij `RoutesJournalTab`
+- [x] **Vereiste 57: OpenGL / 3D (2,25 p)**: klaar. 3D-weeroppervlak in de wedstrijdsimulator (`WeatherSurface` in `src/engines` met `tests/test_weathersurface.cpp`, `SurfaceWidget3D` met `QOpenGLWidget` in `src/ui`), `// Vereiste 57: usage of OpenGL or other 3D engine` in `surfacewidget3d.cpp`, README-sectie en UML.
+  - [ ] Zelf nog bekijken in de app: simulatortab, onderaan de kaart "3D-weeroppervlak"; slepen draait, scrollen zoomt, het bolletje volgt temperatuur en wind
+  - [ ] Optioneel later: 3D-hoogteprofiel van een route (vraagt hoogtepunten per route, nu worden enkel totalen bewaard)
 - [ ] **Demo-modus & dummy data voor de docent** *(fase 2)*: plan staat hieronder (8 stappen, begint met een rode test)
 - [ ] **Vereiste 1: UML bijwerken** zodra er klassen bijkomen (bv. `PsocLink`) *(telkens)*
 - [ ] **Vereiste 18: commits verspreid over de dagen** *(doorlopend)*; geen drie commits in dezelfde minuut

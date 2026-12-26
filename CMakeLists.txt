@@ -9,7 +9,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network OpenGLWidgets)
 # Optioneel: zonder Qt Serial Port bouwt de app gewoon, maar zonder koppeling met het PSoC-bord.
 find_package(Qt6 OPTIONAL_COMPONENTS SerialPort)
 
@@ -49,6 +49,8 @@ set(UI_SHARED_SOURCES
     src/ui/psocpanel.cpp
     src/ui/workoutprofilewidget.h
     src/ui/workoutprofilewidget.cpp
+    src/ui/surfacewidget3d.h
+    src/ui/surfacewidget3d.cpp
 )
 
 # Tabbladen
@@ -86,7 +88,7 @@ target_include_directories(EnduranceHub PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ui"
 )
-target_link_libraries(EnduranceHub PRIVATE endurancehub_core Qt6::Widgets Qt6::Network)
+target_link_libraries(EnduranceHub PRIVATE endurancehub_core Qt6::Widgets Qt6::Network Qt6::OpenGLWidgets)
 
 if(MINGW)
     target_compile_options(endurancehub_core PRIVATE -Wall -Wextra -Wpedantic)
