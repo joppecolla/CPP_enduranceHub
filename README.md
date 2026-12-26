@@ -7,7 +7,7 @@ workouts (e.g. intervals + long run) can follow each other, based on workout con
 Vereiste 20: working build manual as readme on GitHub (project must be possible to build from scratch on a clean PC)
 
 Requirements (Windows, tested with Qt 6.11.2 and MinGW 13.1):
-- Qt 6.x with the "MinGW 64-bit" kit, installed via the Qt Online Installer. Also tick *Qt Creator*, *CMake* and *Ninja* under *Tools*
+- Qt 6.x with the "MinGW 64-bit" kit, installed via the Qt Online Installer. Also tick *Qt Creator*, *CMake* and *Ninja* under *Tools*. The OpenGL widgets used for the 3D weather surface are part of the standard Qt install, nothing extra is needed
 - Git
 - Optional: the Qt module *Qt Serial Port*, only needed for the PSoC board (see [PSoC board](#psoc-board-optional)). Without it the app builds and runs normally, just without the board connection
 
@@ -42,6 +42,8 @@ race simulator works too. Changes you make in demo mode are lost at the next sta
 
 The choice of folder is the class `DataLocation`, the made-up data comes from `DemoDataGenerator`. Both are covered by unit tests
 (`tests/test_datalocation.cpp`, `tests/test_demodata.cpp`, part of `ctest`).
+
+## Features and extras
 
 ### Intervals.icu sync (optional)
 The tab *Hardware & Sync* connects to the [Intervals.icu](https://intervals.icu) REST API, which collects the data of a sports
@@ -109,6 +111,21 @@ It is a model, not a guarantee: it is most reliable for efforts of roughly 3 to 
 
 The fit and the choice of model are covered by `tests/test_performancemodel.cpp` (part of `ctest`), with expected
 values calculated by hand before the code existed.
+
+### 3D weather surface (OpenGL)
+
+The *Race simulator* tab has a card *3D-weeroppervlak: temperatuur en wind*. It draws a 3D surface with OpenGL: the two
+horizontal axes are the temperature (-5 to 40 °C) and the head-wind speed (0 to 40 km/h), the height is your expected
+finish time for the current distance, pace and elevation. You see in one picture how heat and wind add up and where
+your current setting lies (the dark marker, with your finish time on that spot). A legend in the corner names the axes and
+the fastest and slowest time. Drag to rotate, scroll to zoom, double-click to reset. The coloured edges on the
+floor show the axes (orange = temperature, purple = wind). The surface always assumes wind from the front, otherwise the wind axis would do nothing;
+the flat part at high wind is the 25% cap of the wind model in `RaceSimulatorEngine`.
+
+The numbers come from the class `WeatherSurface` (`src/engines/WeatherSurface.cpp`): it calls `RaceSimulatorEngine::simulate`
+for every grid point and builds the vertices, triangles, marker position and colours without any OpenGL. That part is covered by
+`tests/test_weathersurface.cpp` (part of `ctest`), written before the code. The drawing itself is `SurfaceWidget3D`
+(`src/ui/surfacewidget3d.cpp`, a `QOpenGLWidget` with its own shaders, buffers, perspective camera and depth buffer); it was checked by eye.
 
 ## Solved bug tickets
 Vereiste 54: solve bug ticket (with pull request or commit message issue link and issue branch)
@@ -234,6 +251,23 @@ classDiagram
         +predictTimeSec(fit, distanceKm)$ double
         +predictFromRecords(records, distanceKm)$ RacePrediction
         +distanceKmFromLabel(QString)$ double
+    }
+    class WeatherSurface {
+        +compute(base, tempMin, tempMax, windMin, windMax, tempSteps, windSteps)$ WeatherSurfaceGrid
+        +buildVertices(grid)$ vector~SurfaceVertex~
+        +buildTriangleIndices(grid)$ vector~uint~
+        +markerAt(grid, tempC, windKmh)$ SurfaceVertex
+        +colorForHeight(t, r, g, b)$
+    }
+    class WeatherSurfaceGrid {
+        +tempSteps int
+        +windSteps int
+        +seconds vector~double~
+        +at(ti, wi) double
+    }
+    class SurfaceVertex {
+        +x, y, z float
+        +r, g, b float
     }
     class Eigen:::external {
         <<external>>
@@ -446,6 +480,9 @@ classDiagram
     PerformanceModel ..> Eigen : least-squares fit (QR)
     PerformanceModel ..> RaceSimulatorEngine : Riegel fallback
     PerformanceModel ..> PersonalRecord : records come from here (via the UI)
+    WeatherSurface ..> RaceSimulatorEngine : simulate per grid point (head-wind)
+    WeatherSurface ..> WeatherSurfaceGrid : result
+    WeatherSurface ..> SurfaceVertex : vertices to draw
     PsocLink ..> PsocProtocol : formats and parses lines
 
     classDef external fill:#eef4ff,stroke:#5b7bd5,color:#1f3a8a
@@ -494,6 +531,14 @@ classDiagram
     }
     class RaceSimulatorTab {
         -predictFromRecords()
+        -updateWeatherSurface(input)
+    }
+    class SurfaceWidget3D {
+        -WeatherSurfaceGrid grid_
+        +setSurface(grid, tempC, windKmh)
+        #initializeGL()
+        #paintGL()
+        #mouse and wheel events
     }
     class GearPrTab {
         -Repository~RunningShoe~ shoes_
@@ -598,10 +643,14 @@ classDiagram
     PsocPanel ..> PsocLink : connect, test score, events
     MainWindow ..> PsocLink : TodayTab::readinessChanged to sendReadiness
     RaceSimulatorTab ..> PerformanceModel : predict from records
+    QOpenGLWidget <|-- SurfaceWidget3D
+    RaceSimulatorTab *-- SurfaceWidget3D
+    RaceSimulatorTab ..> WeatherSurface : grid and marker
+    SurfaceWidget3D ..> WeatherSurface : vertices, triangles, colours
 ```
 
 **How the UI uses the models:** `TodayTab` uses `ReadinessEngine` and `WorkoutLibrary`; `ZonesTab` owns a
-`ZoneCalculator`; `RaceSimulatorTab` uses `RaceSimulatorEngine` and `PerformanceModel` (records from `GearPrStorage`); `GearPrTab` owns `Repository<RunningShoe>` and
+`ZoneCalculator`; `RaceSimulatorTab` uses `RaceSimulatorEngine`, `PerformanceModel` (records from `GearPrStorage`) and `WeatherSurface`, whose numbers `SurfaceWidget3D` draws with OpenGL; `GearPrTab` owns `Repository<RunningShoe>` and
 `Repository<PersonalRecord>`; `BuildWeatherTab` uses `BuildWeatherEngine` and `BuildWeatherStorage`;
 `WorkoutBuilderTab` keeps `WorkoutPlan` objects and saves them with `WorkoutStorage`;
 `HardwareSyncTab` and `RoutesJournalTab` use `HardwareSyncStorage`, and `HardwareSyncTab` converts the Intervals.icu answers with `IntervalsParser`; `HardwareSyncTab` shows the `PsocPanel`, which controls the `PsocLink` that `MainWindow` connects to `TodayTab`; `TodayTab` and `SlaapscoreCard` use `SleepStorage`. All storage classes ask `DataLocation` for their folder (the real `data/` or the demo folder); `main()` calls `DemoDataGenerator::refreshIfDemo()` at startup and `MainWindow` shows the DEMO-DATA banner when `DataLocation::current().isDemo` is true.

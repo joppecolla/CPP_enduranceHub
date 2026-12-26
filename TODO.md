@@ -7,8 +7,8 @@ In deze volgorde:
 1. [x] **UML bijwerken (vereiste 1)**: in de README bij "Models & engines" `DataLocation` (+ `DataLocationInfo`), `DemoDataGenerator` (+ `DemoData`) en `IntervalsParser` toevoegen, met pijlen: opslagklassen gebruiken `DataLocation`, `DemoDataGenerator` gebruikt `HardwareSyncStorage` en `GearPrStorage`, `HardwareSyncTab` gebruikt `IntervalsParser`. Daarna de "How the UI uses the models"-zin bijwerken. Eigen branch, dan een pull request.
 2. [x] **Je echte sync nog eens testen** (Hardware & Sync, met je sleutel) sinds de parser verhuisd is, en kijken of de gele DEMO-balk weg is bij je eigen data.
 3. [x] **Stylesheet opruimen**: klaar. Alle `setStyleSheet`-aanroepen in de UI zijn weg (enkel `app.setStyleSheet` in `main.cpp` blijft); de opmaak staat in `GarminUiHelper::appStyleSheet()` via eigenschappen en `setTone`, de navigatieknoppen gebruiken `:checked`, en de stylesheet wordt maar één keer toegepast. Ook het afgeknipte datumveld in de workout-editor is opgelost (eigen padding voor `QDateEdit`).
-4. [ ] **Bug: Body Battery-balk vult nooit de hele breedte** (Start-tab, `garmincards.cpp`, `updateVisuals`: vaste maximumbreedte van 260 px, de grijze balk eronder is zo breed als de kaart). Bug-flow: issue op GitHub, branch `fix/issue-<nr>-body-battery-balk`, commit met `Fixes #<nr>`, PR, rij in de README bij "Solved bug tickets". Oplossing: verhouding in plaats van vaste breedte (layout met stretch `val` en `100 - val`).
-5. [ ] **Vereiste 55: bug melden bij een ander project** (gaat nu niet): issue aanmaken en `Vereiste 55: report a bug ticket on another project` met de link in de README.
+4. [x] **Body Battery-balk gerepareerd** (vulling is nu een deel van de balk in plaats van een vaste breedte van 260 px). Geen bug-ticket voor vereiste 54: dat telt enkel als iemand anders het ticket maakt.
+5. [ ] **Vereiste 55: bug melden bij een ander project (uitgesteld, het enige vereiste dat nog open staat).** Zoek een echt probleem in een open-sourceproject dat je zelf gebruikt (controleer eerst of het al gemeld is, geef stappen, verwacht en werkelijk gedrag en de versie), maak het issue zelf aan en zet `Vereiste 55: report a bug ticket on another project` met de link in de README bij "Solved bug tickets".
 6. [ ] **Optioneel: weken in Opbouw & Weer koppelen aan gesynchroniseerde activiteiten.** Na een sync deelt de app de opgehaalde activiteiten zelf in weken in (afstand en gemiddeld tempo/hartslag per week uit de echte data). Het weer blijft handmatig: jij voegt het zelf toe per week. Idee: een functie in `src/engines` of `src/models` die een lijst `RunActivity` per ISO-week groepeert en een `BuildWeek` teruggeeft (testbaar zonder UI; eerst een falende test), daarna een knop 'Weken uit sync vullen' in `BuildWeatherTab` die bestaande weken niet overschrijft en het weerveld van een bestaande week laat staan. Let op: in demo-modus bestaan de activiteiten ook (data/demo), dus het werkt daar ook.
 7. [ ] **Extra: TFT-scherm op het PSoC-bord** (scherm 1 tot 3 met `WORKOUT`/`RECOVERY`, zie "Vereiste 59: PSoC koppelen via UART" verderop).
 8. [ ] **Optioneel, als er tijd over is:** 57 (OpenGL / 3D-hoogteprofiel), weer en wedstrijdvoorspelling met Open-Meteo, voorbeeldworkouts en een bouwplan in de demo-data (nu leeg), melding bij "Haal wellness uit sync" zichtbaarder maken.
@@ -48,7 +48,7 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 | **54** bug-ticket (groen, README) | Klaar | Optioneel een derde ticket |
 | **55** bug melden bij ander project (groen, README) | **Open** | Issue aanmaken bij een ander open-sourceproject, link met `Vereiste 55: ...` in de README |
 | **56** GUI | Klaar | - |
-| **57** OpenGL / 3D | Open, optioneel | Alleen als er tijd over is, bv. een 3D-hoogteprofiel van een route (`QOpenGLWidget`). Eerst de exacte tekst in de docx nalezen |
+| **57** OpenGL / 3D | **Klaar** (3D-weeroppervlak in de simulatortab: `WeatherSurface` met tests, `SurfaceWidget3D` met OpenGL, README-sectie) | Optioneel: een 3D-weergave van een route als er tijd over is |
 | **58** externe bibliotheek (niet Qt) | **Klaar** (Eigen 3.4.0 in `third_party/eigen`, gewogen kleinste-kwadratenfit met QR in `PerformanceModel`, voorspelvak in de simulatortab, README-sectie) | - |
 | **59** hardware (UART, BT, ...) | **Klaar** (PSoC 6 via UART: protocol, `PsocLink`, firmware met RGB-LED en knop, kaart in de app, README) | Optioneel: TFT-scherm met scherm 1 tot 3 (`WORKOUT`/`RECOVERY`), UML bijwerken met `PsocLink` en `PsocPanel` |
 | **60** nice extra | **Klaar** | Intervals.icu-synchronisatie, `IntervalsParser` met test zonder sleutel, README-sectie en demo-modus |
@@ -70,9 +70,9 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
   - [ ] Opnemen in `CMakeLists.txt`: liefst als header-only bestand in de repo (bv. `third_party/`) of via `FetchContent`; de bouw moet nog steeds van nul werken op een schone pc
   - [ ] `// Vereiste 58: ...` met de exacte tekst uit de docx bij het gebruik, plus uitleg waarvoor ze dient
   - [ ] Bouwinstructies in de README aanpassen en de licentie van de bibliotheek vermelden
-- [ ] **Vereiste 57: OpenGL / 3D (2,25 p)** *(optioneel, enkel als alles anders af is)*
-  - [ ] Eerst de exacte tekst in de docx nalezen
-  - [ ] Idee: 3D-hoogteprofiel van een route (GPX-hoogtegegevens) in een `QOpenGLWidget` bij `RoutesJournalTab`
+- [x] **Vereiste 57: OpenGL / 3D (2,25 p)**: klaar. 3D-weeroppervlak in de wedstrijdsimulator (`WeatherSurface` in `src/engines` met `tests/test_weathersurface.cpp`, `SurfaceWidget3D` met `QOpenGLWidget` in `src/ui`), `// Vereiste 57: usage of OpenGL or other 3D engine` in `surfacewidget3d.cpp`, README-sectie en UML.
+  - [ ] Zelf nog bekijken in de app: simulatortab, onderaan de kaart "3D-weeroppervlak"; slepen draait, scrollen zoomt, het bolletje volgt temperatuur en wind
+  - [ ] Optioneel later: 3D-hoogteprofiel van een route (vraagt hoogtepunten per route, nu worden enkel totalen bewaard)
 - [ ] **Demo-modus & dummy data voor de docent** *(fase 2)*: plan staat hieronder (8 stappen, begint met een rode test)
 - [ ] **Vereiste 1: UML bijwerken** zodra er klassen bijkomen (bv. `PsocLink`) *(telkens)*
 - [ ] **Vereiste 18: commits verspreid over de dagen** *(doorlopend)*; geen drie commits in dezelfde minuut

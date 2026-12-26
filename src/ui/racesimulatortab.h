@@ -14,6 +14,8 @@ class QSpinBox;
 
 namespace endurancehub {
 
+class SurfaceWidget3D;
+
 class RaceSimulatorTab : public QWidget {
     Q_OBJECT
 
@@ -31,6 +33,7 @@ private:
     void syncTimeWidgetsFromPace(double distanceKm, double paceSecPerKm);
     double readTargetTimeSeconds() const;
     void updatePresetButtonStyles(QPushButton* activeBtn);
+    void updateWeatherSurface(const RaceSimulationInput& input);
 
     QPushButton* btn5k_;
     QPushButton* btn10k_;
@@ -66,6 +69,9 @@ private:
     QLabel* factorBadge_;
     QLabel* breakdownLbl_;
     QLabel* adviceLbl_;
+
+    SurfaceWidget3D* surface3D_;
+    QLabel* surfaceInfoLbl_;
 
     QPushButton* predictBtn_;
     QLabel* predictInfoLbl_;
