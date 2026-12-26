@@ -60,6 +60,10 @@ public:
     // rasterpunten en blijft binnen het raster als de waarden erbuiten vallen.
     static SurfaceVertex markerAt(const WeatherSurfaceGrid& grid, double tempC, double windKmh);
 
+    // De verwachte eindtijd in seconden op een willekeurige plek van het oppervlak (niet alleen op een rasterpunt):
+    // interpoleert tussen de vier rasterpunten eromheen en blijft binnen het raster. Geeft 0 bij een leeg raster.
+    static double secondsAt(const WeatherSurfaceGrid& grid, double tempC, double windKmh);
+
     // Kleur bij een hoogte t van 0 tot 1: blauw (snel) via groen naar rood (traag). Waarden buiten 0..1
     // worden afgekapt.
     static void colorForHeight(float t, float& r, float& g, float& b);

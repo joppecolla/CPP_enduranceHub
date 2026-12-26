@@ -20,6 +20,8 @@
 //     hoeken; buiten het raster wordt het vastgezet op de rand
 //  8. kleur: 0 = blauw (0,2 / 0,6 / 1,0), 0,5 = groen (0,3 / 0,8 / 0,3), 1 = rood (0,9 / 0,2 / 0,2), 0,25 zit precies
 //     tussen blauw en groen, buiten 0..1 wordt afgekapt
+// 10. tijd op een plek (nodig voor het label bij het bolletje): op een rasterpunt gelijk aan dat punt; in het midden
+//     van een hokje het gemiddelde van de vier hoeken; buiten het raster vastgezet op de rand; leeg raster -> 0
 //  9. ongeldige invoer -> std::invalid_argument: minder dan 2 punten op een as, een maximum kleiner dan het minimum
 // Draaien: ctest --test-dir build --output-on-failure (de test geeft 0 terug als alles klopt).
 
@@ -180,6 +182,17 @@ int main() {
         CHECK_NEAR(r, 0.2, 1e-6);
         WeatherSurface::colorForHeight(9.0f, r, g, b);
         CHECK_NEAR(r, 0.9, 1e-6);
+    }
+
+    // 10. Tijd op een plek
+    {
+        CHECK_NEAR(WeatherSurface::secondsAt(grid, 20.0, 10.0), grid.at(2, 1), 1e-9);
+        CHECK_NEAR(WeatherSurface::secondsAt(grid, 0.0, 0.0), grid.at(0, 0), 1e-9);
+        const double avg = (grid.at(1, 0) + grid.at(2, 0) + grid.at(1, 1) + grid.at(2, 1)) / 4.0;
+        CHECK_NEAR(WeatherSurface::secondsAt(grid, 15.0, 5.0), avg, 1e-9);
+        CHECK_NEAR(WeatherSurface::secondsAt(grid, 99.0, -5.0), grid.at(4, 0), 1e-9);
+        CHECK_NEAR(WeatherSurface::secondsAt(grid, -50.0, 500.0), grid.at(0, 3), 1e-9);
+        CHECK_NEAR(WeatherSurface::secondsAt(WeatherSurfaceGrid(), 10.0, 10.0), 0.0, 1e-9);
     }
 
     // 9. Ongeldige invoer

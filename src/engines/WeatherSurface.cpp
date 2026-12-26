@@ -26,6 +26,17 @@ double axisPosition(double value, double minValue, double maxValue, int steps) {
     return std::clamp((value - minValue) / range, 0.0, 1.0) * (steps - 1);
 }
 
+// Tijd op een plek van het raster, gegeven als kommagetal-posities (zie axisPosition): interpoleert tussen de
+// vier rasterpunten eromheen.
+double interpolateSeconds(const WeatherSurfaceGrid& grid, double tPos, double wPos) {
+    const int t0 = std::min(static_cast<int>(std::floor(tPos)), grid.tempSteps - 2);
+    const int w0 = std::min(static_cast<int>(std::floor(wPos)), grid.windSteps - 2);
+    const double ft = tPos - t0;
+    const double fw = wPos - w0;
+    return grid.at(t0, w0) * (1.0 - ft) * (1.0 - fw) + grid.at(t0 + 1, w0) * ft * (1.0 - fw)
+         + grid.at(t0, w0 + 1) * (1.0 - ft) * fw + grid.at(t0 + 1, w0 + 1) * ft * fw;
+}
+
 bool gridIsUsable(const WeatherSurfaceGrid& grid) {
     return grid.tempSteps >= 2 && grid.windSteps >= 2
         && grid.seconds.size() == static_cast<size_t>(grid.tempSteps) * grid.windSteps;
@@ -114,20 +125,22 @@ SurfaceVertex WeatherSurface::markerAt(const WeatherSurfaceGrid& grid, double te
     const double tPos = axisPosition(tempC, grid.tempMinC, grid.tempMaxC, grid.tempSteps);
     const double wPos = axisPosition(windKmh, grid.windMinKmh, grid.windMaxKmh, grid.windSteps);
 
-    // Interpoleer de tijd tussen de vier rasterpunten rond de positie
-    const int t0 = std::min(static_cast<int>(std::floor(tPos)), grid.tempSteps - 2);
-    const int w0 = std::min(static_cast<int>(std::floor(wPos)), grid.windSteps - 2);
-    const double ft = tPos - t0;
-    const double fw = wPos - w0;
-    const double seconds =
-        grid.at(t0, w0) * (1.0 - ft) * (1.0 - fw) + grid.at(t0 + 1, w0) * ft * (1.0 - fw)
-        + grid.at(t0, w0 + 1) * (1.0 - ft) * fw + grid.at(t0 + 1, w0 + 1) * ft * fw;
+    const double seconds = interpolateSeconds(grid, tPos, wPos);
 
     marker.x = static_cast<float>(-1.0 + 2.0 * tPos / (grid.tempSteps - 1));
     marker.z = static_cast<float>(-1.0 + 2.0 * wPos / (grid.windSteps - 1));
     marker.y = normalizedHeight(grid, seconds);
     colorForHeight(marker.y, marker.r, marker.g, marker.b);
     return marker;
+}
+
+double WeatherSurface::secondsAt(const WeatherSurfaceGrid& grid, double tempC, double windKmh) {
+    if (!gridIsUsable(grid)) {
+        return 0.0;
+    }
+    return interpolateSeconds(grid,
+                              axisPosition(tempC, grid.tempMinC, grid.tempMaxC, grid.tempSteps),
+                              axisPosition(windKmh, grid.windMinKmh, grid.windMaxKmh, grid.windSteps));
 }
 
 void WeatherSurface::colorForHeight(float t, float& r, float& g, float& b) {
