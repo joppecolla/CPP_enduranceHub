@@ -195,6 +195,7 @@ BodyBatteryCard::BodyBatteryCard(QWidget* parent) : QFrame(parent) {
     barLayout->setContentsMargins(0, 0, 0, 0);
     barFill = new QFrame();
     barFill->setProperty("energyBar", "fill");
+    barFill->setMinimumWidth(12);   // ook bij een lage waarde blijft er iets zichtbaar
     barLayout->addWidget(barFill);
     barLayout->addStretch();
     main->addStretch();
@@ -230,8 +231,11 @@ void BodyBatteryCard::updateVisuals(int val) {
         adviceValLbl->setText("Herstel / overslaan");
         GarminUiHelper::setTone(barFill, "bad");
     }
-    int fillW = static_cast<int>((val / 100.0) * 260);
-    barFill->setFixedWidth(qMax(12, fillW));
+    // De vulling is een deel van de balk, geen vaste breedte: de layout verdeelt de ruimte in de
+    // verhouding val : (100 - val), dus 100 vult de hele balk en 50 precies de helft, ook als de kaart groeit.
+    auto* barLayout = static_cast<QHBoxLayout*>(barBg->layout());
+    barLayout->setStretch(0, val);
+    barLayout->setStretch(1, 100 - val);
 }
 
 } // namespace endurancehub
