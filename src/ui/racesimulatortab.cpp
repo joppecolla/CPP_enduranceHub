@@ -505,10 +505,14 @@ void RaceSimulatorTab::updateWeatherSurface(const RaceSimulationInput& input) {
     const WeatherSurfaceGrid grid =
         WeatherSurface::compute(input, kTempMinC, kTempMaxC, kWindMinKmh, kWindMaxKmh, 31, 21);
     surface3D_->setSurface(grid, input.temperatureC, input.windSpeedKmh);
+    const double mine = WeatherSurface::secondsAt(grid, input.temperatureC, input.windSpeedKmh);
     surfaceInfoLbl_->setText(
-        QString("Snelst: %1 (koud en windstil)  |  Traagst: %2 (%3 °C en %4 km/u wind tegen)")
-            .arg(RaceSimulatorEngine::formatDurationHms(grid.minSeconds))
-            .arg(RaceSimulatorEngine::formatDurationHms(grid.maxSeconds))
+        QString("Jouw instelling bij wind recht tegen: %1, %2 ten opzichte van het snelste punt (%3).\n"
+                "Snelst: %3 (koud en windstil)  |  Traagst: %4 (%5 °C en %6 km/u wind tegen)")
+            .arg(RaceSimulatorEngine::formatDurationHms(mine),
+                 RaceSimulatorEngine::formatSignedSeconds(mine - grid.minSeconds),
+                 RaceSimulatorEngine::formatDurationHms(grid.minSeconds),
+                 RaceSimulatorEngine::formatDurationHms(grid.maxSeconds))
             .arg(kTempMaxC, 0, 'f', 0)
             .arg(kWindMaxKmh, 0, 'f', 0));
 }

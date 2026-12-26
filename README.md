@@ -117,7 +117,8 @@ values calculated by hand before the code existed.
 The *Race simulator* tab has a card *3D-weeroppervlak: temperatuur en wind*. It draws a 3D surface with OpenGL: the two
 horizontal axes are the temperature (-5 to 40 °C) and the head-wind speed (0 to 40 km/h), the height is your expected
 finish time for the current distance, pace and elevation. You see in one picture how heat and wind add up and where
-your current setting lies (the dark marker). Drag to rotate, scroll to zoom, double-click to reset. The coloured edges on the
+your current setting lies (the dark marker, with your finish time on that spot). A legend in the corner names the axes and
+the fastest and slowest time. Drag to rotate, scroll to zoom, double-click to reset. The coloured edges on the
 floor show the axes (orange = temperature, purple = wind). The surface always assumes wind from the front, otherwise the wind axis would do nothing;
 the flat part at high wind is the 25% cap of the wind model in `RaceSimulatorEngine`.
 

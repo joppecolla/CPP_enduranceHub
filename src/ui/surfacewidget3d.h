@@ -5,6 +5,7 @@
 #include <QOpenGLShaderProgram>
 #include <QOpenGLVertexArrayObject>
 #include <QOpenGLWidget>
+#include <QMatrix4x4>
 #include <QPoint>
 
 #include <vector>
@@ -42,6 +43,7 @@ private:
     void rebuildGeometry();
     void uploadGeometry();
     void drawRange(GLenum mode, int firstIndex, int count);
+    void drawLabels(const QMatrix4x4& mvp);
 
     WeatherSurfaceGrid grid_;
     double markerTempC_ = 0.0;
@@ -52,6 +54,7 @@ private:
     // Alles staat in één hoekpuntbuffer en één indexbuffer; de vier delen hieronder zijn stukken daarvan.
     std::vector<SurfaceVertex> vertices_;
     std::vector<unsigned int> indices_;
+    int surfaceVertexCount_ = 0;
     int surfaceTriFirst_ = 0, surfaceTriCount_ = 0;
     int wireFirst_ = 0, wireCount_ = 0;
     int floorFirst_ = 0, floorCount_ = 0;
