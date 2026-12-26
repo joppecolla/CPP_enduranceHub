@@ -48,3 +48,7 @@ add_test(NAME intervalsparser COMMAND test_intervalsparser)
 add_executable(test_wellness test_wellness.cpp)
 target_link_libraries(test_wellness PRIVATE endurancehub_core)
 add_test(NAME wellness COMMAND test_wellness)
+
+add_executable(test_weathersurface test_weathersurface.cpp)
+target_link_libraries(test_weathersurface PRIVATE endurancehub_core)
+add_test(NAME weathersurface COMMAND test_weathersurface)
