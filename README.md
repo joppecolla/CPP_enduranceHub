@@ -43,6 +43,8 @@ race simulator works too. Changes you make in demo mode are lost at the next sta
 The choice of folder is the class `DataLocation`, the made-up data comes from `DemoDataGenerator`. Both are covered by unit tests
 (`tests/test_datalocation.cpp`, `tests/test_demodata.cpp`, part of `ctest`).
 
+## Features and extras
+
 ### Intervals.icu sync (optional)
 The tab *Hardware & Sync* connects to the [Intervals.icu](https://intervals.icu) REST API, which collects the data of a sports
 watch such as Garmin. One click on *Synchroniseren* fetches, for the chosen number of days:
