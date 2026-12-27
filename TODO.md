@@ -8,7 +8,7 @@ In deze volgorde:
 2. [x] **Je echte sync nog eens testen** (Hardware & Sync, met je sleutel) sinds de parser verhuisd is, en kijken of de gele DEMO-balk weg is bij je eigen data.
 3. [x] **Stylesheet opruimen**: klaar. Alle `setStyleSheet`-aanroepen in de UI zijn weg (enkel `app.setStyleSheet` in `main.cpp` blijft); de opmaak staat in `GarminUiHelper::appStyleSheet()` via eigenschappen en `setTone`, de navigatieknoppen gebruiken `:checked`, en de stylesheet wordt maar één keer toegepast. Ook het afgeknipte datumveld in de workout-editor is opgelost (eigen padding voor `QDateEdit`).
 4. [x] **Body Battery-balk gerepareerd** (vulling is nu een deel van de balk in plaats van een vaste breedte van 260 px). Geen bug-ticket voor vereiste 54: dat telt enkel als iemand anders het ticket maakt.
-5. [ ] **Vereiste 55: bug melden bij een ander project (uitgesteld, het enige vereiste dat nog open staat).** Zoek een echt probleem in een open-sourceproject dat je zelf gebruikt (controleer eerst of het al gemeld is, geef stappen, verwacht en werkelijk gedrag en de versie), maak het issue zelf aan en zet `Vereiste 55: report a bug ticket on another project` met de link in de README bij "Solved bug tickets".
+5. [x] **Vereiste 55: bug melden bij een ander project: klaar** (issue #1 bij FitnessQuest, link in de README onder "Bug reported on another project"). Oude opdracht:  Zoek een echt probleem in een open-sourceproject dat je zelf gebruikt (controleer eerst of het al gemeld is, geef stappen, verwacht en werkelijk gedrag en de versie), maak het issue zelf aan en zet `Vereiste 55: report a bug ticket on another project` met de link in de README bij "Solved bug tickets".
 6. [ ] **Optioneel: weken in Opbouw & Weer koppelen aan gesynchroniseerde activiteiten.** Na een sync deelt de app de opgehaalde activiteiten zelf in weken in (afstand en gemiddeld tempo/hartslag per week uit de echte data). Het weer blijft handmatig: jij voegt het zelf toe per week. Idee: een functie in `src/engines` of `src/models` die een lijst `RunActivity` per ISO-week groepeert en een `BuildWeek` teruggeeft (testbaar zonder UI; eerst een falende test), daarna een knop 'Weken uit sync vullen' in `BuildWeatherTab` die bestaande weken niet overschrijft en het weerveld van een bestaande week laat staan. Let op: in demo-modus bestaan de activiteiten ook (data/demo), dus het werkt daar ook.
 7. [ ] **Extra: TFT-scherm op het PSoC-bord** (scherm 1 tot 3 met `WORKOUT`/`RECOVERY`, zie "Vereiste 59: PSoC koppelen via UART" verderop).
 8. [ ] **Optioneel, als er tijd over is:** 57 (OpenGL / 3D-hoogteprofiel), weer en wedstrijdvoorspelling met Open-Meteo, voorbeeldworkouts en een bouwplan in de demo-data (nu leeg), melding bij "Haal wellness uit sync" zichtbaarder maken.
@@ -46,7 +46,7 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
 | **52** signals/slots | Klaar | Mooi extra voorbeeld: `workoutsChanged()` en een signal van `PsocLink` |
 | **53** TDD | **Klaar** (tests voor zones, readiness, workoutstorage, workoutplan, psocprotocol, psoclink, racesimulator (Riegel), performancemodel (Critical Speed), demodata, datalocation, intervalsparser, wellness; echte rood-groen-rondes: bug #6, PSoC-protocol, Riegel, Critical Speed, DemoDataGenerator, DataLocation, IntervalsParser) | Doorlopend nieuwe tests aan `tests/CMakeLists.txt` toevoegen |
 | **54** bug-ticket (groen, README) | Klaar | Optioneel een derde ticket |
-| **55** bug melden bij ander project (groen, README) | **Open** | Issue aanmaken bij een ander open-sourceproject, link met `Vereiste 55: ...` in de README |
+| **55** bug melden bij ander project (groen, README) | **Klaar** | Issue aanmaken bij een ander open-sourceproject, link met `Vereiste 55: ...` in de README |
 | **56** GUI | Klaar | - |
 | **57** OpenGL / 3D | **Klaar** (3D-weeroppervlak in de simulatortab: `WeatherSurface` met tests, `SurfaceWidget3D` met OpenGL, README-sectie) | Optioneel: een 3D-weergave van een route als er tijd over is |
 | **58** externe bibliotheek (niet Qt) | **Klaar** (Eigen 3.4.0 in `third_party/eigen`, gewogen kleinste-kwadratenfit met QR in `PerformanceModel`, voorspelvak in de simulatortab, README-sectie) | - |
@@ -60,9 +60,9 @@ Rood = niet aanduiden in de code. Groen = aanduiden in de README.
   - [x] Tests voor `WorkoutStorage` (`tests/test_workoutstorage.cpp`): opslaan, inladen en vergelijken met een tijdelijk pad; een ontbrekend bestand geeft een lege lijst; een kapotte regel wordt overgeslagen
   - [x] Echte TDD-ronde bij de formules (Riegel en Critical Speed gedaan): **commit 1** met de falende test, **commit 2** met de code (zie "Berekeningen onderbouwen"). Er zijn al twee echte rood-groen-rondes: bug #6 (`test_wellness.cpp`) en het PSoC-protocol (`test_psocprotocol.cpp`); deze derde is voor de formules zelf
   - [x] Elke nieuwe test toevoegen aan `tests/CMakeLists.txt` (doorlopend: 7 tests, alle slagen) en draaien met `ctest --test-dir build --output-on-failure`
-- [ ] **Vereiste 55: bug melden bij een ander project (2,25 p, README)** *(fase 2)*
-  - [ ] Een open-sourceproject kiezen dat je gebruikt, de bug nalezen en reproduceren, en een duidelijk issue aanmaken
-  - [ ] Link in de README zetten met `Vereiste 55: report a bug ticket on another project`
+- [x] **Vereiste 55: bug melden bij een ander project (2,25 p, README)**: klaar, issue #1 bij FitnessQuest
+  - [x] Een open-sourceproject kiezen, de bug nalezen en reproduceren, en een duidelijk issue aanmaken
+  - [x] Link in de README zetten met `Vereiste 55: report a bug ticket on another project`
 - [x] **Vereiste 59: hardware (2,25 p)**: klaar (zie hieronder). Nog optioneel: het TFT-scherm
 - [x] **Vereiste 1: UML bijwerken met `PsocProtocol`, `PsocLink`, `PsocPanel` en `PerformanceModel`**
 - [x] **Vereiste 58: externe bibliotheek, niet Qt (2,25 p)**: klaar met Eigen (`third_party/eigen`, `PerformanceModel`, README-sectie)
